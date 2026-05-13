@@ -1,0 +1,69 @@
+import { Request, Response, NextFunction } from "express";
+import {
+  createProgramaDto,
+  updateProgramaDto,
+  bulkDisableDto,
+} from "@/modules/programas/programa.dto";
+import { ProgramaService } from "@/modules/programas/programa.service";
+import { ok, badRequest } from "@/utils/response";
+
+export class ProgramaController {
+  static async list(req: Request, res: Response, next: NextFunction) {
+    try {
+      const page = parseInt(req.query.page as string) || 1;
+      const limit = parseInt(req.query.limit as string) || 10;
+      const search = req.query.search?.toString();
+      const sortField = req.query.sortField?.toString();
+      const sortOrder = req.query.sortOrder === "1" ? 1 : -1;
+
+      const result = await ProgramaService.list({
+        page,
+        limit,
+        search,
+        sortField,
+        sortOrder,
+      });
+      ok(res, result, "Programas obtenidos");
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  static async create(req: Request, res: Response, next: NextFunction) {
+    try {
+      const data = createProgramaDto.parse(req.body);
+      const result = await ProgramaService.create(data);
+      ok(res, result, "Programa creado exitosamente");
+    } catch (error: any) {
+      if (
+        error.message === "Ya existe un programa con ese nombre" ||
+        error.message === "Ya existe un programa con ese código"
+      ) {
+        badRequest(res, error.message);
+      } else {
+        next(error);
+      }
+    }
+  }
+
+  static async update(req: Request, res: Response, next: NextFunction) {
+    try {
+      const id = req.params.id as string;
+      const data = updateProgramaDto.parse(req.body);
+      const result = await ProgramaService.update(id, data);
+      ok(res, result, "Programa actualizado exitosamente");
+    } catch (error: any) {
+      badRequest(res, error.message);
+    }
+  }
+
+  static async bulkDisable(req: Request, res: Response, next: NextFunction) {
+    try {
+      const { ids } = bulkDisableDto.parse(req.body);
+      await ProgramaService.bulkDisable(ids);
+      ok(res, null, "Programas deshabilitados exitosamente");
+    } catch (error: any) {
+      badRequest(res, error.message);
+    }
+  }
+}

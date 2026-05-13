@@ -1,0 +1,77 @@
+import { Request, Response, NextFunction } from "express";
+import { PeriodoAcademicoService } from "@/modules/periodos-academicos/periodoAcademico.service";
+import {
+  createPeriodoAcademicoDto,
+  updatePeriodoAcademicoDto,
+  bulkDisableDto,
+} from "@/modules/periodos-academicos/periodoAcademico.dto";
+import { ok, badRequest } from "@/utils/response";
+
+export class PeriodoAcademicoController {
+  static async list(req: Request, res: Response, next: NextFunction) {
+    try {
+      const page = parseInt(req.query.page as string) || 1;
+      const limit = parseInt(req.query.limit as string) || 10;
+      const search = req.query.search?.toString();
+      const sortField = req.query.sortField?.toString();
+      const sortOrder = req.query.sortOrder === "1" ? 1 : -1;
+
+      const result = await PeriodoAcademicoService.list({
+        page,
+        limit,
+        search,
+        sortField,
+        sortOrder,
+      });
+      ok(res, result, "Periodos acadÃ©micos obtenidos");
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  static async create(req: Request, res: Response, next: NextFunction) {
+    try {
+      const data = createPeriodoAcademicoDto.parse(req.body);
+      const result = await PeriodoAcademicoService.create(data);
+      ok(res, result, "Periodo acadÃ©mico creado exitosamente");
+    } catch (error: any) {
+      if (error.message === "El periodo acadÃ©mico ya existe") {
+        badRequest(res, error.message);
+      } else {
+        next(error);
+      }
+    }
+  }
+
+  static async update(req: Request, res: Response, next: NextFunction) {
+    try {
+      const id = req.params.id as string;
+      const data = updatePeriodoAcademicoDto.parse(req.body);
+      const result = await PeriodoAcademicoService.update(id, data);
+      ok(res, result, "Periodo acadÃ©mico actualizado exitosamente");
+    } catch (error: any) {
+      badRequest(res, error.message);
+    }
+  }
+
+  static async bulkDisable(req: Request, res: Response, next: NextFunction) {
+    try {
+      const { ids } = bulkDisableDto.parse(req.body);
+      await PeriodoAcademicoService.bulkDisable(ids);
+      ok(res, null, "Periodos acadÃ©micos deshabilitados exitosamente");
+    } catch (error: any) {
+      badRequest(res, error.message);
+    }
+  }
+
+  static async setActual(req: Request<{ id: string }>, res: Response, next: NextFunction) {
+    try {
+      const { id } = req.params;
+      await PeriodoAcademicoService.setActual(id);
+      ok(res, null, "Gestión establecida como actual");
+    } catch (error: unknown) {
+      const msg = error instanceof Error ? error.message : "Error al establecer periodo actual";
+      badRequest(res, msg);
+    }
+  }
+}
