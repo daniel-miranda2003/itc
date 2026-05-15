@@ -7,6 +7,23 @@ import {
 } from "@/modules/docentes/docente.dto";
 
 export class DocenteController {
+  static async getAll(req: Request, res: Response) {
+    try {
+      const { search, sortField, sortOrder, estado } = req.query;
+
+      const result = await DocenteService.getAll({
+        search: search as string,
+        sortField: sortField as string,
+        sortOrder: sortOrder ? parseInt(sortOrder as string) : undefined,
+        estado: estado as string | undefined,
+      });
+
+      res.json({ success: true, data: result });
+    } catch (error: any) {
+      res.status(500).json({ success: false, message: error.message });
+    }
+  }
+
   static async list(req: Request, res: Response) {
     try {
       const {
@@ -15,6 +32,7 @@ export class DocenteController {
         search,
         sortField,
         sortOrder,
+        estado,
       } = req.query;
 
       const result = await DocenteService.list({
@@ -23,6 +41,7 @@ export class DocenteController {
         search: search as string,
         sortField: sortField as string,
         sortOrder: sortOrder ? parseInt(sortOrder as string) : undefined,
+        estado: estado as string | undefined,
       });
 
       res.json({
@@ -69,7 +88,7 @@ export class DocenteController {
 
       res.status(201).json({
         success: true,
-        data: {},
+        data: result.docente,
         message: "Docente creado exitosamente",
       });
     } catch (error: any) {

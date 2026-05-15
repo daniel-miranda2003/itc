@@ -4,6 +4,7 @@ import { loginDto } from "@/modules/auth/auth.dto";
 import { ok, badRequest } from "@/utils/response";
 import { env } from "@/config/env";
 import jwt from "jsonwebtoken";
+import { serializeUsuario } from "@/modules/usuarios/usuario.service";
 
 export class AuthController {
   static async login(
@@ -18,9 +19,9 @@ export class AuthController {
         httpOnly: true,
         secure: env.COOKIE_SECURE,
         sameSite: env.COOKIE_SAME_SITE,
-        maxAge: env.COOKIE_MAX_AGE,
+        maxAge: env.COOKIE_MAX_AGE, path: "/",
       });
-      ok(res, result.usuario, "Inicio de sesión exitoso");
+      ok(res, serializeUsuario(result.usuario), "Inicio de sesión exitoso");
     } catch (error: any) {
       if (
         error.message === "Credenciales incorrectas" ||
@@ -56,7 +57,7 @@ export class AuthController {
         badRequest(res, "No autorizado");
         return;
       }
-      ok(res, req.user, "Perfil obtenido");
+      ok(res, serializeUsuario(req.user), "Perfil obtenido");
     } catch (error) {
       next(error);
     }
@@ -94,7 +95,7 @@ export class AuthController {
         httpOnly: true,
         secure: env.COOKIE_SECURE,
         sameSite: env.COOKIE_SAME_SITE,
-        maxAge: env.COOKIE_MAX_AGE,
+        maxAge: env.COOKIE_MAX_AGE, path: "/",
       });
       ok(res, null, "Sesión extendida");
     } catch (error) {

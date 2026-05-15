@@ -1,4 +1,4 @@
-import { ref, reactive } from "vue";
+import { watch, ref, reactive } from "vue";
 import { aulaService } from "@/modules/aulas/services/aulaService";
 import { useToast } from "primevue/usetoast";
 import type { Aula } from "@/modules/aulas/types";
@@ -6,17 +6,14 @@ import type { Aula } from "@/modules/aulas/types";
 export function useAulas() {
   const toast = useToast();
   const items = ref<Aula[]>([]);
-  const totalRecords = ref(0);
   const loading = ref(false);
 
   const lazyParams = reactive({
-    first: 0,
-    rows: 10,
-    page: 1,
     sortField: undefined as string | undefined,
     sortOrder: undefined as number | undefined,
     filters: {
       global: { value: null as string | null, matchMode: "contains" },
+      estado: undefined as any,
     },
   });
 
@@ -24,20 +21,28 @@ export function useAulas() {
     loading.value = true;
     try {
       const params = {
-        page: lazyParams.page,
-        limit: lazyParams.rows,
-        search: lazyParams.filters.global.value,
+        search: lazyParams.filters.global.value || undefined,
         sortField: lazyParams.sortField,
         sortOrder: lazyParams.sortOrder,
+        estado: lazyParams.filters.estado,
       };
-      const response = await aulaService.list(params);
-      items.value = response.data.aulas;
-      totalRecords.value = response.data.total;
-    } catch {
+      const response = await aulaService.getAll(params);
+      const apiData = response.data as any;
+      if (apiData && apiData.success && apiData.data && Array.isArray(apiData.data.aulas)) {
+        items.value = apiData.data.aulas as Aula[];
+      } else if (apiData && Array.isArray(apiData.data)) {
+        items.value = apiData.data as Aula[];
+      } else if (Array.isArray(apiData)) {
+        items.value = apiData as Aula[];
+      } else {
+        items.value = [];
+      }
+    } catch (error: any) {
+      items.value = [];
       toast.add({
         severity: "error",
         summary: "Error",
-        detail: "Error al cargar aulas",
+        detail: error.response?.data?.message || "Error al cargar aulas",
         life: 3000,
       });
     } finally {
@@ -45,26 +50,12 @@ export function useAulas() {
     }
   };
 
-  interface PageEvent {
-    page: number;
-    rows: number;
-  }
-
-  interface SortEvent {
+interface SortEvent {
     sortField: string | undefined;
     sortOrder: number | undefined;
   }
 
-  const onPage = (event: PageEvent) => {
-    const newPage = event.page + 1;
-    if (lazyParams.page === newPage && lazyParams.rows === event.rows) return;
-    lazyParams.page = newPage;
-    lazyParams.rows = event.rows;
-    fetchItems();
-  };
-
   const onFilter = () => {
-    lazyParams.page = 1;
     fetchItems();
   };
 
@@ -79,13 +70,15 @@ export function useAulas() {
     fetchItems();
   };
 
+  fetchItems();
+
+  watch(() => lazyParams.filters, () => onFilter(), { deep: true });
+
   return {
     items,
-    totalRecords,
     loading,
     lazyParams,
     fetchItems,
-    onPage,
     onFilter,
     onSort,
   };

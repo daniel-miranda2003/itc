@@ -30,6 +30,7 @@ import {
   DoorOpen,
   PartyPopper,
   Library,
+  Briefcase,
 } from "lucide-vue-next";
 import Menu from "primevue/menu";
 
@@ -56,8 +57,6 @@ const startSessionTimer = () => {
   }, SESSION_TIMEOUT - WARNING_BEFORE);
 };
 
-// Removed watch to prevent reset on route change
-
 const extendSession = async () => {
   try {
     const response = await apiClient.post("/auth/refresh");
@@ -73,10 +72,11 @@ const extendSession = async () => {
 };
 
 const breadcrumbs = computed(() => {
-  const paths = route.path.split("/").filter((p) => p);
-  const crumbs = [{ label: "Inicio", route: "/inicio" }];
+  const pathSegments = route.path.split("/").filter((p) => p);
+  const crumbs: Array<{ label: string; route?: string }> = [];
 
   const routeNames: Record<string, string> = {
+    inicio: "Inicio",
     usuarios: "Usuarios",
     roles: "Roles",
     permisos: "Permisos",
@@ -91,11 +91,77 @@ const breadcrumbs = computed(() => {
     perfil: "Mi Perfil",
   };
 
-  if (paths.length > 0 && paths[0] !== "inicio") {
+  const routeActions: Record<string, Record<string, string>> = {
+    usuarios: {
+      nuevo: "Nuevo Usuario",
+      editar: "Editar Usuario",
+      registro: "Registrar Usuario",
+    },
+    roles: {
+      nuevo: "Nuevo Rol",
+      editar: "Editar Rol",
+      registro: "Registrar Rol",
+    },
+    permisos: {
+      nuevo: "Nuevo Permiso",
+      editar: "Editar Permiso",
+      registro: "Registrar Permiso",
+    },
+    docentes: {
+      nuevo: "Nuevo Docente",
+      editar: "Editar Docente",
+      registro: "Registrar Docente",
+    },
+    "periodos-academicos": {
+      nuevo: "Nuevo Período",
+      editar: "Editar Período",
+      registro: "Registrar Período",
+    },
+    modalidades: {
+      nuevo: "Nueva Modalidad",
+      editar: "Editar Modalidad",
+      registro: "Registrar Modalidad",
+    },
+    programas: {
+      nuevo: "Nuevo Programa",
+      editar: "Editar Programa",
+      registro: "Registrar Programa",
+    },
+    aulas: {
+      nuevo: "Nueva Aula",
+      editar: "Editar Aula",
+      registro: "Registrar Aula",
+    },
+    cursos: {
+      nuevo: "Nuevo Curso",
+      editar: "Editar Curso",
+      registro: "Registrar Curso",
+    },
+    "feriados-academicos": {
+      nuevo: "Nuevo Feriado",
+      editar: "Editar Feriado",
+      registro: "Registrar Feriado",
+    },
+    configuracion: { perfil: "Mi Perfil" },
+    perfil: {},
+  };
+
+  if (pathSegments.length === 0 || pathSegments[0] === "inicio") {
+    crumbs.push({ label: "Inicio", route: "/inicio" });
+  } else {
+    const firstSegment = pathSegments[0];
     crumbs.push({
-      label: routeNames[paths[0]] || paths[0],
-      route: "/" + paths[0],
+      label: routeNames[firstSegment] || firstSegment,
+      route: "/" + firstSegment,
     });
+
+    if (pathSegments.length > 1) {
+      const action = pathSegments[1];
+      const actions = routeActions[firstSegment] || {};
+      if (actions[action]) {
+        crumbs.push({ label: actions[action] });
+      }
+    }
   }
 
   return crumbs;
@@ -115,7 +181,7 @@ const menuItems = ref([
     ],
   },
   {
-    icon: GraduationCap,
+    icon: Briefcase,
     label: "Gestión Docente",
     isAccordion: true,
     isOpen: false,
@@ -214,83 +280,106 @@ onUnmounted(() => {
     <aside
       :class="[
         'bg-white dark:bg-[#161616] border-r border-gray-200 dark:border-[#222] transition-all duration-500 ease-in-out flex flex-col relative z-30 shadow-sm',
-        isSidebarOpen ? 'w-72' : 'w-24',
+        isSidebarOpen ? 'w-72' : 'w-20',
       ]"
     >
-      <div class="h-20 flex items-center justify-center px-4 mb-4">
+      <!-- Logo con ícono -->
+      <div
+        class="h-20 flex items-center justify-center px-4 border-b border-gray-100 dark:border-[#222]"
+      >
         <div class="flex flex-col items-center animate-in fade-in duration-500">
-          <img
-            src="/images/logos/logo-dark-itc.webp"
-            alt="ITC"
-            class="w-auto dark:hidden transition-all duration-300"
-            :class="isSidebarOpen ? 'h-14' : 'h-8'"
-          />
-          <img
-            src="/images/logos/logo-light-itc.webp"
-            alt="ITC"
-            class="w-auto hidden dark:block transition-all duration-300"
-            :class="isSidebarOpen ? 'h-14' : 'h-8'"
-          />
+          <template v-if="isSidebarOpen">
+            <img
+              src="/images/logos/logo-dark-itc.webp"
+              alt="ITC"
+              class="h-10 w-auto dark:hidden"
+            />
+            <img
+              src="/images/logos/logo-light-itc.webp"
+              alt="ITC"
+              class="h-10 w-auto hidden dark:block"
+            />
+          </template>
+          <template v-else>
+            <img
+              src="/images/logos/logo-dark-itc.webp"
+              alt="ITC"
+              class="h-8 w-auto dark:hidden"
+            />
+            <img
+              src="/images/logos/logo-light-itc.webp"
+              alt="ITC"
+              class="h-8 w-auto hidden dark:block"
+            />
+          </template>
         </div>
       </div>
 
-      <nav class="flex-1 px-4 space-y-2 overflow-y-auto custom-scrollbar">
+      <!-- Dividers semánticos - Navegación principal -->
+      <nav class="flex-1 px-3 py-4 overflow-y-auto custom-scrollbar">
         <template v-for="(item, index) in menuItems" :key="index">
+          <!-- Item simple -->
           <router-link
             v-if="!item.isAccordion"
             :to="item.route || ''"
-            class="flex items-center h-12 rounded-xl transition-all duration-300 group relative"
-            exact-active-class="active-link"
+            class="flex items-center h-11 rounded-xl transition-all duration-300 group relative mb-1 hover:bg-gray-50 dark:hover:bg-[#222]"
           >
-            <div class="w-full flex items-center px-4 py-2.5">
+            <div
+              v-if="$route.path === item.route"
+              class="absolute left-0 w-1 h-5 bg-[var(--p-primary-700)] dark:bg-[var(--p-primary-400)] rounded-r-full"
+            ></div>
+            <div class="w-full flex items-center px-3">
               <component
                 :is="item.icon"
                 class="w-5 h-5 shrink-0 transition-transform duration-300 group-hover:scale-110"
                 :class="[
                   $route.path === item.route
-                    ? 'text-gray-900 dark:text-white'
+                    ? 'text-[var(--p-primary-700)] dark:text-[var(--p-primary-400)]'
                     : 'text-gray-400 group-hover:text-gray-600 dark:group-hover:text-gray-200',
                 ]"
               />
               <span
                 v-if="isSidebarOpen"
-                class="ml-4 font-bold text-sm tracking-tight transition-opacity duration-500 whitespace-nowrap"
+                class="ml-3 font-medium text-sm tracking-tight transition-opacity duration-500 whitespace-nowrap"
                 :class="[
                   $route.path === item.route
-                    ? 'text-gray-900 dark:text-white'
+                    ? 'text-[var(--p-primary-700)] dark:text-[var(--p-primary-400)]'
                     : 'text-gray-500 group-hover:text-gray-900 dark:group-hover:text-gray-300',
                 ]"
               >
                 {{ item.label }}
               </span>
             </div>
-            <div
-              v-if="$route.path === item.route"
-              class="absolute left-0 w-1 h-6 bg-[var(--p-primary-700)] dark:bg-white rounded-r-full"
-            ></div>
           </router-link>
 
-          <div v-else class="flex flex-col">
+          <!-- Accordion group -->
+          <div v-else class="flex flex-col mb-2">
             <button
               @click="toggleAccordion(item)"
-              class="flex items-center justify-between h-12 w-full rounded-xl transition-all duration-300 group px-4 py-2.5 hover:bg-gray-50 dark:hover:bg-[#222]"
+              class="flex items-center justify-between h-11 w-full rounded-xl transition-all duration-300 group px-3 mb-1 hover:bg-gray-50 dark:hover:bg-[#222] relative"
             >
+              <div
+                v-if="
+                  item.subItems?.some((sub: any) => $route.path === sub.route)
+                "
+                class="absolute left-0 w-1 h-5 bg-[var(--p-primary-700)] dark:bg-[var(--p-primary-400)] rounded-r-full"
+              ></div>
               <div class="flex items-center">
                 <component
                   :is="item.icon"
                   class="w-5 h-5 shrink-0 transition-transform duration-300 group-hover:scale-110"
                   :class="[
                     item.subItems?.some((sub: any) => $route.path === sub.route)
-                      ? 'text-[var(--p-primary-700)] dark:text-white'
+                      ? 'text-[var(--p-primary-700)] dark:text-[var(--p-primary-400)]'
                       : 'text-gray-400 group-hover:text-gray-600 dark:group-hover:text-gray-200',
                   ]"
                 />
                 <span
                   v-if="isSidebarOpen"
-                  class="ml-4 font-bold text-sm tracking-tight transition-opacity duration-500 whitespace-nowrap"
+                  class="ml-3 font-medium text-sm tracking-tight transition-opacity duration-500 whitespace-nowrap"
                   :class="[
                     item.subItems?.some((sub: any) => $route.path === sub.route)
-                      ? 'text-gray-900 dark:text-white'
+                      ? 'text-[var(--p-primary-700)] dark:text-[var(--p-primary-400)]'
                       : 'text-gray-500 group-hover:text-gray-900 dark:group-hover:text-gray-300',
                   ]"
                 >
@@ -304,57 +393,54 @@ onUnmounted(() => {
               />
             </button>
 
+            <!-- Subitems con línea guía -->
             <div
               v-show="item.isOpen && isSidebarOpen"
-              class="flex flex-col mt-1 ml-4 pl-4 border-l border-gray-200 dark:border-[#333] space-y-1 animate-in slide-in-from-top-2 duration-300"
+              class="flex flex-col pl-4 ml-3 border-l-[1.5px] border-gray-200 dark:border-[#333] space-y-0.5 animate-in slide-in-from-top-2 duration-300"
             >
               <router-link
                 v-for="(subItem, subIndex) in item.subItems"
                 :key="subIndex"
                 :to="subItem.route || ''"
-                class="flex items-center h-10 rounded-lg transition-all duration-300 group relative px-3"
-                exact-active-class="bg-gray-100 dark:bg-[#262626]"
+                class="flex items-center h-9 rounded-lg transition-all duration-300 group relative px-3 ml-0 hover:bg-gray-50 dark:hover:bg-[#222]"
               >
+                <div
+                  v-if="$route.path === subItem.route"
+                  class="absolute -left-[17px] top-1/2 -translate-y-1/2 w-2 h-2 rounded-full bg-[var(--p-primary-700)] dark:bg-[var(--p-primary-400)]"
+                ></div>
                 <component
                   :is="subItem.icon"
                   class="w-4 h-4 shrink-0 transition-transform duration-300 group-hover:scale-110"
                   :class="[
                     $route.path === subItem.route
-                      ? 'text-gray-900 dark:text-white'
+                      ? 'text-[var(--p-primary-700)] dark:text-[var(--p-primary-400)]'
                       : 'text-gray-400 group-hover:text-gray-600 dark:group-hover:text-gray-200',
                   ]"
                 />
                 <span
-                  class="ml-3 font-semibold text-xs tracking-tight whitespace-nowrap"
+                  class="ml-3 font-medium text-xs tracking-tight whitespace-nowrap"
                   :class="[
                     $route.path === subItem.route
-                      ? 'text-gray-900 dark:text-white'
+                      ? 'text-[var(--p-primary-700)] dark:text-[var(--p-primary-400)]'
                       : 'text-gray-500 group-hover:text-gray-900 dark:group-hover:text-gray-300',
                   ]"
                 >
                   {{ subItem.label }}
                 </span>
-                <div
-                  v-if="$route.path === subItem.route"
-                  class="absolute -left-[17px] top-1/2 -translate-y-1/2 w-2 h-2 rounded-full bg-[var(--p-primary-700)] dark:bg-white"
-                ></div>
               </router-link>
             </div>
           </div>
         </template>
       </nav>
-
-      <div class="p-4 border-t border-gray-100 dark:border-[#222]">
+      <div class="p-3 border-t-[0.5px] border-gray-200 dark:border-[#333]">
         <button
           @click="confirmLogout"
-          class="flex items-center w-full h-12 px-4 rounded-xl text-red-500 hover:bg-red-50 dark:hover:bg-red-950/30 transition-all group"
+          class="flex items-center w-full h-11 px-3 rounded-xl text-gray-500 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-950/20 transition-all group"
         >
-          <LogOut
-            class="w-5 h-5 shrink-0 transition-transform group-hover:-translate-x-1"
-          />
+          <LogOut class="w-5 h-5 shrink-0 transition-colors" />
           <span
             v-if="isSidebarOpen"
-            class="ml-4 font-black text-xs uppercase tracking-widest whitespace-nowrap"
+            class="ml-3 font-medium text-sm whitespace-nowrap"
           >
             Cerrar Sesión
           </span>
@@ -379,7 +465,7 @@ onUnmounted(() => {
             <template v-for="(crumb, index) in breadcrumbs" :key="index">
               <router-link
                 v-if="index < breadcrumbs.length - 1"
-                :to="crumb.route"
+                :to="crumb.route || ''"
                 class="text-sm font-bold text-gray-500 hover:text-[var(--p-primary-700)] dark:hover:text-[var(--p-primary-400)] transition-colors"
               >
                 {{ crumb.label }}

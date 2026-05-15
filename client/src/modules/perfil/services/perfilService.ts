@@ -7,7 +7,7 @@ interface ApiResponse<T> {
   message?: string;
 }
 
-export const profileService = {
+export const perfilService = {
   getProfile: async (): Promise<ApiResponse<UserProfile>> => {
     const response = await apiClient.get("/perfil");
     return response.data;

@@ -1,8 +1,6 @@
 import { apiClient } from "@/core/http/axios";
 import type {
-  ListParams,
   PeriodoAcademicoForm,
-  PeriodoAcademicoListResponse,
   PeriodoAcademico,
 } from "@/modules/periodos-academicos/types";
 
@@ -13,10 +11,15 @@ interface ApiResponse<T> {
 }
 
 export const periodoAcademicoService = {
-  list: async (
-    params: ListParams,
-  ): Promise<ApiResponse<PeriodoAcademicoListResponse>> => {
-    const response = await apiClient.get("/periodos-academicos", { params });
+  getAll: async (
+    search?: string,
+    sortField?: string,
+    sortOrder?: number,
+    estado?: string,
+  ): Promise<ApiResponse<PeriodoAcademico[]>> => {
+    const response = await apiClient.get("/periodos-academicos", {
+      params: { search, sortField, sortOrder, estado },
+    });
     return response.data;
   },
 

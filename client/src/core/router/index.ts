@@ -61,9 +61,9 @@ const router = createRouter({
         {
           path: "/perfil",
           name: "perfil",
-          component: () => import("@/modules/profile/views/ProfileView.vue"),
+          component: () => import("@/modules/perfil/views/PerfilView.vue"),
         },
-        {
+        { 
           path: "/periodos-academicos",
           name: "periodos-academicos",
           component: () =>

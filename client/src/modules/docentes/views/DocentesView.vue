@@ -1,46 +1,72 @@
 <script setup lang="ts">
-import { ref, onMounted } from "vue";
+import { ref, onMounted, computed } from "vue";
 import { useRouter } from "vue-router";
 import { useDocentes } from "@/modules/docentes/composables/useDocentes";
 import type { Docente } from "@/modules/docentes/types";
 import DataTable from "primevue/datatable";
 import Column from "primevue/column";
 import Button from "primevue/button";
-import InputText from "primevue/inputtext";
 import Skeleton from "primevue/skeleton";
-import Select from "primevue/select";
 import { useToast } from "primevue/usetoast";
 import ToggleSwitch from "primevue/toggleswitch";
 import { docenteService } from "@/modules/docentes/services/docenteService";
 import Tag from "primevue/tag";
 import Dialog from "primevue/dialog";
+import DetalleDocenteDialog from "@/modules/docentes/components/DetalleDocenteDialog.vue";
+import PaginationBar from "@/shared/components/table/PaginationBar.vue";
 import {
   Plus,
-  Search,
   LayoutGrid,
   List,
-  MoreVertical,
-  User as UserIcon,
   Phone,
   Calendar,
-  GraduationCap,
+  Eye,
+  Edit2,
 } from "lucide-vue-next";
+import SummaryBar from "@/shared/components/table/SummaryBar.vue";
+import SearchField from "@/shared/components/table/SearchField.vue";
+import StatusPill from "@/shared/components/table/StatusPill.vue";
+import RowActions from "@/shared/components/table/RowActions.vue";
+import EntityCell from "@/shared/components/table/EntityCell.vue";
+import RowsPerPage from "@/shared/components/table/RowsPerPage.vue";
 
 const router = useRouter();
 const toast = useToast();
 const {
   docentes,
-  totalRecords,
   loading,
   lazyParams,
   isTableView,
   fetchDocentes,
-  onPage,
   onFilter,
   onSort,
 } = useDocentes();
 
 const selectedDocentes = ref<Docente[]>([]);
+
+const cardPage = ref(0);
+const rowsPerPage = ref(10);
+const paginatedDocentes = computed(() =>
+  docentes.value.slice(
+    cardPage.value * rowsPerPage.value,
+    (cardPage.value + 1) * rowsPerPage.value,
+  ),
+);
+
+const summaryMetrics = computed(() => {
+  const activosPag = docentes.value.filter((d) => d.estado).length;
+  const inactivosPag = docentes.value.filter((d) => !d.estado).length;
+  return [
+    { label: "Total en catálogo", value: docentes.value?.length || 0 },
+    { label: "Activos", value: activosPag },
+    { label: "Inactivos", value: inactivosPag },
+  ] as const;
+});
+
+const viewDialog = ref(false);
+const docenteView = ref<Docente | null>(null);
+const deleteDialog = ref(false);
+const docenteToDelete = ref<Docente | null>(null);
 
 onMounted(async () => {
   await fetchDocentes();
@@ -52,6 +78,36 @@ const goToRegister = () => {
 
 const editDocente = (docente: Docente) => {
   router.push(`/docentes/editar/${docente.id}`);
+};
+
+const viewDocente = (d: Docente) => {
+  docenteView.value = d;
+  viewDialog.value = true;
+};
+
+const executeDelete = async () => {
+  if (!docenteToDelete.value) return;
+  try {
+    await docenteService.delete(docenteToDelete.value.id);
+    toast.add({
+      severity: "success",
+      summary: "Éxito",
+      detail: "Docente eliminado",
+      life: 3000,
+    });
+    deleteDialog.value = false;
+    docenteToDelete.value = null;
+    selectedDocentes.value = [];
+    fetchDocentes();
+  } catch (error: unknown) {
+    const err = error as { response?: { data?: { message?: string } } };
+    toast.add({
+      severity: "error",
+      summary: "Error",
+      detail: err.response?.data?.message || "Error al eliminar",
+      life: 3000,
+    });
+  }
 };
 
 const confirmBulkDisable = async () => {
@@ -97,8 +153,8 @@ const executeToggleStatus = async () => {
       correo: docenteToToggle.value.correo,
       telefono: docenteToToggle.value.telefono,
       genero: docenteToToggle.value.genero,
-      fechaNacimiento: docenteToToggle.value.fechaNacimiento
-        ? new Date(docenteToToggle.value.fechaNacimiento)
+      fechaNacimiento: docenteToToggle.value.fechaNacimientoRaw
+        ? new Date(docenteToToggle.value.fechaNacimientoRaw)
         : undefined,
       especialidad: docenteToToggle.value.especialidad,
       gradoAcademico: docenteToToggle.value.gradoAcademico,
@@ -201,217 +257,111 @@ const executeToggleStatus = async () => {
       />
     </div>
 
-    <div
-      class="bg-white dark:bg-[#161616] rounded-3xl border border-gray-100 dark:border-white/5 shadow-[0_8px_30px_rgb(0,0,0,0.04)] dark:shadow-[0_8px_30px_rgb(0,0,0,0.2)] overflow-hidden transition-all duration-500"
-    >
-      <div
-        class="p-6 border-b border-gray-50 dark:border-white/5 bg-gradient-to-r from-gray-50/50 to-white dark:from-[#1a1a1a] dark:to-[#161616]"
-      >
-        <div class="flex items-center justify-between gap-4">
-          <div class="max-w-md relative group flex-1">
-            <Search
-              class="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 transition-colors group-focus-within:text-gray-900 dark:group-focus-within:text-white"
-            />
-            <InputText
-              v-model="lazyParams.filters.global.value"
-              @input="onFilter"
-              placeholder="Buscar por nombre, apellido o correo..."
-              class="w-full !pl-11 !py-3 !bg-white dark:!bg-[#222] !border-gray-200 dark:!border-[#333] !rounded-xl !text-sm focus:!ring-2 focus:!ring-gray-900/5 transition-all dark:!text-white"
-            />
-          </div>
-          <div class="flex items-center gap-2 shrink-0">
-            <span class="text-sm font-bold text-gray-500 dark:text-gray-400"
-              >Mostrar:</span
-            >
-            <Select
-              v-model="lazyParams.rows"
-              :options="[5, 10, 20, 50]"
-              @change="onFilter"
-              class="!w-24 !bg-white dark:!bg-[#222] !border-gray-200 dark:!border-[#333] !rounded-xl !text-sm"
-            />
-          </div>
+    <div class="table-list-card">
+      <SummaryBar :metrics="summaryMetrics" />
+      <div class="table-list-toolbar">
+        <div class="table-toolbar-row">
+          <SearchField
+            v-model="lazyParams.filters.global.value"
+            placeholder="Buscar por nombre, apellido o correo…"
+            @input="onFilter"
+          />
+          <RowsPerPage v-model="rowsPerPage" label="Filas" @update:model-value="cardPage = 0" />
         </div>
       </div>
-
-      <div v-if="loading" class="p-6">
-        <div v-if="isTableView" class="space-y-4">
-          <DataTable :value="Array(8).fill({})" class="p-datatable-sm">
-            <Column header="#" style="width: 4rem">
-              <template #body><Skeleton width="1.5rem" /></template>
-            </Column>
-            <Column header="DATOS DEL DOCENTE">
-              <template #body>
-                <div class="flex items-center gap-4 py-2">
-                  <Skeleton
-                    shape="circle"
-                    size="2.5rem"
-                    class="!bg-gray-100 dark:!bg-[#222]"
-                  />
-                  <div class="flex-1 space-y-2">
-                    <Skeleton width="120px" height="0.85rem" />
-                    <Skeleton width="180px" height="0.6rem" />
-                  </div>
-                </div>
-              </template>
-            </Column>
-            <Column header="ESPECIALIDAD">
-              <template #body
-                ><Skeleton width="80px" height="1.5rem" border-radius="8px"
-              /></template>
-            </Column>
-            <Column header="ESTADO">
-              <template #body>
-                <div class="flex items-center gap-2">
-                  <Skeleton shape="circle" size="0.5rem" />
-                  <Skeleton width="40px" />
-                </div>
-              </template>
-            </Column>
-            <Column header="REGISTRO" class="hidden lg:table-cell">
-              <template #body><Skeleton width="80px" /></template>
-            </Column>
-            <Column header="" style="width: 4rem">
-              <template #body
-                ><Skeleton shape="circle" size="2.25rem"
-              /></template>
-            </Column>
-          </DataTable>
-        </div>
+      <div v-if="loading" class="p-6 table-datatable-wrapper">
+        <DataTable :value="Array(5).fill({})" class="table-datatable">
+          <Column header="#"
+            ><template #body><Skeleton width="1.5rem" /></template
+          ></Column>
+          <Column header="Docente"
+            ><template #body><Skeleton width="180px" /></template
+          ></Column>
+          <Column header="Estado"
+            ><template #body><Skeleton width="72px" /></template
+          ></Column>
+          <Column header=""
+            ><template #body><Skeleton width="100px" /></template
+          ></Column>
+        </DataTable>
+      </div>
+      <div v-else>
         <div
-          v-else
-          class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8"
+          v-if="docentes.length === 0"
+          class="flex flex-col items-center justify-center py-16 px-4 text-center"
         >
           <div
-            v-for="i in 6"
-            :key="i"
-            class="p-8 bg-white dark:bg-[#1a1a1a] border border-gray-100 dark:border-[#262626] rounded-3xl space-y-6"
+            class="w-20 h-20 mb-6 rounded-full bg-gray-100 dark:bg-[#262626] flex items-center justify-center"
           >
-            <div class="flex justify-between items-start">
-              <Skeleton size="3.5rem" border-radius="1rem" />
-              <Skeleton width="60px" height="1rem" border-radius="1rem" />
-            </div>
-            <div class="space-y-3">
-              <Skeleton width="90%" height="1.5rem" />
-              <Skeleton width="60%" height="1rem" />
-              <Skeleton width="40%" height="0.75rem" />
-            </div>
-            <div
-              class="pt-6 border-t border-gray-50 dark:border-white/5 grid grid-cols-2 gap-4"
+            <svg
+              class="w-10 h-10 text-gray-400"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
             >
-              <Skeleton width="100%" height="2.5rem" border-radius="1rem" />
-              <Skeleton width="100%" height="2.5rem" border-radius="1rem" />
-            </div>
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="1.5"
+                d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+              />
+            </svg>
           </div>
+          <h3 class="text-lg font-black text-gray-900 dark:text-white mb-2">
+            Sin datos
+          </h3>
+          <p class="text-sm text-gray-500 dark:text-gray-400 max-w-sm">
+            No se encontraron docentes registrados. Puedes agregar uno nuevo
+            haciendo clic en el botón de arriba.
+          </p>
         </div>
-      </div>
-
-      <div v-else>
-        <div v-if="isTableView" class="animate-in fade-in duration-500">
+        <div
+          v-else-if="isTableView"
+          class="table-datatable-wrapper animate-in fade-in duration-500"
+        >
           <DataTable
             v-model:selection="selectedDocentes"
             :value="docentes"
-            lazy
-            :paginator="true"
-            :rows="lazyParams.rows"
-            :totalRecords="totalRecords"
             :sortField="lazyParams.sortField"
             :sortOrder="lazyParams.sortOrder"
-            @page="onPage"
             @sort="onSort($event as any)"
-            class="custom-table"
+            class="table-datatable"
             dataKey="id"
             responsiveLayout="scroll"
+            :paginator="true"
+            :rows="rowsPerPage"
           >
-            <Column
-              selectionMode="multiple"
-              headerStyle="width: 4rem; padding-left: 1.5rem"
-            ></Column>
-            <Column header="#" headerStyle="width: 4rem">
+            <Column selectionMode="multiple" headerStyle="width: 3rem" />
+            <Column header="#" headerStyle="width: 3.5rem">
               <template #body="slotProps">
-                <span class="text-xs text-gray-400 font-bold tracking-tighter">
-                  {{
-                    (
-                      slotProps.index +
-                      1 +
-                      (lazyParams.page - 1) * lazyParams.rows
-                    )
-                      .toString()
-                      .padStart(2, "0")
-                  }}
-                </span>
+                <span class="table-entity-sub font-medium">{{
+                  (slotProps.index + 1).toString().padStart(2, "0")
+                }}</span>
               </template>
             </Column>
-            <Column field="nombre" header="DATOS DEL DOCENTE" sortable>
+            <Column field="nombre" header="Docente" sortable>
               <template #body="slotProps">
-                <div class="flex items-center gap-4 py-2">
-                  <div
-                    class="w-10 h-10 rounded-xl bg-gray-50 dark:bg-[#222] flex items-center justify-center font-black text-xs text-gray-600 dark:text-gray-300 border border-gray-100 dark:border-[#333]"
-                  >
-                    {{
-                      (
-                        slotProps.data.nombre.charAt(0) +
-                        slotProps.data.apellido.charAt(0)
-                      ).toUpperCase()
-                    }}
-                  </div>
-                  <div class="flex flex-col">
-                    <span
-                      class="font-black text-sm text-gray-900 dark:text-white leading-none mb-1"
-                      >{{ slotProps.data.nombre }}
-                      {{ slotProps.data.apellido }}</span
-                    >
-                    <span class="text-xs text-gray-400 font-medium">{{
-                      slotProps.data.correo
-                    }}</span>
-                  </div>
-                </div>
-              </template>
-            </Column>
-            <Column field="especialidad" header="ESPECIALIDAD" sortable>
-              <template #body="slotProps">
-                <div class="flex flex-col gap-1">
-                  <Tag
-                    :value="slotProps.data.especialidad || 'SIN ESPECIALIDAD'"
-                    severity="info"
-                    class="!text-[10px] !font-black !px-3 !py-1 !rounded-lg uppercase tracking-wider !w-fit"
-                  />
-                  <div class="flex items-center gap-1.5 px-1">
-                    <GraduationCap class="w-3 h-3 text-gray-400" />
-                    <span
-                      class="text-[10px] font-bold text-gray-400 uppercase tracking-tighter"
-                      >{{ slotProps.data.gradoAcademico || "N/A" }}</span
-                    >
-                  </div>
-                </div>
+                <EntityCell
+                  :initial="slotProps.data.nombre"
+                  :title="`${slotProps.data.nombre} ${slotProps.data.apellido}`"
+                  :subtitles="[
+                    slotProps.data.correo,
+                    `${slotProps.data.especialidad || 'Sin especialidad'} · ${slotProps.data.gradoAcademico || 'Grado N/A'}`,
+                    slotProps.data.telefono
+                      ? `Tel. ${slotProps.data.telefono}`
+                      : '',
+                    `Registro ${slotProps.data.creadoEn}`,
+                  ]"
+                  :row-index="slotProps.index"
+                />
               </template>
             </Column>
             <Column field="estado" header="ESTADO" sortable>
               <template #body="slotProps">
-                <div class="flex items-center gap-3">
-                  <div
-                    @click.stop="confirmToggleStatus(slotProps.data)"
-                    class="cursor-pointer"
-                    v-tooltip.top="
-                      slotProps.data.estado ? 'Desactivar' : 'Activar'
-                    "
-                  >
-                    <ToggleSwitch
-                      :modelValue="slotProps.data.estado"
-                      :readonly="true"
-                      class="scale-75 pointer-events-none"
-                    />
-                  </div>
-                  <span
-                    :class="[
-                      'text-xs font-black uppercase tracking-tighter',
-                      slotProps.data.estado
-                        ? 'text-green-600'
-                        : 'text-gray-400',
-                    ]"
-                  >
-                    {{ slotProps.data.estado ? "Activo" : "Inactivo" }}
-                  </span>
-                </div>
+                <StatusPill
+                  :active="slotProps.data.estado"
+                  @click="confirmToggleStatus(slotProps.data)"
+                />
               </template>
             </Column>
             <Column
@@ -421,134 +371,210 @@ const executeToggleStatus = async () => {
               class="hidden lg:table-cell"
             >
               <template #body="slotProps">
-                <div
-                  class="flex items-center gap-2 text-gray-500 dark:text-gray-400"
-                >
-                  <Calendar class="w-3.5 h-3.5" />
-                  <span class="text-[11px] font-bold">{{
-                    new Date(slotProps.data.creadoEn).toLocaleDateString()
-                  }}</span>
-                </div>
+                <span class="text-[11px] font-bold text-gray-500 uppercase">{{
+                  slotProps.data.creadoEn
+                }}</span>
               </template>
             </Column>
-            <Column header="" headerStyle="width: 4rem; text-align: center">
+            <Column
+              field="actualizadoEn"
+              header="ÚLT. ACTIVIDAD"
+              sortable
+              class="hidden xl:table-cell"
+            >
               <template #body="slotProps">
-                <Button
-                  @click="editDocente(slotProps.data)"
-                  variant="text"
-                  rounded
-                  class="!text-gray-400 hover:!text-gray-900 dark:hover:!text-white transition-colors"
-                  v-tooltip.top="'Editar Docente'"
-                >
-                  <template #icon><MoreVertical class="w-5 h-5" /></template>
-                </Button>
+                <span class="text-[11px] font-bold text-gray-500 uppercase">{{
+                  slotProps.data.actualizadoEn
+                }}</span>
+              </template>
+            </Column>
+            <Column
+              field="creadoPor"
+              header="RESPONSABLE"
+              class="hidden 2xl:table-cell"
+            >
+              <template #body="slotProps">
+                <span class="text-[10px] font-black text-gray-400 uppercase">{{
+                  slotProps.data.creadoPor?.split("-")[0] || "SISTEMA"
+                }}</span>
+              </template>
+            </Column>
+            <Column header="" headerStyle="width: 7.5rem; text-align: right">
+              <template #body="slotProps">
+                <RowActions
+                  @view="viewDocente(slotProps.data)"
+                  @edit="editDocente(slotProps.data)"
+                />
               </template>
             </Column>
           </DataTable>
         </div>
-
-        <div
-          v-else
-          class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 p-6 animate-in zoom-in-95 duration-500"
-        >
-          <div
-            v-for="docente in docentes"
-            :key="docente.id"
-            class="p-6 bg-white dark:bg-[#1a1a1a] border border-gray-100 dark:border-[#262626] rounded-2xl hover:shadow-xl transition-all group relative overflow-hidden"
-          >
-            <div class="flex justify-between items-start mb-6">
-              <div
-                class="w-12 h-12 rounded-2xl bg-gray-50 dark:bg-[#222] border border-gray-100 dark:border-[#333] flex items-center justify-center text-gray-400"
-              >
-                <UserIcon class="w-6 h-6" />
+        <div v-else class="animate-in zoom-in-95 duration-500">
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 p-6">
+            <div
+              v-for="docente in paginatedDocentes"
+              :key="docente.id"
+              class="flex flex-col p-5 bg-white dark:bg-[#1a1a1a] rounded-2xl border border-gray-100 dark:border-[#262626] hover:shadow-xl transition-all group relative overflow-hidden"
+              :class="[
+                'border-l-[3px]',
+                docente.estado
+                  ? 'border-l-primary-500'
+                  : 'border-l-gray-300 dark:border-l-gray-600',
+              ]"
+            >
+              <div class="flex justify-between items-start mb-4">
+                <div
+                  :class="[
+                    'w-11 h-11 rounded-xl flex items-center justify-center font-black text-base border transition-colors shrink-0',
+                    docente.estado
+                      ? 'bg-primary-50 dark:bg-primary-900/10 border-primary-100 dark:border-primary-800/20 text-primary-600 dark:text-primary-400'
+                      : 'bg-gray-100 dark:bg-[#222] border-gray-200 dark:border-[#333] text-gray-400',
+                  ]"
+                >
+                  {{ (docente.nombre?.charAt(0) ?? "").toUpperCase() }}
+                </div>
+                <Tag
+                  :value="docente.estado ? '● Activo' : 'Inactivo'"
+                  :severity="docente.estado ? 'secondary' : 'secondary'"
+                  class="!text-[9px] !font-black shrink-0"
+                  :class="docente.estado ? '!text-primary-600 !bg-primary-50 dark:!text-primary-400 dark:!bg-primary-900/10' : ''"
+                />
               </div>
-              <Tag
-                :value="docente.estado ? 'ACTIVO' : 'INACTIVO'"
-                :severity="docente.estado ? 'success' : 'secondary'"
-                class="!text-[9px] !font-black"
-              />
-            </div>
-            <div class="mb-4">
               <h3
-                class="font-black text-gray-900 dark:text-white truncate tracking-tight text-lg leading-tight"
+                class="font-black text-gray-900 dark:text-white text-sm leading-snug mb-0.5"
               >
                 {{ docente.nombre }} {{ docente.apellido }}
               </h3>
-              <p class="text-xs text-gray-400 font-medium truncate mb-2">
+              <p class="text-xs text-gray-400 font-medium line-clamp-1 mb-1">
                 {{ docente.correo }}
               </p>
-              <div class="flex items-center gap-2 mt-1">
-                <p
-                  class="text-[10px] font-black text-gray-400 uppercase tracking-[0.2em]"
-                >
-                  {{ docente.especialidad || "SIN ESPECIALIDAD" }}
-                </p>
-              </div>
-            </div>
-
-            <div
-              class="flex flex-col gap-2 mb-6 p-3 bg-gray-50/50 dark:bg-white/5 rounded-xl border border-gray-100 dark:border-white/5"
-            >
-              <div class="flex items-center justify-between">
-                <div
-                  class="flex items-center gap-2 text-[9px] font-black text-gray-400 uppercase tracking-wider"
-                >
-                  <Calendar class="w-3 h-3" />
-                  Creado
-                </div>
-                <span
-                  class="text-[10px] font-bold text-gray-600 dark:text-gray-300"
-                  >{{ new Date(docente.creadoEn).toLocaleDateString() }}</span
-                >
-              </div>
-              <div
-                v-if="docente.telefono"
-                class="flex items-center justify-between"
+              <p
+                class="text-[10px] font-black text-gray-400 uppercase tracking-[0.15em] mb-4"
               >
-                <div
-                  class="flex items-center gap-2 text-[9px] font-black text-gray-400 uppercase tracking-wider"
-                >
-                  <Phone class="w-3 h-3" />
-                  Teléfono
-                </div>
-                <span
-                  class="text-[10px] font-bold text-gray-600 dark:text-gray-300"
-                  >{{ docente.telefono }}</span
-                >
-              </div>
-            </div>
+                {{ docente.especialidad || "SIN ESPECIALIDAD" }}
+              </p>
 
-            <div
-              class="flex justify-end pt-4 border-t border-gray-50 dark:border-white/5"
-            >
-              <div class="flex items-center gap-2 mr-4">
-                <span class="text-[10px] font-black uppercase text-gray-400"
-                  >Acceso</span
-                >
+              <div
+                class="flex flex-col gap-2 mb-4 p-3 bg-gray-50/50 dark:bg-white/5 rounded-xl border border-gray-100 dark:border-white/5"
+              >
+                <div class="flex items-center justify-between">
+                  <div
+                    class="flex items-center gap-2 text-[9px] font-black text-gray-400 uppercase tracking-wider"
+                  >
+                    <Calendar class="w-3 h-3" /> Creado
+                  </div>
+                  <span
+                    class="text-[10px] font-bold text-gray-600 dark:text-gray-300"
+                  >
+                    {{ docente.creadoEn }}
+                  </span>
+                </div>
                 <div
+                  v-if="docente.telefono"
+                  class="flex items-center justify-between"
+                >
+                  <div
+                    class="flex items-center gap-2 text-[9px] font-black text-gray-400 uppercase tracking-wider"
+                  >
+                    <Phone class="w-3 h-3" /> Teléfono
+                  </div>
+                  <span
+                    class="text-[10px] font-bold text-gray-600 dark:text-gray-300"
+                    >{{ docente.telefono }}</span
+                  >
+                </div>
+              </div>
+
+              <div
+                class="mt-auto flex items-center justify-between pt-3 border-t border-gray-50 dark:border-white/5"
+              >
+                <button
                   @click.stop="confirmToggleStatus(docente)"
-                  class="cursor-pointer"
+                  class="flex items-center gap-1.5 cursor-pointer"
                 >
                   <ToggleSwitch
                     :modelValue="docente.estado"
                     :readonly="true"
                     class="scale-75 pointer-events-none"
                   />
+                  <span
+                    :class="[
+                      'text-xs font-black uppercase transition-colors',
+                      docente.estado ? 'text-[#1D9E75]' : 'text-gray-400',
+                    ]"
+                    >{{ docente.estado ? "Activo" : "Inactivo" }}</span
+                  >
+                </button>
+                <div class="flex items-center gap-1.5">
+                  <button
+                    @click.stop="viewDocente(docente)"
+                    class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-gray-100 dark:bg-[#222] text-gray-700 dark:text-gray-300 text-xs font-black hover:bg-gray-200 dark:hover:bg-[#333] transition-colors border border-gray-200 dark:border-[#2a2a2a]"
+                  >
+                    <Eye class="w-3.5 h-3.5 shrink-0" />
+                    <span>Ver</span>
+                  </button>
+                  <button
+                    @click="editDocente(docente)"
+                    class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-gray-900 dark:bg-white text-white dark:text-gray-900 text-xs font-black hover:opacity-80 transition-opacity border border-transparent"
+                  >
+                    <Edit2 class="w-3.5 h-3.5 shrink-0" />
+                    <span>Editar</span>
+                  </button>
                 </div>
               </div>
-              <Button
-                @click="editDocente(docente)"
-                label="Gestionar Docente"
-                variant="text"
-                size="small"
-                class="!font-black !text-xs !p-0 !text-gray-900 dark:!text-white hover:!underline"
-              />
             </div>
           </div>
+          <PaginationBar
+            :total="docentes.length"
+            :page="cardPage"
+            :rows-per-page="rowsPerPage"
+            @update:page="cardPage = $event"
+          />
         </div>
       </div>
     </div>
-
+    <DetalleDocenteDialog
+      :visible="viewDialog"
+      :docente="docenteView"
+      @update:visible="viewDialog = $event"
+      @edit="
+        viewDialog = false;
+        editDocente(docenteView!);
+      "
+    />
+    <Dialog
+      v-model:visible="deleteDialog"
+      header="Eliminar docente"
+      :modal="true"
+      :draggable="false"
+      class="!w-[90vw] !max-w-[400px] custom-dialog"
+    >
+      <div class="py-4">
+        <p class="text-gray-600 dark:text-gray-300 font-medium">
+          ¿Eliminar definitivamente a
+          <span class="font-bold text-gray-900 dark:text-white">{{
+            docenteToDelete?.nombre
+          }}</span>
+          {{ docenteToDelete?.apellido }}? Esta acción no se puede deshacer.
+        </p>
+      </div>
+      <template #footer>
+        <div class="flex gap-3 justify-end">
+          <Button
+            label="Cancelar"
+            variant="text"
+            @click="deleteDialog = false"
+            class="!text-gray-400 !font-black !text-xs !uppercase !tracking-widest"
+          />
+          <Button
+            label="Eliminar"
+            severity="danger"
+            @click="executeDelete"
+            class="!font-black !text-xs !uppercase !tracking-widest !px-6 !py-3 !rounded-xl"
+          />
+        </div>
+      </template>
+    </Dialog>
     <Dialog
       v-model:visible="statusDialog"
       header="Confirmar Acción"
@@ -594,3 +620,18 @@ const executeToggleStatus = async () => {
     </Dialog>
   </div>
 </template>
+
+<style scoped>
+:deep(.custom-dialog .p-dialog-header) {
+  padding: 2.5rem 2.5rem 0 2.5rem;
+  font-weight: 900;
+  font-size: 1.75rem;
+  letter-spacing: -0.04em;
+}
+.dark :deep(.custom-dialog .p-dialog-header),
+.dark :deep(.custom-dialog .p-dialog-content),
+.dark :deep(.custom-dialog .p-dialog-footer) {
+  background: #161616;
+  color: white;
+}
+</style>

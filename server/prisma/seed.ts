@@ -3,42 +3,61 @@ import bcrypt from "bcryptjs";
 import { env } from "../src/config/env";
 
 async function main() {
-  const adminRol = await prisma.rol.upsert({
+  const adminRol = await prisma.roles.upsert({
     where: { nombre: "ADMINISTRADOR" },
-    update: {},
-    create: { nombre: "ADMINISTRADOR" },
+    update: {
+      actualizadoEn: new Date(),
+    },
+    create: {
+      nombre: "ADMINISTRADOR",
+      actualizadoEn: new Date(),
+    },
   });
 
-  const gerenteRol = await prisma.rol.upsert({
+  const gerenteRol = await prisma.roles.upsert({
     where: { nombre: "GERENTE" },
-    update: {},
-    create: { nombre: "GERENTE" },
+    update: {
+      actualizadoEn: new Date(),
+    },
+    create: {
+      nombre: "GERENTE",
+      actualizadoEn: new Date(),
+    },
   });
 
   const saltRounds = env.BCRYPT_SALT_ROUNDS;
   const hashAdmin = await bcrypt.hash("admin123", saltRounds);
   const hashGerente = await bcrypt.hash("gerente123", saltRounds);
 
-  await prisma.usuario.upsert({
+  await prisma.usuarios.upsert({
     where: { correo: "admin@itc.edu.bo" },
-    update: { contrasena: hashAdmin, rolId: adminRol.id },
+    update: {
+      contrasena: hashAdmin,
+      rolId: adminRol.id,
+      actualizadoEn: new Date(),
+    },
     create: {
       correo: "admin@itc.edu.bo",
       contrasena: hashAdmin,
       rolId: adminRol.id,
+      actualizadoEn: new Date(),
     },
   });
 
-  await prisma.usuario.upsert({
+  await prisma.usuarios.upsert({
     where: { correo: "gerente@itc.edu.bo" },
-    update: { contrasena: hashGerente, rolId: gerenteRol.id },
+    update: {
+      contrasena: hashGerente,
+      rolId: gerenteRol.id,
+      actualizadoEn: new Date(),
+    },
     create: {
       correo: "gerente@itc.edu.bo",
       contrasena: hashGerente,
       rolId: gerenteRol.id,
+      actualizadoEn: new Date(),
     },
   });
-
   console.log("Seed completado: roles y usuarios creados.");
 }
 

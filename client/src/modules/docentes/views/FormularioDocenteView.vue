@@ -24,7 +24,6 @@ import type { ServerErrors } from "@/modules/docentes/types";
 const router = useRouter();
 const route = useRoute();
 const toast = useToast();
-
 const docenteId = computed(() => route.params.id as string);
 const isEdit = computed(() => !!docenteId.value);
 
@@ -77,8 +76,8 @@ onMounted(async () => {
         correo: docente.correo,
         telefono: docente.telefono,
         genero: docente.genero,
-        fechaNacimientoDate: (docente.fechaNacimiento
-          ? new Date(docente.fechaNacimiento)
+        fechaNacimientoDate: (docente.fechaNacimientoRaw
+          ? new Date(docente.fechaNacimientoRaw)
           : null) as Date | null,
         lugarNacimiento: docente.lugarNacimiento || "",
         especialidad: docente.especialidad || "",
@@ -103,7 +102,6 @@ onMounted(async () => {
 const saveDocente = async () => {
   submitted.value = true;
   serverErrors.value = {};
-
   const requiredFields = ["ci", "nombre", "apellido", "correo"];
   const hasErrors = requiredFields.some(
     (field) => !docenteForm.value[field as keyof DocenteForm],
@@ -141,7 +139,6 @@ const saveDocente = async () => {
         ...dataToSend,
         estado: docenteForm.value.estado,
       });
-
       toast.add({
         severity: "success",
         summary: "Éxito",
@@ -150,7 +147,6 @@ const saveDocente = async () => {
       });
     } else {
       await docenteService.create(dataToSend);
-
       toast.add({
         severity: "success",
         summary: "Éxito",
@@ -159,7 +155,6 @@ const saveDocente = async () => {
         life: 10000,
       });
     }
-
     setTimeout(() => {
       router.push("/docentes");
     }, 2000);
@@ -250,7 +245,6 @@ watch(fechaNacimientoVal, (newVal) => {
         <span class="font-bold">Volver</span>
       </Button>
     </header>
-
     <div
       class="bg-white dark:bg-[#161616] rounded-3xl border border-gray-100 dark:border-white/5 shadow-[0_8px_30px_rgb(0,0,0,0.04)] dark:shadow-[0_8px_30px_rgb(0,0,0,0.2)] overflow-hidden transition-all duration-500"
     >
@@ -281,7 +275,6 @@ watch(fechaNacimientoVal, (newVal) => {
           </div>
         </div>
       </div>
-
       <div class="p-8">
         <div class="space-y-12">
           <div class="space-y-8">
@@ -294,7 +287,6 @@ watch(fechaNacimientoVal, (newVal) => {
               </h3>
               <div class="h-px flex-1 bg-gray-100 dark:bg-white/5"></div>
             </div>
-
             <div class="grid grid-cols-1 md:grid-cols-2 gap-x-10 gap-y-8">
               <div class="flex flex-col gap-2.5">
                 <label
@@ -322,7 +314,6 @@ watch(fechaNacimientoVal, (newVal) => {
                   >
                 </div>
               </div>
-
               <div class="flex flex-col gap-2.5">
                 <label
                   class="text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em] ml-1"
@@ -349,7 +340,6 @@ watch(fechaNacimientoVal, (newVal) => {
                   >
                 </div>
               </div>
-
               <div class="flex flex-col gap-2.5">
                 <label
                   class="text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em] ml-1"
@@ -378,7 +368,6 @@ watch(fechaNacimientoVal, (newVal) => {
                   >
                 </div>
               </div>
-
               <div class="flex flex-col gap-2.5">
                 <label
                   class="text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em] ml-1"
@@ -396,7 +385,6 @@ watch(fechaNacimientoVal, (newVal) => {
                 </div>
                 <div class="min-h-[14px]"></div>
               </div>
-
               <div class="flex flex-col gap-2.5">
                 <label
                   class="text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em] ml-1"
@@ -422,7 +410,6 @@ watch(fechaNacimientoVal, (newVal) => {
                   >
                 </div>
               </div>
-
               <div class="flex flex-col gap-2.5">
                 <label
                   class="text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em] ml-1"
@@ -440,7 +427,6 @@ watch(fechaNacimientoVal, (newVal) => {
                 </div>
                 <div class="min-h-[14px]"></div>
               </div>
-
               <div class="flex flex-col gap-2.5">
                 <label
                   class="text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em] ml-1"
@@ -487,7 +473,6 @@ watch(fechaNacimientoVal, (newVal) => {
               </div>
             </div>
           </div>
-
           <div class="space-y-8">
             <div class="flex items-center gap-3">
               <div class="h-px flex-1 bg-gray-100 dark:bg-white/5"></div>
@@ -526,7 +511,6 @@ watch(fechaNacimientoVal, (newVal) => {
                   >
                 </div>
               </div>
-
               <div class="flex flex-col gap-2.5">
                 <label
                   class="text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em] ml-1"
@@ -561,7 +545,6 @@ watch(fechaNacimientoVal, (newVal) => {
                   >
                 </div>
               </div>
-
               <div class="flex flex-col gap-2.5">
                 <label
                   class="text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em] ml-1"
@@ -579,7 +562,6 @@ watch(fechaNacimientoVal, (newVal) => {
                 </div>
                 <div class="min-h-[14px]"></div>
               </div>
-
               <div class="flex flex-col gap-2.5">
                 <label
                   class="text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em] ml-1"
@@ -640,7 +622,6 @@ watch(fechaNacimientoVal, (newVal) => {
           </div>
         </div>
       </div>
-
       <div
         class="border-t border-gray-100 dark:border-white/5 p-8 bg-gray-50/30 dark:bg-white/[0.02] overflow-visible"
       >

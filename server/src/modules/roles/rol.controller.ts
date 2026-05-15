@@ -8,13 +8,43 @@ import { RolService } from "@/modules/roles/rol.service";
 import { ok, badRequest, created } from "@/utils/response";
 
 export class RolController {
+  static async list(
+    req: Request,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> {
+    try {
+      const page = parseInt(req.query.page as string) || 1;
+      const limit = parseInt(req.query.limit as string) || 10;
+      const search = req.query.search?.toString();
+      const sortField = req.query.sortField?.toString();
+      const sortOrder = req.query.sortOrder === "1" ? 1 : -1;
+      const estado = req.query.estado?.toString();
+      const result = await RolService.list({
+        page,
+        limit,
+        search,
+        sortField,
+        sortOrder,
+        estado,
+      });
+      ok(res, result, "Roles obtenidos");
+    } catch (error) {
+      next(error);
+    }
+  }
+
   static async getAll(
     req: Request,
     res: Response,
     next: NextFunction,
   ): Promise<void> {
     try {
-      const roles = await RolService.getAll();
+      const search = req.query.search?.toString();
+      const sortField = req.query.sortField?.toString();
+      const sortOrder = req.query.sortOrder === "1" ? 1 : -1;
+      const estado = req.query.estado?.toString();
+      const roles = await RolService.getAll({ search, sortField, sortOrder, estado });
       ok(res, roles, "Roles obtenidos exitosamente");
     } catch (error) {
       next(error);

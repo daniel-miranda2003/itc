@@ -5,8 +5,7 @@ import passport from "passport";
 const router = Router();
 
 router.use(passport.authenticate("jwt", { session: false }));
-
-router.get("/", DocenteController.list);
+router.get("/", DocenteController.getAll);
 router.get("/:id", DocenteController.getById);
 router.post("/", DocenteController.create);
 router.patch("/:id", DocenteController.update);

@@ -1,10 +1,23 @@
-import { db } from "@/config/db";
+import { Prisma } from "@prisma/client";
 import { CreateCursoDto, UpdateCursoDto } from "@/modules/cursos/curso.dto";
+import { CursoRepository } from "@/modules/cursos/curso.repository";
+import { formatDate, formatDateTime } from "@/utils/date";
 
-const prisma = db as any;
+interface CursoListParams {
+  page: number;
+  limit: number;
+  search?: string;
+  sortField?: string;
+  sortOrder?: number;
+  docenteId?: string;
+  periodoId?: string;
+  programaId?: string;
+  modalidadId?: string;
+  estado?: string | boolean;
+}
 
 export class CursoService {
-  static async list(params: any) {
+  static async list(params: CursoListParams) {
     const {
       page,
       limit,
@@ -14,13 +27,12 @@ export class CursoService {
       docenteId,
       periodoId,
       programaId,
+      modalidadId,
       estado,
     } = params;
     const skip = (page - 1) * limit;
 
-    const where: any = {
-      eliminadoEn: null,
-    };
+    const where: Prisma.cursosWhereInput = {};
 
     if (search) {
       where.OR = [{ nombre: { contains: search, mode: "insensitive" } }];
@@ -28,11 +40,14 @@ export class CursoService {
 
     if (periodoId) where.periodoId = periodoId;
     if (programaId) where.programaId = programaId;
-    if (estado !== undefined) where.estado = estado === "true";
+    if (modalidadId) where.modalidadId = modalidadId;
+    if (estado !== undefined && estado !== "") {
+      const estadoBool = String(estado) === "true";
+      where.estado = estadoBool;
+    }
 
-    // Separamos las consultas para evitar que Prisma mezcle opciones (error detectado en logs)
-    const total = await prisma.cursos.count({ where });
-    const cursosRaw = await prisma.cursos.findMany({
+    const total = await CursoRepository.count(where);
+    const cursosRaw = await CursoRepository.findMany({
       where,
       skip,
       take: limit,
@@ -88,23 +103,8 @@ export class CursoService {
         politicas_calificacion: true,
       },
     });
-
     return {
-      cursos: (cursosRaw as any[]).map((c: any) => ({
-        ...c,
-        modalidad: c.modalidades,
-        programa: c.programas,
-        periodo: c.periodos_academicos,
-        paralelos: (c.paralelos as any[]).map((p: any) => ({
-          ...p,
-          docente: p.docentes,
-          horarios: (p.horarios_curso as any[]).map((h: any) => ({
-            ...h,
-            aula: h.aulas,
-          })),
-        })),
-        politicaCalificacion: c.politicas_calificacion,
-      })),
+      cursos: cursosRaw.map((c) => this.mapCurso(c)),
       total,
       page,
       limit,
@@ -112,18 +112,69 @@ export class CursoService {
     };
   }
 
+  static async getAll(params?: {
+    search?: string;
+    sortField?: string;
+    sortOrder?: number;
+    docenteId?: string;
+    periodoId?: string;
+    programaId?: string;
+    modalidadId?: string;
+    estado?: string | boolean;
+  }) {
+    const where: Prisma.cursosWhereInput = {};
+    if (params?.search) {
+      where.OR = [{ nombre: { contains: params.search, mode: "insensitive" } }];
+    }
+    if (params?.periodoId) where.periodoId = params.periodoId;
+    if (params?.programaId) where.programaId = params.programaId;
+    if (params?.modalidadId) where.modalidadId = params.modalidadId;
+    if (params?.estado !== undefined && params.estado !== "") {
+      const estadoBool = String(params.estado) === "true";
+      where.estado = estadoBool;
+    }
+    const cursosRaw = await CursoRepository.findMany({
+      where,
+      orderBy: params?.sortField
+        ? { [params.sortField]: params.sortOrder === 1 ? "asc" : "desc" }
+        : { nombre: "asc" },
+      include: {
+        modalidades: { select: { id: true, nombre: true } },
+        programas: { select: { id: true, nombre: true } },
+        periodos_academicos: { select: { id: true, nombre: true } },
+        paralelos: {
+          include: {
+            docentes: { select: { id: true, nombre: true, apellido: true } },
+            horarios_curso: {
+              include: {
+                aulas: {
+                  select: {
+                    id: true,
+                    codigo: true,
+                    nombre: true,
+                    capacidad: true,
+                  },
+                },
+              },
+              orderBy: [{ diaSemana: "asc" }, { horaInicio: "asc" }],
+            },
+          },
+        },
+      },
+    });
+    return cursosRaw.map((c) => this.mapCurso(c));
+  }
+
   static async getById(id: string) {
-    const curso = await prisma.cursos.findFirst({
-      where: { id, eliminadoEn: null },
+    const curso = await CursoRepository.findFirst({
+      where: { id },
       include: {
         modalidades: true,
         programas: true,
         periodos_academicos: true,
-        docentes: {
-          select: { id: true, nombre: true, apellido: true, ci: true, especialidad: true, correo: true },
-        },
         paralelos: {
           include: {
+            docentes: { select: { id: true, nombre: true, apellido: true } },
             horarios_curso: {
               include: {
                 aulas: {
@@ -143,81 +194,233 @@ export class CursoService {
         politicas_calificacion: true,
       },
     });
-
     if (!curso) throw new Error("Curso no encontrado");
-
-    return {
-      ...(curso as any),
-      modalidad: (curso as any).modalidades,
-      programa: (curso as any).programas,
-      periodo: (curso as any).periodos_academicos,
-      docente: (curso as any).docentes,
-      paralelos: ((curso as any).paralelos as any[]).map((p: any) => ({
-        ...p,
-        horarios: (p.horarios_curso as any[]).map((h: any) => ({
-          ...h,
-          aula: h.aulas,
-        })),
-      })),
-      politicaCalificacion: (curso as any).politicas_calificacion,
-    };
+    return this.mapCurso(curso);
   }
 
   static async create(data: CreateCursoDto, userId?: string) {
-    const existing = await prisma.cursos.findFirst({
+    const existing = await CursoRepository.findFirst({
       where: {
         nombre: data.nombre,
         periodoId: data.periodoId,
-        eliminadoEn: null,
       },
     });
-
     if (existing) {
       throw new Error("Ya existe un curso con este nombre en el periodo");
     }
-
-    return await prisma.$transaction(async (tx: any) => {
-      const curso = await tx.cursos.create({
-        data: {
-          nombre: data.nombre.toUpperCase(),
-          descripcion: data.descripcion?.toUpperCase(),
-          costo: data.costo,
-          fechaInicio: data.fechaInicio,
-          fechaFin: data.fechaFin,
-          modalidadId: data.modalidadId,
-          programaId: data.programaId,
-          periodoId: data.periodoId,
-          docenteId: data.docenteId,
-          creadoPor: userId,
-          politicas_calificacion: {
-            create: {
-              puntajeMinAprobacion:
-                data.politicaCalificacion.puntajeMinAprobacion,
-              asistenciaMinPct: data.politicaCalificacion.asistenciaMinPct,
+    return await CursoRepository.transaction(async (tx) => {
+      for (const p of data.paralelos) {
+        for (let i = 0; i < p.horarios.length; i++) {
+          const h1 = p.horarios[i];
+          for (let j = i + 1; j < p.horarios.length; j++) {
+            const h2 = p.horarios[j];
+            if (h1.diaSemana === h2.diaSemana) {
+              if (h1.horaInicio < h2.horaFin && h1.horaFin > h2.horaInicio) {
+                throw new Error(
+                  `Conflicto interno en paralelo ${p.codigo}: Horarios solapados el día ${h1.diaSemana}`,
+                );
+              }
+            }
+          }
+          const conflicting = await tx.horarios_curso.findFirst({
+            where: {
+              aulaId: h1.aulaId,
+              diaSemana: h1.diaSemana as any,
+              horaInicio: { lt: h1.horaFin },
+              horaFin: { gt: h1.horaInicio },
+              paralelos: {},
+            },
+          });
+          if (conflicting) {
+            throw new Error(
+              `El aula seleccionada ya está ocupada el día ${h1.diaSemana} en ese horario.`,
+            );
+          }
+        }
+      }
+      const curso = await CursoRepository.create(
+        {
+          data: {
+            nombre: data.nombre.toUpperCase(),
+            descripcion: data.descripcion?.toUpperCase(),
+            costo: data.costo,
+            fechaInicio: data.fechaInicio,
+            fechaFin: data.fechaFin,
+            modalidadId: data.modalidadId,
+            programaId: data.programaId,
+            periodoId: data.periodoId,
+            creadoPor: userId,
+            actualizadoEn: new Date(),
+            politicas_calificacion: {
+              create: {
+                puntajeMinAprobacion:
+                  data.politicaCalificacion.puntajeMinAprobacion,
+                asistenciaMinPct: data.politicaCalificacion.asistenciaMinPct,
+                actualizadoEn: new Date(),
+              },
             },
           },
         },
-      });
-
+        tx,
+      );
       const paralelosCreados = await Promise.all(
         data.paralelos.map(async (paraleloData) => {
-          const paralelo = await tx.paralelos.create({
-            data: {
-              codigo: paraleloData.codigo,
-              nombre: paraleloData.nombre.toUpperCase(),
-              turno: paraleloData.turno,
-              cursoId: curso.id,
-              creadoPor: userId,
-              horarios_curso: {
-                create: paraleloData.horarios.map((horario) => ({
-                  aulaId: horario.aulaId,
-                  diaSemana: horario.diaSemana,
-                  horaInicio: horario.horaInicio,
-                  horaFin: horario.horaFin,
-                })),
+          const paralelo = await CursoRepository.createParalelo(
+            {
+              data: {
+                codigo: paraleloData.codigo,
+                nombre: paraleloData.nombre.toUpperCase(),
+                turno: paraleloData.turno as any,
+                capacidadMaxima: paraleloData.capacidadMaxima,
+                docenteId: paraleloData.docenteId,
+                cursoId: curso.id,
+                creadoPor: userId,
+                actualizadoEn: new Date(),
+                horarios_curso: {
+                  create: paraleloData.horarios.map((horario) => ({
+                    aulaId: horario.aulaId,
+                    diaSemana: horario.diaSemana,
+                    horaInicio: horario.horaInicio,
+                    horaFin: horario.horaFin,
+                    actualizadoEn: new Date(),
+                  })),
+                },
+              },
+              include: {
+                horarios_curso: {
+                  include: {
+                    aulas: {
+                      select: {
+                        id: true,
+                        codigo: true,
+                        nombre: true,
+                        capacidad: true,
+                      },
+                    },
+                  },
+                  orderBy: [{ diaSemana: "asc" }, { horaInicio: "asc" }],
+                },
               },
             },
+            tx,
+          );
+          return {
+            ...paralelo,
+            horarios: (paralelo as any).horarios_curso.map((h: any) => ({
+              ...h,
+              aula: h.aulas,
+            })),
+          };
+        }),
+      );
+      const cursoCompleto = await CursoRepository.findUnique({
+        where: { id: curso.id },
+        include: {
+          modalidades: { select: { id: true, nombre: true } },
+          programas: { select: { id: true, nombre: true } },
+          periodos_academicos: { select: { id: true, nombre: true } },
+          politicas_calificacion: true,
+        },
+      });
+      return {
+        ...this.mapCurso(cursoCompleto),
+        paralelos: paralelosCreados,
+      };
+    });
+  }
+
+  static async update(id: string, data: UpdateCursoDto, userId?: string) {
+    const curso = await this.getById(id);
+    if (data.nombre && data.periodoId) {
+      const existing = await CursoRepository.findFirst({
+        where: {
+          nombre: data.nombre,
+          periodoId: data.periodoId,
+          id: { not: id },
+        },
+      });
+      if (existing)
+        throw new Error("Ya existe un curso con este nombre en el periodo");
+    }
+    const updateData: any = { actualizadoPor: userId, actualizadoEn: new Date() };
+    if (data.nombre !== undefined)
+      updateData.nombre = data.nombre.toUpperCase();
+    if (data.descripcion !== undefined)
+      updateData.descripcion = data.descripcion?.toUpperCase();
+    if (data.costo !== undefined) updateData.costo = data.costo;
+    if (data.fechaInicio !== undefined)
+      updateData.fechaInicio = data.fechaInicio;
+    if (data.fechaFin !== undefined) updateData.fechaFin = data.fechaFin;
+    if (data.modalidadId !== undefined)
+      updateData.modalidadId = data.modalidadId;
+    if (data.programaId !== undefined) updateData.programaId = data.programaId;
+    if (data.periodoId !== undefined) updateData.periodoId = data.periodoId;
+    if (data.estado !== undefined) updateData.estado = data.estado;
+    return await CursoRepository.transaction(async (tx) => {
+      const updated = await CursoRepository.update(
+        {
+          where: { id },
+          data: updateData,
+        },
+        tx,
+      );
+      if (data.politicaCalificacion) {
+        await CursoRepository.upsertPolitica(
+          {
+            where: { cursoId: id },
+            update: { ...data.politicaCalificacion, actualizadoEn: new Date() },
+            create: {
+              cursoId: id,
+              ...data.politicaCalificacion,
+              actualizadoEn: new Date(),
+            },
+          },
+          tx,
+        );
+      }
+      if (data.paralelos) {
+        for (const paraleloData of data.paralelos) {
+          if (paraleloData.id) {
+            await CursoRepository.updateParalelo(
+              {
+                where: { id: paraleloData.id },
+                data: {
+                  ...(paraleloData.codigo !== undefined && {
+                    codigo: paraleloData.codigo.toUpperCase(),
+                  }),
+                  ...(paraleloData.nombre !== undefined && {
+                    nombre: paraleloData.nombre.toUpperCase(),
+                  }),
+                  ...(paraleloData.turno !== undefined && {
+                    turno: paraleloData.turno as any,
+                  }),
+                  ...(paraleloData.capacidadMaxima !== undefined && {
+                    capacidadMaxima: paraleloData.capacidadMaxima,
+                  }),
+                  ...(paraleloData.docenteId !== undefined && {
+                    docenteId: paraleloData.docenteId,
+                  }),
+                  ...(paraleloData.estado !== undefined && {
+                    estado: paraleloData.estado,
+                  }),
+                  actualizadoPor: userId,
+                  actualizadoEn: new Date(),
+                },
+              },
+              tx,
+            );
+          }
+        }
+      }
+      const cursoFinal = await tx.cursos.findUnique({
+        where: { id },
+        include: {
+          modalidades: true,
+          programas: true,
+          periodos_academicos: true,
+          paralelos: {
             include: {
+              docentes: { select: { id: true, nombre: true, apellido: true } },
               horarios_curso: {
                 include: {
                   aulas: {
@@ -232,151 +435,60 @@ export class CursoService {
                 orderBy: [{ diaSemana: "asc" }, { horaInicio: "asc" }],
               },
             },
-          });
-
-          return {
-            ...paralelo,
-            horarios: (paralelo.horarios_curso as any[]).map((h: any) => ({
-              ...h,
-              aula: h.aulas,
-            })),
-          };
-        }),
-      );
-
-      const cursoCompleto = await tx.cursos.findUnique({
-        where: { id: curso.id },
-        include: {
-          modalidades: { select: { id: true, nombre: true } },
-          programas: { select: { id: true, nombre: true } },
-          periodos_academicos: { select: { id: true, nombre: true } },
-          docentes: { select: { id: true, nombre: true, apellido: true, ci: true, especialidad: true, correo: true } },
-          politicas_calificacion: true,
-        },
-      });
-
-      return {
-        ...(cursoCompleto as any),
-        modalidad: (cursoCompleto as any).modalidades,
-        programa: (cursoCompleto as any).programas,
-        periodo: (cursoCompleto as any).periodos_academicos,
-        docente: (cursoCompleto as any).docentes,
-        paralelos: paralelosCreados,
-        politicaCalificacion: (cursoCompleto as any).politicas_calificacion,
-      };
-    });
-  }
-
-  static async update(id: string, data: UpdateCursoDto, userId?: string) {
-    const curso = await this.getById(id);
-
-    if (data.nombre && data.periodoId) {
-      const existing = await prisma.cursos.findFirst({
-        where: {
-          nombre: data.nombre,
-          periodoId: data.periodoId,
-          eliminadoEn: null,
-          id: { not: id },
-        },
-      });
-      if (existing)
-        throw new Error("Ya existe un curso con este nombre en el periodo");
-    }
-
-    const updateData: any = { actualizadoPor: userId };
-    if (data.nombre !== undefined)
-      updateData.nombre = data.nombre.toUpperCase();
-    if (data.descripcion !== undefined)
-      updateData.descripcion = data.descripcion?.toUpperCase();
-    if (data.costo !== undefined) updateData.costo = data.costo;
-    if (data.fechaInicio !== undefined)
-      updateData.fechaInicio = data.fechaInicio;
-    if (data.fechaFin !== undefined) updateData.fechaFin = data.fechaFin;
-    if (data.modalidadId !== undefined)
-      updateData.modalidadId = data.modalidadId;
-    if (data.programaId !== undefined) updateData.programaId = data.programaId;
-    if (data.periodoId !== undefined) updateData.periodoId = data.periodoId;
-    if (data.docenteId !== undefined) updateData.docenteId = data.docenteId;
-    if (data.estado !== undefined) updateData.estado = data.estado;
-
-    return await prisma.$transaction(async (tx: any) => {
-      const updated = await tx.cursos.update({
-        where: { id },
-        data: updateData,
-      });
-
-      if (data.politicaCalificacion) {
-        await tx.politicas_calificacion.upsert({
-          where: { cursoId: id },
-          update: data.politicaCalificacion,
-          create: { cursoId: id, ...data.politicaCalificacion },
-        });
-      }
-
-      if (data.paralelos) {
-        for (const paraleloData of data.paralelos) {
-          if (paraleloData.id) {
-            await tx.paralelos.update({
-              where: { id: paraleloData.id },
-              data: {
-                ...(paraleloData.codigo !== undefined && { codigo: paraleloData.codigo.toUpperCase() }),
-                ...(paraleloData.nombre !== undefined && { nombre: paraleloData.nombre.toUpperCase() }),
-                ...(paraleloData.turno !== undefined && { turno: paraleloData.turno }),
-                ...(paraleloData.estado !== undefined && { estado: paraleloData.estado }),
-                actualizadoPor: userId,
-              },
-            });
-          }
-        }
-      }
-
-      return await tx.cursos.findUnique({
-        where: { id },
-        include: {
-          modalidades: true,
-          programas: true,
-          periodos_academicos: true,
-          docentes: { select: { id: true, nombre: true, apellido: true, ci: true, especialidad: true, correo: true } },
-          paralelos: {
-            include: {
-              horarios_curso: {
-                include: { aulas: { select: { id: true, codigo: true, nombre: true, capacidad: true } } },
-                orderBy: [{ diaSemana: "asc" }, { horaInicio: "asc" }],
-              },
-            },
             orderBy: { codigo: "asc" },
           },
           politicas_calificacion: true,
         },
-      }).then((c: any) => ({
-        ...c,
-        modalidad: c.modalidades,
-        programa: c.programas,
-        periodo: c.periodos_academicos,
-        docente: c.docentes,
-        paralelos: (c.paralelos as any[]).map((p: any) => ({
-          ...p,
-          horarios: (p.horarios_curso as any[]).map((h: any) => ({ ...h, aula: h.aulas })),
-        })),
-        politicaCalificacion: c.politicas_calificacion,
-      }));
+      });
+      return this.mapCurso(cursoFinal);
     });
   }
 
   static async delete(id: string) {
     await this.getById(id);
-    await prisma.cursos.update({
-      where: { id },
-      data: { eliminadoEn: new Date() },
+    await CursoRepository.transaction(async (tx) => {
+      await tx.cursos.delete({
+        where: { id },
+      });
     });
     return { deleted: true };
   }
 
   static async bulkDisable(ids: string[]) {
-    const result = await prisma.cursos.updateMany({
-      where: { id: { in: ids }, eliminadoEn: null },
-      data: { estado: false },
+    const result = await CursoRepository.updateMany({
+      where: { id: { in: ids } },
+      data: { estado: false, actualizadoEn: new Date() },
     });
     return { modified: result.count };
+  }
+
+  private static mapCurso(c: any) {
+    if (!c) return null;
+    return {
+      ...c,
+      creadoEn: formatDateTime(c.creadoEn),
+      actualizadoEn: formatDateTime(c.actualizadoEn),
+      fechaInicio: formatDate(c.fechaInicio),
+      fechaInicioRaw: c.fechaInicio ? new Date(c.fechaInicio).toISOString() : null,
+      fechaFin: formatDate(c.fechaFin),
+      fechaFinRaw: c.fechaFin ? new Date(c.fechaFin).toISOString() : null,
+      modalidad: (c as any).modalidades,
+      programa: (c as any).programas,
+      periodo: (c as any).periodos_academicos,
+      docente: (c as any).docentes || (c.paralelos?.[0] as any)?.docentes,
+      paralelos: c.paralelos?.map((p: any) => ({
+        ...p,
+        creadoEn: formatDateTime(p.creadoEn),
+        actualizadoEn: formatDateTime(p.actualizadoEn),
+        docente: p.docentes,
+        horarios: p.horarios_curso?.map((h: any) => ({
+          ...h,
+          creadoEn: formatDateTime(h.creadoEn),
+          actualizadoEn: formatDateTime(h.actualizadoEn),
+          aula: h.aulas,
+        })),
+      })),
+      politicaCalificacion: c.politicas_calificacion,
+    };
   }
 }

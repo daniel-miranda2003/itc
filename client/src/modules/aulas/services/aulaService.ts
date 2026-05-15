@@ -1,10 +1,5 @@
 import { apiClient } from "@/core/http/axios";
-import type {
-  ListParams,
-  AulaForm,
-  AulaListResponse,
-  Aula,
-} from "@/modules/aulas/types";
+import type { AulaForm, Aula } from "@/modules/aulas/types";
 
 interface ApiResponse<T> {
   data: T;
@@ -13,7 +8,12 @@ interface ApiResponse<T> {
 }
 
 export const aulaService = {
-  list: async (params: ListParams): Promise<ApiResponse<AulaListResponse>> => {
+  getAll: async (params?: {
+    search?: string;
+    sortField?: string;
+    sortOrder?: number;
+    estado?: string | boolean;
+  }): Promise<ApiResponse<Aula[]>> => {
     const response = await apiClient.get("/aulas", { params });
     return response.data;
   },

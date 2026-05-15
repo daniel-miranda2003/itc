@@ -1,16 +1,55 @@
 import { Request, Response, NextFunction } from "express";
-import { PermisoService } from "./permiso.service";
-import { createPermisoDto, updatePermisoDto, bulkDisableDto } from "./permiso.dto";
+import { PermisoService } from "@/modules/permisos/permiso.service";
+import {
+  createPermisoDto,
+  updatePermisoDto,
+  bulkDisableDto,
+} from "@/modules/permisos/permiso.dto";
 import { ok, badRequest, created } from "@/utils/response";
 
 export class PermisoController {
+  static async list(
+    req: Request,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> {
+    try {
+      const page = parseInt(req.query.page as string) || 1;
+      const limit = parseInt(req.query.limit as string) || 10;
+      const search = req.query.search?.toString();
+      const sortField = req.query.sortField?.toString();
+      const sortOrder = req.query.sortOrder === "1" ? 1 : -1;
+      const estado = req.query.estado?.toString();
+      const result = await PermisoService.list({
+        page,
+        limit,
+        search,
+        sortField,
+        sortOrder,
+        estado,
+      });
+      ok(res, result, "Permisos obtenidos");
+    } catch (error) {
+      next(error);
+    }
+  }
+
   static async getAll(
     req: Request,
     res: Response,
     next: NextFunction,
   ): Promise<void> {
     try {
-      const permisos = await PermisoService.getAll();
+      const search = req.query.search?.toString();
+      const sortField = req.query.sortField?.toString();
+      const sortOrder = req.query.sortOrder === "1" ? 1 : -1;
+      const estado = req.query.estado?.toString();
+      const permisos = await PermisoService.getAll({
+        search,
+        sortField,
+        sortOrder,
+        estado,
+      });
       ok(res, permisos, "Permisos obtenidos exitosamente");
     } catch (error) {
       next(error);

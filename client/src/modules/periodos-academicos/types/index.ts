@@ -2,7 +2,9 @@ export interface PeriodoAcademico {
   id: string;
   nombre: string;
   fechaInicio: string;
+  fechaInicioRaw?: string;
   fechaFin: string;
+  fechaFinRaw?: string;
   esActual: boolean;
   estado: boolean;
   creadoEn: string;
@@ -28,4 +30,5 @@ export interface ListParams {
   search?: string | null;
   sortField?: string;
   sortOrder?: number;
+  estado?: string;
 }

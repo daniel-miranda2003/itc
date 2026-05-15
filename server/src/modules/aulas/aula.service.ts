@@ -1,5 +1,13 @@
-﻿import { db } from "@/config/db";
-import { CreateAulaDto, UpdateAulaDto } from "./aula.dto";
+import { CreateAulaDto, UpdateAulaDto } from "@/modules/aulas/aula.dto";
+import { AulaRepository } from "@/modules/aulas/aula.repository";
+import { formatDate, formatDateTime } from "@/utils/date";
+import { Prisma } from "@prisma/client";
+
+const serializeAula = (aula: any) => ({
+  ...aula,
+  creadoEn: formatDateTime(aula.creadoEn),
+  actualizadoEn: formatDateTime(aula.actualizadoEn),
+});
 
 export class AulaService {
   static async list(params: {
@@ -8,25 +16,26 @@ export class AulaService {
     search?: string;
     sortField?: string;
     sortOrder?: number;
+    estado?: string | boolean;
   }) {
-    const { page, limit, search, sortField, sortOrder } = params;
+    const { page, limit, search, sortField, sortOrder, estado } = params;
     const skip = (page - 1) * limit;
-
-    const where: NonNullable<Parameters<typeof db.aulas.findMany>[0]>["where"] =
-      {
-        eliminadoEn: null,
-      };
+    const where: Prisma.aulasWhereInput = {};
 
     if (search) {
       where.OR = [
-        { nombre: { contains: search, mode: "insensitive" } },
         { codigo: { contains: search, mode: "insensitive" } },
+        { nombre: { contains: search, mode: "insensitive" } },
       ];
     }
 
+    if (estado !== undefined && estado !== "") {
+      where.estado = String(estado) === "true";
+    }
+
     const [total, aulas] = await Promise.all([
-      db.aulas.count({ where }),
-      db.aulas.findMany({
+      AulaRepository.count(where),
+      AulaRepository.findMany({
         where,
         skip,
         take: limit,
@@ -37,57 +46,96 @@ export class AulaService {
     ]);
 
     return {
+      aulas: aulas.map(serializeAula),
       total,
-      aulas,
-      pages: Math.ceil(total / limit),
+      page,
+      limit,
+      totalPages: Math.ceil(total / limit),
     };
   }
 
-  static async create(data: CreateAulaDto) {
-    try {
-      const existing = await db.aulas.findUnique({
-        where: { codigo: data.codigo },
-      });
-      if (existing) throw new Error("Ya existe un aula con ese cÃ³digo");
+  static async getAll(params?: {
+    search?: string;
+    sortField?: string;
+    sortOrder?: number;
+    estado?: string | boolean;
+  }) {
+    const where: Prisma.aulasWhereInput = {};
 
-      return await db.aulas.create({
-        data: { ...data, actualizadoEn: new Date() },
-      });
-    } catch (error: any) {
-      if (error?.code === "P2002")
-        throw new Error("Ya existe un aula con ese cÃ³digo");
-      throw new Error("Error al crear el aula");
+    if (params?.search) {
+      where.OR = [
+        { codigo: { contains: params.search, mode: "insensitive" } },
+        { nombre: { contains: params.search, mode: "insensitive" } },
+      ];
     }
+
+    if (params?.estado !== undefined && params.estado !== "") {
+      where.estado = String(params.estado) === "true";
+    }
+
+    const aulas = await AulaRepository.findMany({
+      where,
+      orderBy: params?.sortField
+        ? { [params.sortField]: params.sortOrder === 1 ? "asc" : "desc" }
+        : { nombre: "asc" },
+    });
+
+    return aulas.map(serializeAula);
   }
 
-  static async update(id: string, data: UpdateAulaDto) {
-    try {
-      const aula = await db.aulas.findUnique({ where: { id } });
-      if (!aula) throw new Error("Aula no encontrada");
+  static async getById(id: string) {
+    const aula = await AulaRepository.findById(id);
+    if (!aula) throw new Error("Aula no encontrada");
+    return serializeAula(aula);
+  }
 
-      if (data.codigo && data.codigo !== aula.codigo) {
-        const existing = await db.aulas.findUnique({
-          where: { codigo: data.codigo },
-        });
-        if (existing) throw new Error("Ya existe otra aula con ese cÃ³digo");
-      }
+  static async create(data: CreateAulaDto, userId?: string) {
+    const existing = await AulaRepository.findByCodigo(data.codigo);
+    if (existing) throw new Error("Ya existe un aula con ese código");
+    const aula = await AulaRepository.create({
+      codigo: data.codigo.toUpperCase(),
+      nombre: data.nombre.toUpperCase(),
+      capacidad: data.capacidad,
+      ubicacion: data.ubicacion?.toUpperCase(),
+      creadoPor: userId,
+      actualizadoEn: new Date(),
+    });
+    return serializeAula(aula);
+  }
 
-      return await db.aulas.update({
-        where: { id },
-        data: { ...data, actualizadoEn: new Date() },
-      });
-    } catch (error: any) {
-      if (error?.code === "P2025") throw new Error("Aula no encontrada");
-      if (error?.code === "P2002")
-        throw new Error("Ya existe otra aula con ese cÃ³digo");
-      throw new Error("Error al actualizar el aula");
+  static async update(id: string, data: UpdateAulaDto, userId?: string) {
+    const aula = await AulaRepository.findById(id);
+    if (!aula) throw new Error("Aula no encontrada");
+
+    if (data.codigo && data.codigo !== aula.codigo) {
+      const existing = await AulaRepository.findByCodigo(data.codigo);
+      if (existing) throw new Error("Ya existe un aula con ese código");
     }
+
+    const updateData: Prisma.aulasUpdateInput = { actualizadoPor: userId };
+    if (data.codigo !== undefined) updateData.codigo = data.codigo.toUpperCase();
+    if (data.nombre !== undefined) updateData.nombre = data.nombre.toUpperCase();
+    if (data.capacidad !== undefined) updateData.capacidad = data.capacidad;
+    if (data.ubicacion !== undefined) updateData.ubicacion = data.ubicacion?.toUpperCase() ?? null;
+    if (data.estado !== undefined) updateData.estado = data.estado;
+
+    const updated = await AulaRepository.update(id, {
+      ...updateData,
+      actualizadoEn: new Date(),
+    });
+    return serializeAula(updated);
+  }
+
+  static async delete(id: string) {
+    await AulaRepository.findById(id).then((a) => {
+      if (!a) throw new Error("Aula no encontrada");
+    });
+    await AulaRepository.delete(id);
+    return { deleted: true };
   }
 
   static async bulkDisable(ids: string[]) {
-    return db.aulas.updateMany({
-      where: { id: { in: ids } },
-      data: { estado: false },
-    });
+    const result = await AulaRepository.updateMany(ids, { estado: false });
+    return { modified: result.count };
   }
 }

@@ -8,16 +8,38 @@ import {
 import { ok, badRequest } from "@/utils/response";
 
 export class UsuarioController {
-  static async list(req: Request, res: Response, next: NextFunction) {
+  static async getAll(req: Request, res: Response, next: NextFunction) {
     try {
-      const page = parseInt(req.query.page as string);
-      const limit = parseInt(req.query.limit as string);
       const search = req.query.search?.toString();
       const rolId = req.query.rolId?.toString();
       const sortField = req.query.sortField?.toString();
       const sortOrder = parseInt(req.query.sortOrder as string);
       const excludeId = req.user!.id;
+      const estado = req.query.estado?.toString();
+      const result = await UsuarioService.getAll({
+        search,
+        rolId,
+        excludeId,
+        sortField,
+        sortOrder,
+        estado,
+      });
+      ok(res, result, "Usuarios obtenidos");
+    } catch (error) {
+      next(error);
+    }
+  }
 
+  static async list(req: Request, res: Response, next: NextFunction) {
+    try {
+      const page = parseInt(req.query.page as string) || 1;
+      const limit = parseInt(req.query.limit as string) || 10;
+      const search = req.query.search?.toString();
+      const rolId = req.query.rolId?.toString();
+      const sortField = req.query.sortField?.toString();
+      const sortOrder = parseInt(req.query.sortOrder as string);
+      const excludeId = req.user!.id;
+      const estado = req.query.estado?.toString();
       const result = await UsuarioService.list({
         page,
         limit,
@@ -26,6 +48,7 @@ export class UsuarioController {
         excludeId,
         sortField,
         sortOrder,
+        estado,
       });
       ok(res, result, "Usuarios obtenidos");
     } catch (error) {
@@ -39,30 +62,37 @@ export class UsuarioController {
       const adminId = req.user!.id;
       const result = await UsuarioService.create(data, adminId);
       ok(res, result, "Usuario creado exitosamente");
-    } catch (error: unknown) {
-      const msg = error instanceof Error ? error.message : "Error al crear usuario";
-      if (msg === "El correo ya está registrado") {
-        badRequest(res, msg);
-      } else {
-        next(error);
-      }
+    } catch (error: any) {
+      console.error("Error al crear usuario:", error);
+      const msg = error instanceof Error ? error.message : "Error interno";
+      badRequest(res, msg);
     }
   }
 
-  static async update(req: Request<{ id: string }>, res: Response, next: NextFunction) {
+  static async update(
+    req: Request<{ id: string }>,
+    res: Response,
+    next: NextFunction,
+  ) {
     try {
-      console.log("Update User Request:", {
-        id: req.params.id,
-        user: req.user,
-      });
       const id = req.params.id as string;
       const data = updateUsuarioDto.parse(req.body);
-      console.log("Parsed Update Data:", data);
-      const adminRole = req.user?.rol ?? "GERENTE";
-      const result = await UsuarioService.update(id, data, adminRole);
+      const adminId = req.user!.id;
+      const result = await UsuarioService.update(id, data, adminId);
       ok(res, result, "Usuario actualizado exitosamente");
-    } catch (error: unknown) {
-      const msg = error instanceof Error ? error.message : "Error al actualizar";
+    } catch (error: any) {
+      console.error("Error al actualizar usuario:", error);
+      let msg = "Error interno al actualizar el usuario. Verifique los datos.";
+      if (error instanceof Error) {
+        if (
+          error.message.includes("uuid") ||
+          error.message.includes("invocation")
+        ) {
+          msg = "Error de validación: ID de rol inválido o formato incorrecto.";
+        } else {
+          msg = error.message;
+        }
+      }
       badRequest(res, msg);
     }
   }
@@ -70,11 +100,11 @@ export class UsuarioController {
   static async bulkDisable(req: Request, res: Response, next: NextFunction) {
     try {
       const { ids } = bulkDisableDto.parse(req.body);
-      const adminRole = req.user?.rol ?? "GERENTE";
-      await UsuarioService.bulkDisable(ids, adminRole);
+      await UsuarioService.bulkDisable(ids);
       ok(res, null, "Usuarios deshabilitados exitosamente");
     } catch (error: unknown) {
-      const msg = error instanceof Error ? error.message : "Error al deshabilitar";
+      const msg =
+        error instanceof Error ? error.message : "Error al deshabilitar";
       badRequest(res, msg);
     }
   }

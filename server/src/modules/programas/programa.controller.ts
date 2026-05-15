@@ -8,6 +8,19 @@ import { ProgramaService } from "@/modules/programas/programa.service";
 import { ok, badRequest } from "@/utils/response";
 
 export class ProgramaController {
+  static async getAll(req: Request, res: Response, next: NextFunction) {
+    try {
+      const search = req.query.search?.toString();
+      const sortField = req.query.sortField?.toString();
+      const sortOrder = req.query.sortOrder === "1" ? 1 : -1;
+      const estado = req.query.estado?.toString();
+      const programas = await ProgramaService.getAll({ search, sortField, sortOrder, estado });
+      ok(res, programas, "Programas obtenidos");
+    } catch (error) {
+      next(error);
+    }
+  }
+
   static async list(req: Request, res: Response, next: NextFunction) {
     try {
       const page = parseInt(req.query.page as string) || 1;
@@ -15,6 +28,7 @@ export class ProgramaController {
       const search = req.query.search?.toString();
       const sortField = req.query.sortField?.toString();
       const sortOrder = req.query.sortOrder === "1" ? 1 : -1;
+      const estado = req.query.estado?.toString();
 
       const result = await ProgramaService.list({
         page,
@@ -22,6 +36,7 @@ export class ProgramaController {
         search,
         sortField,
         sortOrder,
+        estado,
       });
       ok(res, result, "Programas obtenidos");
     } catch (error) {

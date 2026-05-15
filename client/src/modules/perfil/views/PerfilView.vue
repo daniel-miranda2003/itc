@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from "vue";
-import { useProfileModule } from "../composables/useProfile";
+import { usePerfilModule } from "../composables/usePerfil";
 import Button from "primevue/button";
 import InputText from "primevue/inputtext";
 import Dialog from "primevue/dialog";
@@ -30,10 +30,14 @@ const {
   fetchDevices,
   updateProfile,
   changePassword,
-} = useProfileModule();
+} = usePerfilModule();
 
 const profileForm = ref({ nombreUsuario: "", correo: "" });
-const passwordForm = ref({ currentPassword: "", newPassword: "", confirmPassword: "" });
+const passwordForm = ref({
+  currentPassword: "",
+  newPassword: "",
+  confirmPassword: "",
+});
 const editDialog = ref(false);
 const passwordDialog = ref(false);
 const submitted = ref(false);
@@ -111,23 +115,23 @@ const handleChangePassword = async () => {
   }
 };
 
-  const groupedPermissions = computed(() => {
-    const groups: Record<string, any[]> = {};
-    const perms = userPermissions.value || [];
-    perms.forEach((perm: any) => {
-      const modulo = perm.modulo || "General";
-      if (!groups[modulo]) groups[modulo] = [];
-      groups[modulo].push(perm);
-    });
-    return groups;
+const groupedPermissions = computed(() => {
+  const groups: Record<string, any[]> = {};
+  const perms = userPermissions.value || [];
+  perms.forEach((perm: any) => {
+    const modulo = perm.modulo || "General";
+    if (!groups[modulo]) groups[modulo] = [];
+    groups[modulo].push(perm);
   });
+  return groups;
+});
 
-  onMounted(() => {
-    if (!profile.value) {
-      fetchProfile();
-    }
-    fetchDevices();
-  });
+onMounted(() => {
+  if (!profile.value) {
+    fetchProfile();
+  }
+  fetchDevices();
+});
 </script>
 
 <template>
@@ -305,7 +309,7 @@ const handleChangePassword = async () => {
                   Miembro Desde
                 </p>
                 <p class="text-sm font-bold text-gray-900 dark:text-white">
-                  {{ new Date(profile.creadoEn).toLocaleDateString() }}
+                  {{ profile.creadoEn }}
                 </p>
               </div>
             </div>
@@ -360,7 +364,7 @@ const handleChangePassword = async () => {
               <div class="text-right">
                 <p class="text-xs text-gray-400">Último acceso</p>
                 <p class="text-sm font-bold text-gray-900 dark:text-white">
-                  {{ new Date(device.ultimoAcceso).toLocaleString() }}
+                  {{ device.ultimoAcceso }}
                 </p>
               </div>
             </div>

@@ -5,8 +5,7 @@ import passport from "passport";
 const router = Router();
 
 router.use(passport.authenticate("jwt", { session: false }));
-
-router.get("/", PeriodoAcademicoController.list);
+router.get("/", PeriodoAcademicoController.getAll);
 router.post("/", PeriodoAcademicoController.create);
 router.patch("/:id", PeriodoAcademicoController.update);
 router.post("/bulk-disable", PeriodoAcademicoController.bulkDisable);

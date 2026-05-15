@@ -1,8 +1,6 @@
 import { apiClient } from "@/core/http/axios";
 import type {
-  ListParams,
   FeriadoAcademicoForm,
-  FeriadoAcademicoListResponse,
   FeriadoAcademico,
 } from "@/modules/feriados-academicos/types";
 
@@ -13,10 +11,15 @@ interface ApiResponse<T> {
 }
 
 export const feriadoAcademicoService = {
-  list: async (
-    params: ListParams,
-  ): Promise<ApiResponse<FeriadoAcademicoListResponse>> => {
-    const response = await apiClient.get("/feriados-academicos", { params });
+  getAll: async (
+    search?: string,
+    sortField?: string,
+    sortOrder?: number,
+    estado?: string,
+  ): Promise<ApiResponse<FeriadoAcademico[]>> => {
+    const response = await apiClient.get("/feriados-academicos", {
+      params: { search, sortField, sortOrder, estado },
+    });
     return response.data;
   },
 

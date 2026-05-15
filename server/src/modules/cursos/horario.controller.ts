@@ -94,9 +94,14 @@ export class HorarioController {
       res.json({ success: true, data });
     } catch (err: any) {
       if (err.name === "ZodError") {
-        return res
-          .status(400)
-          .json({ success: false, message: "Validación", errors: err.errors });
+        const detail = err.errors
+          .map((e: any) => `${e.path.join(".")}: ${e.message}`)
+          .join(", ");
+        return res.status(400).json({
+          success: false,
+          message: `Validación: ${detail}`,
+          errors: err.errors,
+        });
       }
       res.status(500).json({ success: false, message: err.message });
     }

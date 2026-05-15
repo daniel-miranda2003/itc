@@ -8,21 +8,13 @@ import { ModalidadService } from "@/modules/modalidades/modalidad.service";
 import { ok, badRequest } from "@/utils/response";
 
 export class ModalidadController {
-  static async list(req: Request, res: Response, next: NextFunction) {
+  static async getAll(req: Request, res: Response, next: NextFunction) {
     try {
-      const page = parseInt(req.query.page as string) || 1;
-      const limit = parseInt(req.query.limit as string) || 10;
       const search = req.query.search?.toString();
       const sortField = req.query.sortField?.toString();
       const sortOrder = req.query.sortOrder === "1" ? 1 : -1;
-
-      const result = await ModalidadService.list({
-        page,
-        limit,
-        search,
-        sortField,
-        sortOrder,
-      });
+      const estado = req.query.estado?.toString();
+      const result = await ModalidadService.getAll({ search, sortField, sortOrder, estado });
       ok(res, result, "Modalidades obtenidas");
     } catch (error) {
       next(error);

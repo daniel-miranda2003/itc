@@ -1,5 +1,5 @@
 import { ref, computed } from "vue";
-import { profileService } from "../services/profileService";
+import { perfilService } from "../services/perfilService";
 import { useToast } from "primevue/usetoast";
 import { useAuthStore } from "@/modules/auth/stores/authStore";
 import type {
@@ -8,7 +8,7 @@ import type {
   UpdateProfileRequest,
 } from "../types";
 
-export function useProfileModule() {
+export function usePerfilModule() {
   const toast = useToast();
   const authStore = useAuthStore();
   const devices = ref<UserDevice[]>([]);
@@ -40,13 +40,13 @@ export function useProfileModule() {
 
   const fetchDevices = async () => {
     try {
-      const response = await profileService.getDevices();
+      const response = await perfilService.getDevices();
       devices.value = response.data;
-    } catch {
+    } catch (error: any) {
       toast.add({
         severity: "error",
         summary: "Error",
-        detail: "Error al cargar dispositivos",
+        detail: error.response?.data?.message || "Error al cargar dispositivos",
         life: 3000,
       });
     }
@@ -54,7 +54,7 @@ export function useProfileModule() {
 
   const updateProfile = async (data: UpdateProfileRequest) => {
     try {
-      const response = await profileService.updateProfile(data);
+      const response = await perfilService.updateProfile(data);
       authStore.setUser(response.data);
       toast.add({
         severity: "success",
@@ -63,11 +63,12 @@ export function useProfileModule() {
         life: 3000,
       });
       return true;
-    } catch {
+    } catch (error: any) {
+      const detail = error.response?.data?.message || "Error al actualizar perfil";
       toast.add({
         severity: "error",
         summary: "Error",
-        detail: "Error al actualizar perfil",
+        detail,
         life: 3000,
       });
       return false;
@@ -76,7 +77,7 @@ export function useProfileModule() {
 
   const changePassword = async (data: ChangePasswordRequest) => {
     try {
-      await profileService.changePassword(data);
+      await perfilService.changePassword(data);
       toast.add({
         severity: "success",
         summary: "Éxito",
@@ -84,11 +85,12 @@ export function useProfileModule() {
         life: 3000,
       });
       return true;
-    } catch {
+    } catch (error: any) {
+      const detail = error.response?.data?.message || "Error al cambiar contraseña";
       toast.add({
         severity: "error",
         summary: "Error",
-        detail: "Error al cambiar contraseña",
+        detail,
         life: 3000,
       });
       return false;

@@ -4,9 +4,11 @@ import PrimeVue from "primevue/config";
 import Aura from "@primeuix/themes/aura";
 import { definePreset } from "@primeuix/themes";
 import ToastService from "primevue/toastservice";
+import Tooltip from "primevue/tooltip";
 import App from "@/App.vue";
 import router from "@/core/router";
 import "@/style.css";
+import "@/shared/styles/table.css";
 
 const NavyPreset = definePreset(Aura, {
   semantic: {
@@ -40,5 +42,29 @@ app.use(pinia)
         darkModeSelector: ".dark",
       },
     },
+    locale: {
+      accept: 'Aceptar',
+      reject: 'Cancelar',
+      choose: 'Elegir',
+      upload: 'Subir',
+      cancel: 'Cancelar',
+      dayNames: ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"],
+      dayNamesShort: ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"],
+      dayNamesMin: ["Do", "Lu", "Ma", "Mi", "Ju", "Vi", "Sá"],
+      monthNames: ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"],
+      monthNamesShort: ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"],
+      today: 'Hoy',
+      clear: 'Limpiar',
+      weekHeader: 'Sm',
+      firstDayOfWeek: 1,
+      dateFormat: 'dd/mm/yy',
+      weak: 'Débil',
+      medium: 'Medio',
+      strong: 'Fuerte',
+      passwordPrompt: 'Escriba una contraseña',
+      emptyFilterMessage: 'Sin opciones disponibles',
+      emptyMessage: 'No se han encontrado resultados'
+    }
   })
+  .directive("tooltip", Tooltip)
   .mount("#app");

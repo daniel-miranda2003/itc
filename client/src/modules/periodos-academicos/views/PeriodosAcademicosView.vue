@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted } from "vue";
+import { ref, onMounted, computed } from "vue";
 import DataTable from "primevue/datatable";
 import Column from "primevue/column";
 import Button from "primevue/button";
@@ -7,36 +7,31 @@ import InputText from "primevue/inputtext";
 import Dialog from "primevue/dialog";
 import Tag from "primevue/tag";
 import Skeleton from "primevue/skeleton";
-import Select from "primevue/select";
-import ToggleSwitch from "primevue/toggleswitch";
 import DatePicker from "primevue/datepicker";
 import { useToast } from "primevue/usetoast";
 import {
   Plus,
-  Search,
   LayoutGrid,
   List,
-  MoreVertical,
   CalendarDays,
-  Calendar,
-  Clock,
-  Check,
+  Eye,
+  Edit2,
 } from "lucide-vue-next";
+import SummaryBar from "@/shared/components/table/SummaryBar.vue";
+import SearchField from "@/shared/components/table/SearchField.vue";
+import StatusPill from "@/shared/components/table/StatusPill.vue";
+import RowActions from "@/shared/components/table/RowActions.vue";
+import EntityCell from "@/shared/components/table/EntityCell.vue";
+import RowsPerPage from "@/shared/components/table/RowsPerPage.vue";
+import DetallePeriodoDialog from "@/modules/periodos-academicos/components/DetallePeriodoDialog.vue";
+import PaginationBar from "@/shared/components/table/PaginationBar.vue";
 import { usePeriodosAcademicos } from "@/modules/periodos-academicos/composables/usePeriodosAcademicos";
 import { periodoAcademicoService } from "@/modules/periodos-academicos/services/periodoAcademicoService";
 import type { PeriodoAcademico } from "@/modules/periodos-academicos/types";
 
 const toast = useToast();
-const {
-  items,
-  totalRecords,
-  loading,
-  lazyParams,
-  fetchItems,
-  onPage,
-  onFilter,
-  onSort,
-} = usePeriodosAcademicos();
+const { items, loading, lazyParams, fetchItems, onFilter, onSort } =
+  usePeriodosAcademicos();
 
 const selectedItems = ref<PeriodoAcademico[]>([]);
 const isTableView = ref(true);
@@ -58,6 +53,32 @@ const itemForm = ref<{
 const serverErrors = ref<Record<string, string>>({});
 const statusDialog = ref(false);
 const itemToToggle = ref<PeriodoAcademico | null>(null);
+const viewDialog = ref(false);
+const itemView = ref<PeriodoAcademico | null>(null);
+
+const cardPage = ref(0);
+const rowsPerPage = ref(10);
+const paginatedItems = computed(() =>
+  items.value.slice(
+    cardPage.value * rowsPerPage.value,
+    (cardPage.value + 1) * rowsPerPage.value,
+  ),
+);
+
+const summaryMetrics = computed(() => {
+  const activosPag = items.value.filter((i) => i.estado).length;
+  const actualPag = items.value.filter((i) => i.esActual).length;
+  return [
+    { label: "Total en catálogo", value: items.value?.length || 0 },
+    { label: "Activos", value: activosPag },
+    { label: "Gestión actual", value: actualPag },
+  ] as const;
+});
+
+const viewItem = (item: PeriodoAcademico) => {
+  itemView.value = item;
+  viewDialog.value = true;
+};
 
 onMounted(async () => {
   await fetchItems();
@@ -80,8 +101,8 @@ const editItem = (item: PeriodoAcademico) => {
   itemForm.value = {
     id: item.id,
     nombre: item.nombre,
-    fechaInicio: new Date(item.fechaInicio),
-    fechaFin: new Date(item.fechaFin),
+    fechaInicio: item.fechaInicioRaw ? new Date(item.fechaInicioRaw) : null,
+    fechaFin: item.fechaFinRaw ? new Date(item.fechaFinRaw) : null,
     estado: item.estado,
   };
   editMode.value = true;
@@ -219,8 +240,6 @@ const executeToggleStatus = async () => {
     });
   }
 };
-
-const formatDate = (date: string) => new Date(date).toLocaleDateString();
 </script>
 
 <template>
@@ -300,181 +319,122 @@ const formatDate = (date: string) => new Date(date).toLocaleDateString();
       />
     </div>
 
-    <div
-      class="bg-white dark:bg-[#161616] rounded-3xl border border-gray-100 dark:border-white/5 shadow-[0_8px_30px_rgb(0,0,0,0.04)] dark:shadow-[0_8px_30px_rgb(0,0,0,0.2)] overflow-hidden transition-all duration-500"
-    >
-      <div
-        class="p-6 border-b border-gray-50 dark:border-white/5 bg-gradient-to-r from-gray-50/50 to-white dark:from-[#1a1a1a] dark:to-[#161616]"
-      >
-        <div class="flex items-center justify-between gap-4">
-          <div class="max-w-md relative group flex-1">
-            <Search
-              class="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 transition-colors group-focus-within:text-gray-900 dark:group-focus-within:text-white"
-            />
-            <InputText
-              v-model="lazyParams.filters.global.value"
-              @input="onFilter"
-              placeholder="Buscar periodo..."
-              class="w-full !pl-11 !py-3 !bg-white dark:!bg-[#222] !border-gray-200 dark:!border-[#333] !rounded-xl !text-sm focus:!ring-2 focus:!ring-gray-900/5 transition-all dark:!text-white"
-            />
-          </div>
-          <div class="flex items-center gap-2 shrink-0">
-            <span class="text-sm font-bold text-gray-500 dark:text-gray-400"
-              >Mostrar:</span
-            >
-            <Select
-              v-model="lazyParams.rows"
-              :options="[5, 10, 20, 50]"
-              @change="onFilter"
-              class="!w-24 !bg-white dark:!bg-[#222] !border-gray-200 dark:!border-[#333] !rounded-xl !text-sm"
-            />
-          </div>
+    <div class="table-list-card">
+      <SummaryBar :metrics="summaryMetrics" />
+
+      <div class="table-list-toolbar">
+        <div class="table-toolbar-row">
+          <SearchField
+            v-model="lazyParams.filters.global.value"
+            placeholder="Buscar periodo…"
+            @input="onFilter"
+          />
+          <RowsPerPage v-model="rowsPerPage" label="Filas" @update:model-value="cardPage = 0" />
         </div>
       </div>
 
-      <div v-if="loading" class="p-6">
-        <DataTable :value="Array(5).fill({})" class="p-datatable-sm">
-          <Column header="#">
-            <template #body><Skeleton width="1.5rem" /></template>
-          </Column>
-          <Column header="NOMBRE">
-            <template #body
-              ><Skeleton width="150px" height="1.5rem"
-            /></template>
-          </Column>
-          <Column header="FECHA INICIO">
-            <template #body><Skeleton width="100px" /></template>
-          </Column>
-          <Column header="FECHA FIN">
-            <template #body><Skeleton width="100px" /></template>
-          </Column>
-          <Column header="ESTADO">
-            <template #body><Skeleton width="60px" /></template>
-          </Column>
+      <div v-if="loading" class="p-6 table-datatable-wrapper">
+        <DataTable :value="Array(5).fill({})" class="table-datatable">
+          <Column header="#"
+            ><template #body><Skeleton width="1.5rem" /></template
+          ></Column>
+          <Column header="Periodo"
+            ><template #body><Skeleton width="180px" /></template
+          ></Column>
+          <Column header="Estado"
+            ><template #body><Skeleton width="72px" /></template
+          ></Column>
+          <Column header=""
+            ><template #body><Skeleton width="100px" /></template
+          ></Column>
         </DataTable>
       </div>
 
       <div v-else>
-        <div v-if="isTableView" class="animate-in fade-in duration-500">
+        <div
+          v-if="items.length === 0"
+          class="flex flex-col items-center justify-center py-16 px-4 text-center"
+        >
+          <div
+            class="w-20 h-20 mb-6 rounded-full bg-gray-100 dark:bg-[#262626] flex items-center justify-center"
+          >
+            <svg
+              class="w-10 h-10 text-gray-400"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="1.5"
+                d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
+              />
+            </svg>
+          </div>
+          <h3 class="text-lg font-black text-gray-900 dark:text-white mb-2">
+            Sin datos
+          </h3>
+          <p class="text-sm text-gray-500 dark:text-gray-400 max-w-sm">
+            No se encontraron períodos académicos registrados.
+          </p>
+        </div>
+        <div
+          v-else-if="isTableView"
+          class="table-datatable-wrapper animate-in fade-in duration-500"
+        >
           <DataTable
             v-model:selection="selectedItems"
             :value="items"
-            lazy
-            :paginator="true"
-            :rows="lazyParams.rows"
-            :totalRecords="totalRecords"
             :sortField="lazyParams.sortField"
             :sortOrder="lazyParams.sortOrder"
-            @page="onPage"
             @sort="onSort($event as any)"
-            class="custom-table"
+            :paginator="true"
+            :rows="rowsPerPage"
+            class="table-datatable"
             dataKey="id"
             responsiveLayout="scroll"
           >
-            <Column
-              selectionMode="multiple"
-              headerStyle="width: 4rem; padding-left: 1.5rem"
-            ></Column>
-            <Column header="#" headerStyle="width: 4rem">
+            <Column selectionMode="multiple" headerStyle="width: 3rem" />
+            <Column header="#" headerStyle="width: 3.5rem">
               <template #body="slotProps">
-                <span class="text-xs text-gray-400 font-bold tracking-tighter">
-                  {{
-                    (
-                      slotProps.index +
-                      1 +
-                      (lazyParams.page - 1) * lazyParams.rows
-                    )
-                      .toString()
-                      .padStart(2, "0")
-                  }}
-                </span>
+                <span class="table-entity-sub font-medium">{{
+                  (slotProps.index + 1).toString().padStart(2, "0")
+                }}</span>
               </template>
             </Column>
-            <Column field="nombre" header="NOMBRE" sortable>
+            <Column field="nombre" header="Periodo" sortable>
               <template #body="slotProps">
-                <div class="flex items-center gap-4 py-2">
-                  <div
-                    class="w-10 h-10 rounded-xl bg-gray-50 dark:bg-[#222] flex items-center justify-center font-black text-xs text-gray-600 dark:text-gray-300 border border-gray-100 dark:border-[#333]"
-                  >
-                    <CalendarDays class="w-5 h-5 text-gray-400" />
-                  </div>
-                  <span
-                    class="font-black text-sm text-gray-900 dark:text-white"
-                    >{{ slotProps.data.nombre }}</span
-                  >
-                </div>
-              </template>
-            </Column>
-            <Column field="fechaInicio" header="FECHA INICIO" sortable>
-              <template #body="slotProps">
-                <div
-                  class="flex items-center gap-2 text-gray-500 dark:text-gray-400"
-                >
-                  <Calendar class="w-3.5 h-3.5" />
-                  <span class="text-[11px] font-bold">{{
-                    formatDate(slotProps.data.fechaInicio)
-                  }}</span>
-                </div>
-              </template>
-            </Column>
-            <Column field="fechaFin" header="FECHA FIN" sortable>
-              <template #body="slotProps">
-                <div
-                  class="flex items-center gap-2 text-gray-500 dark:text-gray-400"
-                >
-                  <Calendar class="w-3.5 h-3.5" />
-                  <span class="text-[11px] font-bold">{{
-                    formatDate(slotProps.data.fechaFin)
-                  }}</span>
-                </div>
-              </template>
-            </Column>
-            <Column field="esActual" header="GESTIÓN ACTUAL">
-              <template #body="slotProps">
-                <div class="flex items-center">
-                  <Button
-                    v-if="!slotProps.data.esActual"
-                    @click="setActualPeriod(slotProps.data)"
-                    icon="pi pi-check"
-                    label="ESTABLECER"
-                    class="!text-[10px] !font-black !py-1 !px-3 !rounded-lg !bg-gray-100 dark:!bg-[#222] !text-gray-400 !border-none hover:!bg-gray-900 hover:!text-white dark:hover:!bg-white dark:hover:!text-gray-900 transition-all"
+                <div class="min-w-0 flex flex-col gap-1">
+                  <EntityCell
+                    :initial="slotProps.data.nombre"
+                    :title="slotProps.data.nombre"
+                    :subtitles="[
+                      `${slotProps.data.fechaInicio} – ${slotProps.data.fechaFin}`,
+                      slotProps.data.esActual
+                        ? 'Es la gestión académica actual'
+                        : 'No es la gestión actual',
+                      `Registro ${slotProps.data.creadoEn}`,
+                    ]"
+                    :row-index="slotProps.index"
                   />
-                  <div
-                    v-else
-                    class="flex items-center gap-2 bg-green-50 dark:bg-green-900/20 text-green-600 dark:text-green-400 px-3 py-1.5 rounded-lg border border-green-100 dark:border-green-900/30"
+                  <button
+                    v-if="!slotProps.data.esActual"
+                    type="button"
+                    class="table-entity-sub text-left underline decoration-dotted hover:text-[var(--color-text-primary)] bg-transparent border-none cursor-pointer p-0 font-inherit"
+                    @click.stop="setActualPeriod(slotProps.data)"
                   >
-                    <Check class="w-3.5 h-3.5" />
-                    <span class="text-[10px] font-black uppercase">ACTUAL</span>
-                  </div>
+                    Establecer como gestión actual
+                  </button>
                 </div>
               </template>
             </Column>
             <Column field="estado" header="ESTADO" sortable>
               <template #body="slotProps">
-                <div class="flex items-center gap-2.5">
-                  <div
-                    @click.stop="confirmToggleStatus(slotProps.data)"
-                    class="cursor-pointer"
-                    v-tooltip.top="
-                      slotProps.data.estado ? 'Desactivar' : 'Activar'
-                    "
-                  >
-                    <ToggleSwitch
-                      :modelValue="slotProps.data.estado"
-                      :readonly="true"
-                      class="scale-75 pointer-events-none"
-                    />
-                  </div>
-                  <span
-                    :class="[
-                      'text-xs font-black uppercase',
-                      slotProps.data.estado
-                        ? 'text-green-600'
-                        : 'text-gray-400',
-                    ]"
-                    >{{ slotProps.data.estado ? "Activo" : "Inactivo" }}</span
-                  >
-                </div>
+                <StatusPill
+                  :active="slotProps.data.estado"
+                  @click="confirmToggleStatus(slotProps.data)"
+                />
               </template>
             </Column>
             <Column
@@ -484,117 +444,129 @@ const formatDate = (date: string) => new Date(date).toLocaleDateString();
               class="hidden lg:table-cell"
             >
               <template #body="slotProps">
-                <div
-                  class="flex items-center gap-2 text-gray-500 dark:text-gray-400"
-                >
-                  <Clock class="w-3.5 h-3.5" />
-                  <span class="text-[11px] font-bold">{{
-                    formatDate(slotProps.data.creadoEn)
-                  }}</span>
-                </div>
+                <span class="text-[11px] font-bold text-gray-500 uppercase">{{
+                  slotProps.data.creadoEn
+                }}</span>
               </template>
             </Column>
-            <Column header="" headerStyle="width: 4rem; text-align: center">
+            <Column
+              field="actualizadoEn"
+              header="ÚLT. ACTIVIDAD"
+              sortable
+              class="hidden xl:table-cell"
+            >
               <template #body="slotProps">
-                <Button
-                  @click="editItem(slotProps.data)"
-                  variant="text"
-                  rounded
-                  class="!text-gray-400 hover:!text-gray-900 dark:hover:!text-white transition-colors"
-                  v-tooltip.top="'Editar'"
-                >
-                  <template #icon><MoreVertical class="w-5 h-5" /></template>
-                </Button>
+                <span class="text-[11px] font-bold text-gray-500 uppercase">{{
+                  slotProps.data.actualizadoEn
+                }}</span>
+              </template>
+            </Column>
+            <Column header="RESPONSABLE" class="hidden 2xl:table-cell">
+              <template #body="slotProps">
+                <span class="text-[10px] font-black text-gray-400 uppercase">{{
+                  slotProps.data.creadoPor?.split("-")[0] || "SISTEMA"
+                }}</span>
+              </template>
+            </Column>
+            <Column header="" headerStyle="width: 7.5rem; text-align: right">
+              <template #body="slotProps">
+                <RowActions
+                  @view="viewItem(slotProps.data)"
+                  @edit="editItem(slotProps.data)"
+                />
               </template>
             </Column>
           </DataTable>
         </div>
 
-        <div
-          v-else
-          class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 p-6 animate-in zoom-in-95 duration-500"
-        >
-          <div
-            v-for="item in items"
-            :key="item.id"
-            class="p-6 bg-white dark:bg-[#1a1a1a] border border-gray-100 dark:border-[#262626] rounded-2xl hover:shadow-xl transition-all group relative overflow-hidden"
-          >
-            <div class="flex justify-between items-start mb-6">
-              <div
-                class="w-12 h-12 rounded-2xl bg-gray-50 dark:bg-[#222] border border-gray-100 dark:border-[#333] flex items-center justify-center text-gray-400"
-              >
-                <CalendarDays class="w-6 h-6" />
-              </div>
-              <div class="flex flex-col gap-2 items-end">
-                <Tag
-                  v-if="item.esActual"
-                  value="ACTUAL"
-                  severity="success"
-                  class="!text-[9px] !font-black"
-                />
-                <Tag
-                  :value="item.estado ? 'ACTIVO' : 'INACTIVO'"
-                  :severity="item.estado ? 'success' : 'secondary'"
-                  class="!text-[9px] !font-black"
-                />
-              </div>
-            </div>
-            <div class="mb-4">
-              <h3
-                class="font-black text-gray-900 dark:text-white truncate tracking-tight text-lg leading-tight"
-              >
-                {{ item.nombre }}
-              </h3>
-              <p class="text-xs text-gray-400 font-medium mt-2">
-                {{ formatDate(item.fechaInicio) }} —
-                {{ formatDate(item.fechaFin) }}
-              </p>
-            </div>
-
+        <div v-else class="animate-in zoom-in-95 duration-500">
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 p-6">
             <div
-              class="flex items-center justify-between pt-4 border-t border-gray-50 dark:border-white/5"
+              v-for="item in paginatedItems"
+              :key="item.id"
+              class="flex flex-col p-6 bg-white dark:bg-[#1a1a1a] border border-gray-100 dark:border-[#262626] rounded-2xl hover:shadow-xl transition-all group relative overflow-hidden cursor-pointer"
+              :class="[
+                'border-l-[3px]',
+                item.estado
+                  ? 'border-l-[#1D9E75]'
+                  : 'border-l-gray-300 dark:border-l-gray-600',
+              ]"
+              @click="viewItem(item)"
             >
-              <div class="flex items-center gap-2">
+              <div class="flex justify-between items-start mb-6">
                 <div
-                  @click.stop="confirmToggleStatus(item)"
-                  class="cursor-pointer"
-                >
-                  <ToggleSwitch
-                    :modelValue="item.estado"
-                    :readonly="true"
-                    class="scale-75 pointer-events-none"
-                  />
-                </div>
-                <span
                   :class="[
-                    'text-xs font-black uppercase',
-                    item.estado ? 'text-green-600' : 'text-gray-400',
+                    'w-12 h-12 rounded-2xl flex items-center justify-center border transition-colors',
+                    item.estado
+                      ? 'bg-[#1D9E75]/10 border-[#1D9E75]/20 text-[#1D9E75]'
+                      : 'bg-gray-50 dark:bg-[#222] border-gray-100 dark:border-[#333] text-gray-400',
                   ]"
                 >
-                  {{ item.estado ? "Activo" : "Inactivo" }}
-                </span>
+                  <CalendarDays class="w-6 h-6" />
+                </div>
+                <div class="flex flex-col gap-2 items-end">
+                  <Tag
+                    v-if="item.esActual"
+                    value="ACTUAL"
+                    severity="success"
+                    class="!text-[9px] !font-black"
+                  />
+                  <Tag
+                    :value="item.estado ? '● Activo' : 'Inactivo'"
+                    :severity="item.estado ? 'success' : 'secondary'"
+                    class="!text-[9px] !font-black"
+                  />
+                </div>
               </div>
-              <div class="flex items-center gap-2">
-                <Button
-                  v-if="!item.esActual"
-                  @click="setActualPeriod(item)"
-                  label="ACTUAL"
-                  variant="text"
-                  class="!text-[10px] !font-black !text-gray-400 hover:!text-gray-900 dark:hover:!text-white !p-0"
-                />
-                <Button
-                  @click="editItem(item)"
-                  variant="text"
-                  size="small"
-                  class="!font-black !text-xs !p-0 !text-gray-900 dark:!text-white hover:!underline"
-                  >Editar</Button
+              <div class="mb-4">
+                <h3
+                  class="font-black text-gray-900 dark:text-white line-clamp-2 tracking-tight text-lg leading-tight"
                 >
+                  {{ item.nombre }}
+                </h3>
+                <p class="text-xs text-gray-400 font-medium mt-2">
+                  {{ item.fechaInicio }} —
+                  {{ item.fechaFin }}
+                </p>
+              </div>
+
+              <div class="flex items-center gap-1.5">
+                <button
+                  @click.stop="viewItem(item)"
+                  class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-gray-100 dark:bg-[#222] text-gray-700 dark:text-gray-300 text-xs font-black hover:bg-gray-200 dark:hover:bg-[#333] transition-colors border border-gray-200 dark:border-[#2a2a2a]"
+                >
+                  <Eye class="w-3.5 h-3.5 shrink-0" />
+                  <span>Ver</span>
+                </button>
+                <button
+                  @click.stop="editItem(item)"
+                  class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-gray-900 dark:bg-white text-white dark:text-gray-900 text-xs font-black hover:opacity-80 transition-opacity border border-transparent"
+                >
+                  <Edit2 class="w-3.5 h-3.5 shrink-0" />
+                  <span>Editar</span>
+                </button>
               </div>
             </div>
           </div>
+          <PaginationBar
+            :total="items.length"
+            :page="cardPage"
+            :rows-per-page="rowsPerPage"
+            @update:page="cardPage = $event"
+          />
         </div>
       </div>
     </div>
+
+    <DetallePeriodoDialog
+      :visible="viewDialog"
+      :periodo="itemView"
+      @update:visible="viewDialog = $event"
+      @edit="
+        viewDialog = false;
+        editItem(itemView!);
+      "
+    />
 
     <Dialog
       v-model:visible="itemDialog"
@@ -723,37 +695,6 @@ const formatDate = (date: string) => new Date(date).toLocaleDateString();
 </template>
 
 <style scoped>
-:deep(.custom-table .p-datatable-thead > tr > th) {
-  background: transparent;
-  color: #a3a3a3;
-  font-size: 10px;
-  font-weight: 900;
-  text-transform: uppercase;
-  letter-spacing: 0.15em;
-  padding: 2rem 1.5rem;
-  border-bottom: 2px solid rgba(0, 0, 0, 0.02);
-}
-.dark :deep(.custom-table .p-datatable-thead > tr > th) {
-  color: #666;
-  border-bottom-color: #262626;
-}
-:deep(.custom-table .p-datatable-tbody > tr) {
-  background: transparent;
-  transition: all 0.3s;
-}
-:deep(.custom-table .p-datatable-tbody > tr:hover) {
-  background: rgba(0, 0, 0, 0.01) !important;
-}
-.dark :deep(.custom-table .p-datatable-tbody > tr:hover) {
-  background: rgba(255, 255, 255, 0.01) !important;
-}
-:deep(.custom-table .p-datatable-tbody > tr > td) {
-  padding: 1.25rem 1.5rem;
-  border-bottom: 1px solid rgba(0, 0, 0, 0.02);
-}
-.dark :deep(.custom-table .p-datatable-tbody > tr > td) {
-  border-bottom-color: #262626;
-}
 :deep(.custom-dialog .p-dialog-header) {
   padding: 2.5rem 2.5rem 0 2.5rem;
   font-weight: 900;
@@ -765,24 +706,5 @@ const formatDate = (date: string) => new Date(date).toLocaleDateString();
 .dark :deep(.custom-dialog .p-dialog-footer) {
   background: #161616;
   color: white;
-}
-:deep(.p-paginator) {
-  background: transparent !important;
-  border: none !important;
-  padding: 2rem !important;
-}
-.dark :deep(.p-paginator) {
-  color: #666 !important;
-}
-.dark :deep(.p-paginator .p-paginator-page),
-.dark :deep(.p-paginator .p-paginator-next),
-.dark :deep(.p-paginator .p-paginator-last),
-.dark :deep(.p-paginator .p-paginator-first),
-.dark :deep(.p-paginator .p-paginator-prev) {
-  color: #666 !important;
-}
-.dark :deep(.p-paginator .p-highlight) {
-  background: #262626 !important;
-  color: white !important;
 }
 </style>

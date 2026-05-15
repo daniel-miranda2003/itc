@@ -4,7 +4,9 @@ export interface Curso {
   descripcion?: string;
   costo: number;
   fechaInicio: string;
+  fechaInicioRaw?: string;
   fechaFin: string;
+  fechaFinRaw?: string;
   estado: boolean;
   creadoEn: string;
   actualizadoEn: string;
@@ -20,6 +22,9 @@ export interface Curso {
     correo?: string;
   };
   paralelos: Paralelo[];
+  paralelo?: string;
+  turno?: string;
+  horarios?: Horario[];
   politicaCalificacion?: PoliticaCalificacion;
 }
 
@@ -28,6 +33,15 @@ export interface Paralelo {
   codigo: string;
   nombre: string;
   turno: string;
+  capacidadMaxima: number;
+  docente: {
+    id: string;
+    nombre: string;
+    apellido: string;
+    ci?: string;
+    especialidad?: string;
+    correo?: string;
+  };
   estado: boolean;
   creadoEn: string;
   actualizadoEn: string;
@@ -63,6 +77,9 @@ export interface ParaleloForm {
   codigo: string;
   nombre: string;
   turno: string;
+  capacidadMaxima: number;
+  docenteId: string;
+  docenteSearch?: string;
   horarios: HorarioForm[];
   estado?: boolean;
 }
@@ -131,6 +148,7 @@ export interface ListParams {
   docenteId?: string;
   periodoId?: string;
   programaId?: string;
+  modalidadId?: string;
   estado?: string;
 }
 

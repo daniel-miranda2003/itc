@@ -29,4 +29,5 @@ export interface ListParams {
   search?: string | null;
   sortField?: string;
   sortOrder?: number;
+  estado?: string | boolean;
 }

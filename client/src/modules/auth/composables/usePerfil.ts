@@ -1,7 +1,7 @@
 import { computed } from "vue";
 import { useAuthStore } from "@/modules/auth/stores/authStore";
 
-export function useProfile() {
+export function usePerfil() {
   const authStore = useAuthStore();
 
   const fetchProfile = async () => {

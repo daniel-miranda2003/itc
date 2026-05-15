@@ -1,23 +1,24 @@
 import { Request, Response, NextFunction } from "express";
-import { AulaService } from "./aula.service";
-import { createAulaDto, updateAulaDto, bulkDisableDto } from "./aula.dto";
+import { AulaService } from "@/modules/aulas/aula.service";
+import {
+  createAulaDto,
+  updateAulaDto,
+  bulkDisableDto,
+} from "@/modules/aulas/aula.dto";
 import { ok, badRequest } from "@/utils/response";
 
 export class AulaController {
-  static async list(req: Request, res: Response, next: NextFunction) {
+  static async getAll(req: Request, res: Response, next: NextFunction) {
     try {
-      const page = parseInt(req.query.page as string) || 1;
-      const limit = parseInt(req.query.limit as string) || 10;
       const search = req.query.search?.toString();
       const sortField = req.query.sortField?.toString();
       const sortOrder = req.query.sortOrder === "1" ? 1 : -1;
-
-      const result = await AulaService.list({
-        page,
-        limit,
+      const estado = req.query.estado?.toString();
+      const result = await AulaService.getAll({
         search,
         sortField,
         sortOrder,
+        estado,
       });
       ok(res, result, "Aulas obtenidas");
     } catch (error) {

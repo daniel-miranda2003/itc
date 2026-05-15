@@ -3,6 +3,39 @@ import { CursoService } from "@/modules/cursos/curso.service";
 import { createCursoDto, updateCursoDto } from "@/modules/cursos/curso.dto";
 
 export class CursoController {
+  static async getAll(req: Request, res: Response) {
+    try {
+      const {
+        search,
+        sortField,
+        sortOrder,
+        docenteId,
+        periodoId,
+        programaId,
+        modalidadId,
+        estado,
+      } = req.query as Record<string, string | string[]>;
+
+      const getString = (val: string | string[] | undefined): string | undefined => (Array.isArray(val) ? val[0] : val);
+
+      const result = await CursoService.getAll({
+        search: getString(search),
+        sortField: getString(sortField),
+        sortOrder: sortOrder ? parseInt(getString(sortOrder)!) : undefined,
+        docenteId: getString(docenteId),
+        periodoId: getString(periodoId),
+        programaId: getString(programaId),
+        modalidadId: getString(modalidadId),
+        estado: getString(estado),
+      });
+
+      res.json({ success: true, data: result });
+    } catch (error: unknown) {
+      const msg = error instanceof Error ? error.message : "Error al listar cursos";
+      res.status(500).json({ success: false, message: msg });
+    }
+  }
+
   static async list(req: Request, res: Response) {
     try {
       const {
@@ -14,6 +47,7 @@ export class CursoController {
         docenteId,
         periodoId,
         programaId,
+        modalidadId,
         estado,
       } = req.query as Record<string, string | string[]>;
 
@@ -30,6 +64,7 @@ export class CursoController {
         docenteId: getString(docenteId),
         periodoId: getString(periodoId),
         programaId: getString(programaId),
+        modalidadId: getString(modalidadId),
         estado: getString(estado),
       });
 

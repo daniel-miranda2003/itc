@@ -6,8 +6,7 @@ import { PermisoController } from "@/modules/permisos/permiso.controller";
 const router = Router();
 
 router.use(passport.authenticate("jwt", { session: false }));
-
-router.get("/", PermisoController.getAll);
+router.get("/", PermisoController.list);
 router.post("/", PermisoController.create);
 router.put("/:id", PermisoController.update);
 router.delete("/:id", PermisoController.delete);

@@ -83,7 +83,6 @@ model aulas {
   ubicacion      String?          @db.VarChar(120)
   capacidad      Int?
   estado         Boolean          @default(true)
-  eliminadoEn    DateTime?        @db.Timestamptz(6)
   creadoPor      String?          @db.Uuid
   actualizadoPor String?          @db.Uuid
   creadoEn       DateTime         @default(now()) @db.Timestamptz(6)
@@ -137,7 +136,6 @@ model cursos {
   fechaInicio            DateTime                @db.Timestamptz(6)
   fechaFin               DateTime?               @db.Timestamptz(6)
   estado                 Boolean                 @default(true)
-  eliminadoEn            DateTime?               @db.Timestamptz(6)
   modalidadId            String                  @db.Uuid
   programaId             String                  @db.Uuid
   periodoId              String                  @db.Uuid
@@ -166,7 +164,6 @@ model destinatarios_notificacion {
   notificacionId String         @db.Uuid
   usuarioId      String         @db.Uuid
   leidoEn        DateTime?      @db.Timestamptz(6)
-  eliminadoEn    DateTime?      @db.Timestamptz(6)
   creadoEn       DateTime       @default(now()) @db.Timestamptz(6)
   actualizadoEn  DateTime       @db.Timestamptz(6)
   notificaciones notificaciones @relation(fields: [notificacionId], references: [id], onDelete: Cascade)
@@ -191,7 +188,6 @@ model docentes {
   correo          String?       @unique @db.VarChar(120)
   contrasena      String?       @db.VarChar(255)
   estado          Boolean       @default(true)
-  eliminadoEn     DateTime?     @db.Timestamptz(6)
   creadoPor       String?       @db.Uuid
   actualizadoPor  String?       @db.Uuid
   creadoEn        DateTime      @default(now()) @db.Timestamptz(6)
@@ -221,7 +217,6 @@ model estudiantes {
   imagen               String?                @db.VarChar(255)
   codigoQr             String                 @unique @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   estado               Boolean                @default(true)
-  eliminadoEn          DateTime?              @db.Timestamptz(6)
   appHabilitada        Boolean                @default(true)
   appContrasenaHash    String?                @db.VarChar(255)
   appUsuario           String?                @unique @db.VarChar(60)
@@ -367,7 +362,6 @@ model paralelos {
   turno             Turno
   capacidadMaxima   Int?
   estado            Boolean             @default(true)
-  eliminadoEn       DateTime?           @db.Timestamptz(6)
   creadoPor         String?             @db.Uuid
   actualizadoPor    String?             @db.Uuid
   creadoEn          DateTime            @default(now()) @db.Timestamptz(6)
@@ -454,7 +448,6 @@ model programas {
   codigo         String    @unique @db.VarChar(30)
   nombre         String    @unique @db.VarChar(120)
   estado         Boolean   @default(true)
-  eliminadoEn    DateTime? @db.Timestamptz(6)
   creadoPor      String?   @db.Uuid
   actualizadoPor String?   @db.Uuid
   creadoEn       DateTime  @default(now()) @db.Timestamptz(6)
@@ -502,7 +495,6 @@ model usuarios {
   contrasena                                                   String                       @db.VarChar(255)
   correoVerificadoEn                                           DateTime?                    @db.Timestamptz(6)
   estado                                                       Boolean                      @default(true)
-  eliminadoEn                                                  DateTime?                    @db.Timestamptz(6)
   rolId                                                        String                       @db.Uuid
   dosFactorHabilitado                                          Boolean                      @default(false)
   dosFactorSecreto                                             String?                      @db.VarChar(64)
@@ -526,7 +518,6 @@ model usuarios {
   @@index([actualizadoPor])
   @@index([creadoEn])
   @@index([creadoPor])
-  @@index([eliminadoEn])
   @@index([estado])
   @@index([nombreUsuario])
   @@index([rolId])

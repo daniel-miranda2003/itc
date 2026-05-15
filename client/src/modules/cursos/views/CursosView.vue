@@ -1,86 +1,103 @@
 <script setup lang="ts">
-import { ref, onMounted } from "vue";
+import { ref, onMounted, computed } from "vue";
 import { useRouter } from "vue-router";
 import { useCursos } from "@/modules/cursos/composables/useCursos";
 import type { Curso } from "@/modules/cursos/types";
 import DataTable from "primevue/datatable";
 import Column from "primevue/column";
 import Button from "primevue/button";
-import InputText from "primevue/inputtext";
 import Skeleton from "primevue/skeleton";
-import Select from "primevue/select";
 import { useToast } from "primevue/usetoast";
 import Tag from "primevue/tag";
 import Dialog from "primevue/dialog";
 import ToggleSwitch from "primevue/toggleswitch";
 import { cursoService } from "@/modules/cursos/services/cursoService";
+import DetalleCursoDialog from "@/modules/cursos/components/DetalleCursoDialog.vue";
+import PaginationBar from "@/shared/components/table/PaginationBar.vue";
 import {
   Plus,
-  Search,
   LayoutGrid,
   List,
-  MoreVertical,
   Calendar,
+  Clock,
   DollarSign,
-  User,
+  Eye,
+  Edit2,
 } from "lucide-vue-next";
-import HorariosBadge from "@/modules/cursos/components/HorariosBadge.vue";
+import SummaryBar from "@/shared/components/table/SummaryBar.vue";
+import SearchField from "@/shared/components/table/SearchField.vue";
+import StatusPill from "@/shared/components/table/StatusPill.vue";
+import RowActions from "@/shared/components/table/RowActions.vue";
+import EntityCell from "@/shared/components/table/EntityCell.vue";
+import RowsPerPage from "@/shared/components/table/RowsPerPage.vue";
 
 const router = useRouter();
 const toast = useToast();
 const {
   cursos,
-  totalRecords,
   loading,
   lazyParams,
   isTableView,
   fetchCursos,
-  onPage,
   onFilter,
   onSort,
-  onFilterChange,
 } = useCursos();
 
 const selectedCursos = ref<Curso[]>([]);
+const detalleVisible = ref(false);
+const cursoDetalle = ref<Curso | null>(null);
+
+// Paginación
+const cardPage = ref(0);
+const rowsPerPage = ref(10);
+const paginatedCursos = computed(() =>
+  cursos.value.slice(    cardPage.value * rowsPerPage.value,
+    (cardPage.value + 1) * rowsPerPage.value,
+  ),
+);
+const statusDialog = ref(false);
+const cursoToToggle = ref<Curso | null>(null);
+const deleteDialog = ref(false);
+const cursoToDelete = ref<Curso | null>(null);
+
+const summaryMetrics = computed(() => {
+  const activosPag = cursos.value.filter((c) => c.estado).length;
+  const inactivosPag = cursos.value.filter((c) => !c.estado).length;
+  return [
+    { label: "Total en catálogo", value: cursos.value?.length || 0 },
+    { label: "Activos", value: activosPag },
+    { label: "Inactivos", value: inactivosPag },
+  ] as const;
+});
 
 onMounted(async () => {
   await fetchCursos();
 });
 
-const goToRegister = () => {
-  router.push("/cursos/registro");
+const goToRegister = () => router.push("/cursos/registro");
+const editCurso = (curso: Curso) => router.push(`/cursos/editar/${curso.id}`);
+
+const abrirDetalle = (curso: Curso) => {
+  cursoDetalle.value = curso;
+  detalleVisible.value = true;
 };
 
-const editCurso = (curso: Curso) => {
-  router.push(`/cursos/editar/${curso.id}`);
+const totalHorariosCurso = (curso: Curso) =>
+  curso.paralelos?.reduce((a, p) => a + (p.horarios?.length ?? 0), 0) ?? 0;
+
+const paralelosResumen = (curso: Curso) => {
+  const ps = curso.paralelos ?? [];
+  if (!ps.length) return "Sin paralelos";
+  const codigos = ps.map((p) => p.codigo).filter(Boolean);
+  const head = codigos.slice(0, 3).join(", ");
+  const extra = codigos.length > 3 ? ` +${codigos.length - 3}` : "";
+  return `Paralelos: ${head}${extra}`;
 };
 
-const confirmBulkDisable = async () => {
-  if (!selectedCursos.value.length) return;
-  try {
-    const ids = selectedCursos.value.map((c) => c.id);
-    await cursoService.bulkDisable(ids);
-    toast.add({
-      severity: "success",
-      summary: "Éxito",
-      detail: "Cursos deshabilitados",
-      life: 3000,
-    });
-    selectedCursos.value = [];
-    fetchCursos();
-  } catch (error: unknown) {
-    const err = error as { response?: { data?: { message?: string } } };
-    toast.add({
-      severity: "error",
-      summary: "Error",
-      detail: err.response?.data?.message || "Error al deshabilitar",
-      life: 3000,
-    });
-  }
+const horariosResumen = (curso: Curso) => {
+  const n = totalHorariosCurso(curso);
+  return n > 0 ? `${n} bloques de horario` : "Sin horarios definidos";
 };
-
-const statusDialog = ref(false);
-const cursoToToggle = ref<Curso | null>(null);
 
 const confirmToggleStatus = (curso: Curso) => {
   cursoToToggle.value = curso;
@@ -91,24 +108,71 @@ const executeToggleStatus = async () => {
   if (!cursoToToggle.value) return;
   try {
     const newState = !cursoToToggle.value.estado;
-    await cursoService.update(cursoToToggle.value.id, {
-      ...cursoToToggle.value,
-      estado: newState,
-    } as any);
+    await cursoService.update(cursoToToggle.value.id, { estado: newState });
     toast.add({
       severity: "success",
-      summary: "Éxito",
+      summary: "Estado actualizado",
       detail: `Curso ${newState ? "activado" : "desactivado"} correctamente`,
       life: 3000,
     });
     statusDialog.value = false;
     cursoToToggle.value = null;
     fetchCursos();
-  } catch (error: any) {
+  } catch (error: unknown) {
+    const err = error as { response?: { data?: { message?: string } } };
     toast.add({
       severity: "error",
       summary: "Error",
-      detail: error.response?.data?.message || "Error al cambiar estado",
+      detail: err.response?.data?.message || "Error al cambiar estado",
+      life: 3000,
+    });
+  }
+};
+
+const confirmBulkDisable = async () => {
+  if (!selectedCursos.value.length) return;
+  try {
+    await cursoService.bulkDisable(selectedCursos.value.map((c) => c.id));
+    toast.add({
+      severity: "success",
+      summary: "Listo",
+      detail: "Cursos deshabilitados",
+      life: 3000,
+    });
+    selectedCursos.value = [];
+    fetchCursos();
+  } catch (error: unknown) {
+    const err = error as { response?: { data?: { message?: string } } };
+    toast.add({
+      severity: "error",
+      summary: "Error",
+      detail: err.response?.data?.message || "Error",
+      life: 3000,
+    });
+  }
+};
+
+const executeDelete = async () => {
+  if (!cursoToDelete.value) return;
+  try {
+    await cursoService.delete(cursoToDelete.value.id);
+    toast.add({
+      severity: "success",
+      summary: "Éxito",
+      detail: "Curso eliminado",
+      life: 3000,
+    });
+    deleteDialog.value = false;
+    cursoToDelete.value = null;
+    detalleVisible.value = false;
+    selectedCursos.value = [];
+    fetchCursos();
+  } catch (error: unknown) {
+    const err = error as { response?: { data?: { message?: string } } };
+    toast.add({
+      severity: "error",
+      summary: "Error",
+      detail: err.response?.data?.message || "Error al eliminar",
       life: 3000,
     });
   }
@@ -127,7 +191,7 @@ const executeToggleStatus = async () => {
           Gestión de Cursos
         </h1>
         <p class="text-gray-500 dark:text-gray-400 font-medium mt-1">
-          Administración de cursos académicos y horarios.
+          Administración de cursos académicos, paralelos y horarios.
         </p>
       </div>
       <div class="flex items-center gap-3">
@@ -162,7 +226,7 @@ const executeToggleStatus = async () => {
         <Button
           @click="goToRegister"
           label="Nuevo Curso"
-          class="!bg-[var(--p-primary-900)] dark:!bg-white !text-white dark:!text-[var(--p-primary-900)] !border-none !rounded-xl !px-6 !py-3 !font-black !shadow-lg hover:!scale-105 transition-transform shrink-0 whitespace-nowrap"
+          class="!bg-gray-900 dark:!bg-white !text-white dark:!text-gray-900 !border-none !rounded-xl !px-6 !py-3 !font-black !shadow-lg hover:!scale-105 transition-transform shrink-0 whitespace-nowrap"
         >
           <template #icon><Plus class="w-5 h-5 mr-2" /></template>
         </Button>
@@ -191,212 +255,112 @@ const executeToggleStatus = async () => {
       />
     </div>
 
-    <div
-      class="bg-white dark:bg-[#161616] rounded-3xl border border-gray-100 dark:border-white/5 shadow-[0_8px_30px_rgb(0,0,0,0.04)] dark:shadow-[0_8px_30px_rgb(0,0,0,0.2)] overflow-hidden transition-all duration-500"
-    >
-      <div
-        class="p-6 border-b border-gray-50 dark:border-white/5 bg-gradient-to-r from-gray-50/50 to-white dark:from-[#1a1a1a] dark:to-[#161616]"
-      >
-        <div class="flex items-center justify-between gap-4 flex-wrap">
-          <div class="max-w-md relative group flex-1">
-            <Search
-              class="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 transition-colors group-focus-within:text-gray-900 dark:group-focus-within:text-white"
-            />
-            <InputText
-              v-model="lazyParams.filters.global.value"
-              @input="onFilter"
-              placeholder="Buscar por nombre o paralelo..."
-              class="w-full !pl-11 !py-3 !bg-white dark:!bg-[#222] !border-gray-200 dark:!border-[#333] !rounded-xl !text-sm focus:!ring-2 focus:!ring-gray-900/5 transition-all dark:!text-white"
-            />
-          </div>
-          <div class="flex items-center gap-2 shrink-0">
-            <span class="text-sm font-bold text-gray-500 dark:text-gray-400"
-              >Docente:</span
-            >
-            <Select
-              v-model="lazyParams.docenteId"
-              @change="onFilterChange"
-              :options="[]"
-              optionLabel="nombre"
-              optionValue="id"
-              placeholder="Todos"
-              class="!w-40 !bg-white dark:!bg-[#222] !border-gray-200 dark:!border-[#333] !rounded-xl !text-sm"
-            />
-          </div>
-          <div class="flex items-center gap-2 shrink-0">
-            <span class="text-sm font-bold text-gray-500 dark:text-gray-400"
-              >Mostrar:</span
-            >
-            <Select
-              v-model="lazyParams.rows"
-              @change="onFilter"
-              :options="[5, 10, 20, 50]"
-              class="!w-24 !bg-white dark:!bg-[#222] !border-gray-200 dark:!border-[#333] !rounded-xl !text-sm"
-            />
-          </div>
+    <div class="table-list-card">
+      <SummaryBar :metrics="summaryMetrics" />
+
+      <div class="table-list-toolbar">
+        <div class="table-toolbar-row">
+          <SearchField
+            v-model="lazyParams.filters.global.value"
+            placeholder="Buscar por nombre de curso…"
+            @input="onFilter"
+          />
+          <RowsPerPage v-model="rowsPerPage" label="Filas" @update:model-value="cardPage = 0" />
         </div>
       </div>
 
-      <div v-if="loading" class="p-6">
-        <div v-if="isTableView" class="space-y-4">
-          <DataTable :value="Array(8).fill({})" class="p-datatable-sm">
-            <Column header="#" style="width: 4rem"
-              ><template #body><Skeleton width="1.5rem" /></template
-            ></Column>
-            <Column header="CURSO"
-              ><template #body
-                ><div class="flex items-center gap-4 py-2">
-                  <Skeleton
-                    shape="circle"
-                    size="2.5rem"
-                    class="!bg-gray-100 dark:!bg-[#222]"
-                  />
-                  <div class="flex-1 space-y-2">
-                    <Skeleton width="120px" height="0.85rem" /><Skeleton
-                      width="180px"
-                      height="0.6rem"
-                    />
-                  </div></div></template
-            ></Column>
-            <Column header="DOCENTE"
-              ><template #body
-                ><Skeleton width="100px" height="0.85rem" /></template
-            ></Column>
-            <Column header="COSTO"
-              ><template #body
-                ><Skeleton
-                  width="60px"
-                  height="1.5rem"
-                  border-radius="8px" /></template
-            ></Column>
-            <Column header="ESTADO"
-              ><template #body
-                ><div class="flex items-center gap-2">
-                  <Skeleton shape="circle" size="0.5rem" /><Skeleton
-                    width="40px"
-                  /></div></template
-            ></Column>
-            <Column header="REGISTRO" class="hidden lg:table-cell"
-              ><template #body><Skeleton width="80px" /></template
-            ></Column>
-            <Column header="" style="width: 4rem"
-              ><template #body
-                ><Skeleton shape="circle" size="2.25rem" /></template
-            ></Column>
-          </DataTable>
-        </div>
+      <div v-if="loading" class="p-6 table-datatable-wrapper">
+        <DataTable :value="Array(5).fill({})" class="table-datatable">
+          <Column header="#"
+            ><template #body><Skeleton width="1.5rem" /></template
+          ></Column>
+          <Column header="Curso"
+            ><template #body><Skeleton width="200px" /></template
+          ></Column>
+          <Column header="Estado"
+            ><template #body><Skeleton width="72px" /></template
+          ></Column>
+          <Column header=""
+            ><template #body><Skeleton width="100px" /></template
+          ></Column>
+        </DataTable>
       </div>
 
       <div v-else>
-        <div v-if="isTableView" class="animate-in fade-in duration-500">
+        <div
+          v-if="cursos.length === 0"
+          class="flex flex-col items-center justify-center py-16 px-4 text-center"
+        >
+          <div
+            class="w-20 h-20 mb-6 rounded-full bg-gray-100 dark:bg-[#262626] flex items-center justify-center"
+          >
+            <svg
+              class="w-10 h-10 text-gray-400"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="1.5"
+                d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"
+              />
+            </svg>
+          </div>
+          <h3 class="text-lg font-black text-gray-900 dark:text-white mb-2">
+            Sin datos
+          </h3>
+          <p class="text-sm text-gray-500 dark:text-gray-400 max-w-sm">
+            No se encontraron cursos registrados.
+          </p>
+        </div>
+        <div
+          v-else-if="isTableView"
+          class="table-datatable-wrapper animate-in fade-in duration-500"
+        >
           <DataTable
             v-model:selection="selectedCursos"
             :value="cursos"
-            lazy
-            :paginator="true"
-            :rows="lazyParams.rows"
-            :totalRecords="totalRecords"
             :sortField="lazyParams.sortField"
             :sortOrder="lazyParams.sortOrder"
-            @page="onPage"
             @sort="onSort($event as any)"
-            class="custom-table"
+            :paginator="true"
+            :rows="rowsPerPage"
+            class="table-datatable"
             dataKey="id"
             responsiveLayout="scroll"
           >
-            <Column
-              selectionMode="multiple"
-              headerStyle="width: 4rem; padding-left: 1.5rem"
-            ></Column>
-            <Column header="#" headerStyle="width: 4rem">
+            <Column selectionMode="multiple" headerStyle="width: 3rem" />
+            <Column header="#" headerStyle="width: 3.5rem">
               <template #body="slotProps">
-                <span
-                  class="text-xs text-gray-400 font-bold tracking-tighter"
-                  >{{
-                    (
-                      slotProps.index +
-                      1 +
-                      (lazyParams.page - 1) * lazyParams.rows
-                    )
-                      .toString()
-                      .padStart(2, "0")
-                  }}</span
-                >
+                <span class="table-entity-sub font-medium">{{
+                  (slotProps.index + 1).toString().padStart(2, "0")
+                }}</span>
               </template>
             </Column>
-            <Column field="nombre" header="CURSO" sortable>
+            <Column field="nombre" header="Curso" sortable>
               <template #body="slotProps">
-                <div class="flex items-center gap-4 py-2">
-                  <div
-                    class="w-10 h-10 rounded-xl bg-gray-50 dark:bg-[#222] flex items-center justify-center font-black text-xs text-gray-600 dark:text-gray-300 border border-gray-100 dark:border-[#333]"
-                  >
-                    {{ slotProps.data.nombre.charAt(0) }}
-                  </div>
-                  <div class="flex flex-col">
-                    <span
-                      class="font-black text-sm text-gray-900 dark:text-white leading-none mb-1"
-                      >{{ slotProps.data.nombre }} -
-                      {{ slotProps.data.paralelo }}</span
-                    >
-                    <span class="text-xs text-gray-400 font-medium"
-                      >{{ slotProps.data.modalidad?.nombre }} |
-                      {{ slotProps.data.turno }}</span
-                    >
-                  </div>
-                </div>
-              </template>
-            </Column>
-            <Column field="docente.nombre" header="DOCENTE" sortable>
-              <template #body="slotProps">
-                <span class="text-sm font-bold text-gray-700 dark:text-gray-300"
-                  >{{ slotProps.data.docente?.nombre }}
-                  {{ slotProps.data.docente?.apellido }}</span
-                >
-              </template>
-            </Column>
-            <Column header="HORARIOS">
-              <template #body="slotProps">
-                <HorariosBadge
-                  :horarios="slotProps.data.horarios ?? []"
-                  :cursoNombre="slotProps.data.nombre + ' - ' + slotProps.data.paralelo"
-                />
-              </template>
-            </Column>
-            <Column field="costo" header="COSTO" sortable>
-              <template #body="slotProps">
-                <Tag
-                  :value="'$' + slotProps.data.costo"
-                  severity="info"
-                  class="!text-[10px] !font-black !px-3 !py-1 !rounded-lg uppercase tracking-wider !w-fit"
+                <EntityCell
+                  :initial="slotProps.data.nombre"
+                  :title="slotProps.data.nombre"
+                  :subtitles="[
+                    `Bs. ${slotProps.data.costo} · ${slotProps.data.modalidad?.nombre ?? '—'}`,
+                    `${slotProps.data.programa?.nombre ?? 'Programa —'} · ${slotProps.data.periodo?.nombre ?? 'Período —'}`,
+                    `${slotProps.data.fechaInicio} – ${slotProps.data.fechaFin}`,
+                    paralelosResumen(slotProps.data),
+                    horariosResumen(slotProps.data),
+                  ]"
+                  :row-index="slotProps.index"
                 />
               </template>
             </Column>
             <Column field="estado" header="ESTADO" sortable>
               <template #body="slotProps">
-                <div class="flex items-center gap-3">
-                  <div
-                    @click.stop="confirmToggleStatus(slotProps.data)"
-                    class="cursor-pointer"
-                    v-tooltip.top="
-                      slotProps.data.estado ? 'Desactivar' : 'Activar'
-                    "
-                  >
-                    <ToggleSwitch
-                      :modelValue="slotProps.data.estado"
-                      :readonly="true"
-                      class="scale-75 pointer-events-none"
-                    />
-                  </div>
-                  <span
-                    :class="[
-                      'text-xs font-black uppercase tracking-tighter',
-                      slotProps.data.estado
-                        ? 'text-green-600'
-                        : 'text-gray-400',
-                    ]"
-                    >{{ slotProps.data.estado ? "Activo" : "Inactivo" }}</span
-                  >
-                </div>
+                <StatusPill
+                  :active="slotProps.data.estado"
+                  @click="confirmToggleStatus(slotProps.data)"
+                />
               </template>
             </Column>
             <Column
@@ -406,127 +370,228 @@ const executeToggleStatus = async () => {
               class="hidden lg:table-cell"
             >
               <template #body="slotProps">
-                <div
-                  class="flex items-center gap-2 text-gray-500 dark:text-gray-400"
-                >
-                  <Calendar class="w-3.5 h-3.5" />
-                  <span class="text-[11px] font-bold">{{
-                    new Date(slotProps.data.creadoEn).toLocaleDateString()
-                  }}</span>
-                </div>
+                <span class="text-[11px] font-bold text-gray-500 uppercase">{{
+                  slotProps.data.creadoEn
+                }}</span>
               </template>
             </Column>
-            <Column header="" headerStyle="width: 4rem; text-align: center">
+            <Column
+              field="actualizadoEn"
+              header="ÚLT. ACTIVIDAD"
+              sortable
+              class="hidden xl:table-cell"
+            >
               <template #body="slotProps">
-                <Button
-                  @click="editCurso(slotProps.data)"
-                  variant="text"
-                  rounded
-                  class="!text-gray-400 hover:!text-gray-900 dark:hover:!text-white transition-colors"
-                  v-tooltip.top="'Editar Curso'"
-                >
-                  <template #icon><MoreVertical class="w-5 h-5" /></template>
-                </Button>
+                <span class="text-[11px] font-bold text-gray-500 uppercase">{{
+                  slotProps.data.actualizadoEn
+                }}</span>
+              </template>
+            </Column>
+            <Column
+              field="creadoPor"
+              header="RESPONSABLE"
+              class="hidden 2xl:table-cell"
+            >
+              <template #body="slotProps">
+                <span class="text-[10px] font-black text-gray-400 uppercase">{{
+                  slotProps.data.creadoPor?.split("-")[0] || "SISTEMA"
+                }}</span>
+              </template>
+            </Column>
+            <Column header="" headerStyle="width: 7.5rem; text-align: right">
+              <template #body="slotProps">
+                <RowActions
+                  :show-view="true"
+                  @view="abrirDetalle(slotProps.data)"
+                  @edit="editCurso(slotProps.data)"
+                />
               </template>
             </Column>
           </DataTable>
         </div>
 
-        <div
-          v-else
-          class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 p-6 animate-in zoom-in-95 duration-500"
-        >
+        <div v-else class="animate-in zoom-in-95 duration-500">
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 p-6">
           <div
-            v-for="curso in cursos"
+            v-for="curso in paginatedCursos"
             :key="curso.id"
-            class="p-6 bg-white dark:bg-[#1a1a1a] border border-gray-100 dark:border-[#262626] rounded-2xl hover:shadow-xl transition-all group relative overflow-hidden"
+            class="flex flex-col p-5 bg-white dark:bg-[#1a1a1a] border border-gray-100 dark:border-[#262626] rounded-2xl hover:shadow-xl transition-all group relative overflow-hidden cursor-pointer"
+            :class="[
+              'border-l-[3px]',
+              curso.estado
+                ? 'border-l-primary-500'
+                : 'border-l-gray-300 dark:border-l-gray-600',
+            ]"
+            @click="abrirDetalle(curso)"
           >
-            <div class="flex justify-between items-start mb-6">
+            <div class="flex justify-between items-start mb-4">
               <div
-                class="w-12 h-12 rounded-2xl bg-gray-50 dark:bg-[#222] border border-gray-100 dark:border-[#333] flex items-center justify-center text-gray-400"
+                :class="[
+                  'w-11 h-11 rounded-xl flex items-center justify-center font-black text-base border transition-colors shrink-0',
+                  curso.estado
+                    ? 'bg-primary-50 dark:bg-primary-900/10 border-primary-100 dark:border-primary-800/20 text-primary-600 dark:text-primary-400'
+                    : 'bg-gray-100 dark:bg-[#222] border-gray-200 dark:border-[#333] text-gray-400',
+                ]"
               >
-                <DollarSign class="w-6 h-6" />
+                {{ curso.nombre?.charAt(0).toUpperCase() }}
               </div>
               <Tag
-                :value="curso.estado ? 'ACTIVO' : 'INACTIVO'"
-                :severity="curso.estado ? 'success' : 'secondary'"
-                class="!text-[9px] !font-black"
+                :value="curso.estado ? '● Activo' : 'Inactivo'"
+                :severity="curso.estado ? 'secondary' : 'secondary'"
+                class="!text-[9px] !font-black shrink-0"
+                :class="curso.estado ? '!text-primary-600 !bg-primary-50 dark:!text-primary-400 dark:!bg-primary-900/10' : ''"
               />
             </div>
-            <div class="mb-4">
-              <h3
-                class="font-black text-gray-900 dark:text-white truncate tracking-tight text-lg leading-tight"
+
+            <h3
+              class="font-black text-gray-900 dark:text-white text-sm leading-snug mb-0.5"
+            >
+              {{ curso.nombre }}
+            </h3>
+            <p class="text-xs text-gray-400 font-medium line-clamp-1 mb-4">
+              {{ curso.modalidad?.nombre }} · {{ curso.periodo?.nombre }}
+            </p>
+
+            <div
+              class="flex flex-col gap-2 mb-4 p-3 bg-gray-50/50 dark:bg-white/5 rounded-xl border border-gray-100 dark:border-white/5"
+            >
+              <div class="flex items-center justify-between">
+                <div
+                  class="flex items-center gap-1.5 text-[10px] font-black text-gray-400 uppercase tracking-wider"
+                >
+                  <Calendar class="w-3 h-3" /> Paralelos
+                </div>
+                <span
+                  class="text-[11px] font-bold text-gray-600 dark:text-gray-300"
+                >
+                  {{ curso.paralelos?.length ?? 0 }} activos
+                </span>
+              </div>
+              <div class="flex items-center justify-between">
+                <div
+                  class="flex items-center gap-1.5 text-[10px] font-black text-gray-400 uppercase tracking-wider"
+                >
+                  <Clock class="w-3 h-3" /> Horarios
+                </div>
+                <span
+                  class="text-[11px] font-bold"
+                  :class="
+                    totalHorariosCurso(curso) > 0
+                      ? 'text-[#1D9E75]'
+                      : 'text-gray-400'
+                  "
+                >
+                  {{
+                    totalHorariosCurso(curso) > 0
+                      ? totalHorariosCurso(curso) + " bloques"
+                      : "Sin horarios"
+                  }}
+                </span>
+              </div>
+              <div class="flex items-center justify-between">
+                <div
+                  class="flex items-center gap-1.5 text-[10px] font-black text-gray-400 uppercase tracking-wider"
+                >
+                  <DollarSign class="w-3 h-3" /> Costo
+                </div>
+                <span
+                  class="text-[11px] font-bold text-gray-600 dark:text-gray-300"
+                  >Bs. {{ curso.costo }}</span
+                >
+              </div>
+            </div>
+
+            <div
+              class="mt-auto flex justify-between items-center pt-3 border-t border-gray-50 dark:border-white/5"
+            >
+              <button
+                @click.stop="confirmToggleStatus(curso)"
+                class="flex items-center gap-1.5 cursor-pointer group/toggle"
               >
-                {{ curso.nombre }} - {{ curso.paralelo }}
-              </h3>
-              <p class="text-xs text-gray-400 font-medium truncate mb-2">
-                {{ curso.modalidad?.nombre }} | {{ curso.turno }}
-              </p>
-              <div class="flex items-center gap-2 mt-1">
-                <Tag
-                  :value="'$' + curso.costo"
-                  severity="info"
-                  class="!text-[10px] !font-black"
+                <ToggleSwitch
+                  :modelValue="curso.estado"
+                  :readonly="true"
+                  class="scale-75 pointer-events-none"
                 />
-              </div>
-            </div>
-            <div
-              class="flex flex-col gap-2 mb-6 p-3 bg-gray-50/50 dark:bg-white/5 rounded-xl border border-gray-100 dark:border-white/5"
-            >
-              <div class="flex items-center justify-between">
-                <div
-                  class="flex items-center gap-2 text-[9px] font-black text-gray-400 uppercase tracking-wider"
-                >
-                  <Calendar class="w-3 h-3" /> Inicio
-                </div>
                 <span
-                  class="text-[10px] font-bold text-gray-600 dark:text-gray-300"
-                  >{{ new Date(curso.fechaInicio).toLocaleDateString() }}</span
+                  :class="[
+                    'text-xs font-black uppercase transition-colors',
+                    curso.estado ? 'text-[#1D9E75]' : 'text-gray-400',
+                  ]"
+                  >{{ curso.estado ? "Activo" : "Inactivo" }}</span
                 >
+              </button>
+              <div class="flex items-center gap-1.5">
+                <button
+                  @click.stop="abrirDetalle(curso)"
+                  class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-gray-100 dark:bg-[#222] text-gray-700 dark:text-gray-300 text-xs font-black hover:bg-gray-200 dark:hover:bg-[#333] transition-colors border border-gray-200 dark:border-[#2a2a2a]"
+                >
+                  <Eye class="w-3.5 h-3.5 shrink-0" />
+                  <span>Ver</span>
+                </button>
+                <button
+                  @click.stop="editCurso(curso)"
+                  class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-gray-900 dark:bg-white text-white dark:text-gray-900 text-xs font-black hover:opacity-80 transition-opacity border border-transparent"
+                >
+                  <Edit2 class="w-3.5 h-3.5 shrink-0" />
+                  <span>Editar</span>
+                </button>
               </div>
-              <div class="flex items-center justify-between">
-                <div
-                  class="flex items-center gap-2 text-[9px] font-black text-gray-400 uppercase tracking-wider"
-                >
-                  <User class="w-3 h-3" /> Docente
-                </div>
-                <span
-                  class="text-[10px] font-bold text-gray-600 dark:text-gray-300"
-                  >{{ curso.docente?.nombre }}
-                  {{ curso.docente?.apellido }}</span
-                >
-              </div>
-            </div>
-            <div
-              class="flex justify-end pt-4 border-t border-gray-50 dark:border-white/5"
-            >
-              <div class="flex items-center gap-2 mr-4">
-                <span class="text-[10px] font-black uppercase text-gray-400"
-                  >Estado</span
-                >
-                <div
-                  @click.stop="confirmToggleStatus(curso)"
-                  class="cursor-pointer"
-                >
-                  <ToggleSwitch
-                    :modelValue="curso.estado"
-                    :readonly="true"
-                    class="scale-75 pointer-events-none"
-                  />
-                </div>
-              </div>
-              <Button
-                @click="editCurso(curso)"
-                label="Gestionar"
-                variant="text"
-                size="small"
-                class="!font-black !text-xs !p-0 !text-gray-900 dark:!text-white hover:!underline"
-              />
             </div>
           </div>
+          </div>
+          <PaginationBar
+            :total="cursos.length"
+            :page="cardPage"
+            :rows-per-page="rowsPerPage"
+            @update:page="cardPage = $event"
+          />
         </div>
       </div>
     </div>
+
+    <DetalleCursoDialog
+      v-model:visible="detalleVisible"
+      :curso="cursoDetalle"
+      @edit="
+        editCurso(cursoDetalle!);
+        detalleVisible = false;
+      "
+    />
+
+    <Dialog
+      v-model:visible="deleteDialog"
+      header="Eliminar curso"
+      :modal="true"
+      :draggable="false"
+      class="!w-[90vw] !max-w-[400px] custom-dialog"
+    >
+      <div class="py-4">
+        <p class="text-gray-600 dark:text-gray-300 font-medium">
+          ¿Eliminar definitivamente el curso
+          <span class="font-bold text-gray-900 dark:text-white">{{
+            cursoToDelete?.nombre
+          }}</span
+          >? Esta acción no se puede deshacer.
+        </p>
+      </div>
+      <template #footer>
+        <div class="flex gap-3 justify-end">
+          <Button
+            label="Cancelar"
+            variant="text"
+            @click="deleteDialog = false"
+            class="!text-gray-400 !font-black !text-xs !uppercase !tracking-widest"
+          />
+          <Button
+            label="Eliminar"
+            severity="danger"
+            @click="executeDelete"
+            class="!font-black !text-xs !uppercase !tracking-widest !px-6 !py-3 !rounded-xl"
+          />
+        </div>
+      </template>
+    </Dialog>
 
     <Dialog
       v-model:visible="statusDialog"
@@ -539,8 +604,9 @@ const executeToggleStatus = async () => {
         <p class="text-gray-600 dark:text-gray-300 font-medium">
           ¿Estás seguro de que deseas
           {{ cursoToToggle?.estado ? "desactivar" : "activar" }} el curso
-          <span class="font-bold text-gray-900 dark:text-white"
-            >{{ cursoToToggle?.nombre }} {{ cursoToToggle?.paralelo }}</span
+          <span class="font-bold text-gray-900 dark:text-white">{{
+            cursoToToggle?.nombre
+          }}</span
           >?
         </p>
         <p
@@ -573,3 +639,18 @@ const executeToggleStatus = async () => {
     </Dialog>
   </div>
 </template>
+
+<style scoped>
+:deep(.custom-dialog .p-dialog-header) {
+  padding: 2.5rem 2.5rem 0 2.5rem;
+  font-weight: 900;
+  font-size: 1.75rem;
+  letter-spacing: -0.04em;
+}
+.dark :deep(.custom-dialog .p-dialog-header),
+.dark :deep(.custom-dialog .p-dialog-content),
+.dark :deep(.custom-dialog .p-dialog-footer) {
+  background: #161616;
+  color: white;
+}
+</style>

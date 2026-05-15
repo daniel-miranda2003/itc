@@ -1,38 +1,44 @@
 <script setup lang="ts">
-import { ref, onMounted } from "vue";
+import { ref, onMounted, computed } from "vue";
 import DataTable from "primevue/datatable";
 import Column from "primevue/column";
 import Button from "primevue/button";
 import InputText from "primevue/inputtext";
 import Dialog from "primevue/dialog";
 import Tag from "primevue/tag";
-import Skeleton from "primevue/skeleton";
-import Select from "primevue/select";
-import ToggleSwitch from "primevue/toggleswitch";
 import { useToast } from "primevue/usetoast";
+import SummaryBar from "@/shared/components/table/SummaryBar.vue";
+import SearchField from "@/shared/components/table/SearchField.vue";
+import FilterChips from "@/shared/components/table/FilterChips.vue";
+import StatusPill from "@/shared/components/table/StatusPill.vue";
+import RowActions from "@/shared/components/table/RowActions.vue";
+import EntityCell from "@/shared/components/table/EntityCell.vue";
+import DetalleRolDialog from "@/modules/roles/components/DetalleRolDialog.vue";
+import RowsPerPage from "@/shared/components/table/RowsPerPage.vue";
+import PaginationBar from "@/shared/components/table/PaginationBar.vue";
 import {
   Plus,
-  Search,
   Shield,
-  MoreVertical,
   LayoutGrid,
   List,
+  Eye,
+  Edit2,
 } from "lucide-vue-next";
 import { useRoles } from "../composables/useRoles";
-import { FilterMatchMode } from "@primevue/core/api";
+import { estadoChips } from "@/shared/constants/table";
 import { rolService } from "../services/rolService";
 import type { Rol, RolForm } from "../types";
 import { usePermisos } from "@/modules/permisos/composables/usePermisos";
 
 const toast = useToast();
-const { roles, loading, fetchRoles } = useRoles();
+const { roles, loading, lazyParams, isTableView, fetchRoles, onSort } = useRoles();
 const { permisos, fetchPermisos } = usePermisos();
 
-const filters = ref({
-  global: { value: null, matchMode: FilterMatchMode.CONTAINS },
-});
-const rowsPerPage = ref(10);
-const isTableView = ref(true);
+const estadoChipItems = estadoChips();
+
+const onFilter = () => {
+  fetchRoles();
+};
 const rolDialog = ref(false);
 const editMode = ref(false);
 const submitted = ref(false);
@@ -46,6 +52,15 @@ const serverErrors = ref<Record<string, string>>({});
 const statusDialog = ref(false);
 const rolToToggle = ref<Rol | null>(null);
 const selectedRoles = ref<Rol[]>([]);
+const viewDialog = ref(false);
+const rolView = ref<Rol | null>(null);
+
+// Paginación
+const cardPage = ref(0);
+const rowsPerPage = ref(10);
+const paginatedRoles = computed(() =>
+  roles.value.slice(cardPage.value * rowsPerPage.value, (cardPage.value + 1) * rowsPerPage.value)
+);
 
 onMounted(async () => {
   await fetchRoles();
@@ -63,6 +78,11 @@ const openNew = () => {
   submitted.value = false;
   serverErrors.value = {};
   rolDialog.value = true;
+};
+
+const viewRol = (rol: Rol) => {
+  rolView.value = rol;
+  viewDialog.value = true;
 };
 
 const editRol = (rol: Rol) => {
@@ -184,6 +204,17 @@ const confirmBulkDisable = async () => {
     });
   }
 };
+
+const summaryMetrics = computed(() => {
+  const rolesArray = roles.value || [];
+  const activosPag = rolesArray.filter((i: any) => i.estado).length;
+  const inactivosPag = rolesArray.filter((i: any) => !i.estado).length;
+  return [
+    { label: "Total en catálogo", value: rolesArray.length },
+    { label: "Activos", value: activosPag },
+    { label: "Inactivos", value: inactivosPag },
+  ] as const;
+});
 </script>
 
 <template>
@@ -263,66 +294,76 @@ const confirmBulkDisable = async () => {
       />
     </div>
 
-    <div
-      class="bg-white dark:bg-[#161616] rounded-3xl border border-gray-100 dark:border-white/5 shadow-[0_8px_30px_rgb(0,0,0,0.04)] dark:shadow-[0_8px_30px_rgb(0,0,0,0.2)] overflow-hidden transition-all duration-500"
-    >
-      <div
-        class="p-6 border-b border-gray-50 dark:border-white/5 bg-gradient-to-r from-gray-50/50 to-white dark:from-[#1a1a1a] dark:to-[#161616]"
-      >
-        <div class="flex items-center justify-between gap-4">
-          <div class="max-w-md relative group flex-1">
-            <Search
-              class="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 transition-colors group-focus-within:text-gray-900 dark:group-focus-within:text-white"
-            />
-            <InputText
-              v-model="filters['global'].value"
-              placeholder="Buscar rol..."
-              class="w-full !pl-11 !py-3 !bg-white dark:!bg-[#222] !border-gray-200 dark:!border-[#333] !rounded-xl !text-sm focus:!ring-2 focus:!ring-gray-900/5 transition-all dark:!text-white"
-            />
-          </div>
-          <div class="flex items-center gap-2 shrink-0">
-            <span class="text-sm font-bold text-gray-500 dark:text-gray-400"
-              >Mostrar:</span
-            >
-            <Select
-              v-model="rowsPerPage"
-              :options="[5, 10, 20, 50]"
-              class="!w-24 !bg-white dark:!bg-[#222] !border-gray-200 dark:!border-[#333] !rounded-xl !text-sm"
-            />
-          </div>
+    <div class="table-list-card">
+      <SummaryBar :metrics="summaryMetrics" />
+      <div class="table-list-toolbar">
+        <div class="table-toolbar-row">
+          <SearchField
+            v-model="lazyParams.filters.global.value"
+            placeholder="Buscar..."
+            @input="onFilter"
+          />
+          <RowsPerPage v-model="rowsPerPage" label="Filas" @update:model-value="cardPage = 0" />
+        </div>
+        <div class="table-toolbar-row">
+          <FilterChips
+            v-model="lazyParams.filters.estado"
+            :chips="estadoChipItems"
+            @change="onFilter"
+          />
         </div>
       </div>
 
       <div v-if="loading" class="p-6">
         <DataTable :value="Array(5).fill({})" class="p-datatable-sm">
-          <Column header="#"
-            ><template #body><Skeleton width="1.5rem" /></template
-          ></Column>
-          <Column header="NOMBRE"
-            ><template #body
-              ><Skeleton width="120px" height="1.5rem" /></template
-          ></Column>
-          <Column header="PERMISOS"
-            ><template #body><Skeleton width="80px" /></template
-          ></Column>
-          <Column header="ESTADO"
-            ><template #body><Skeleton width="60px" /></template
-          ></Column>
-          <Column header="USUARIOS"
-            ><template #body><Skeleton width="40px" /></template
-          ></Column>
+          <Column selectionMode="multiple" headerStyle="width: 3rem" />
+          <Column header="#" headerStyle="width: 3.5rem">
+            <template #body="{ index }">
+              <span class="table-entity-sub font-medium">{{
+                (index + 1).toString().padStart(2, "0")
+              }}</span>
+            </template>
+          </Column>
+          <Column header="Registro">
+            <template #body>
+              <div class="flex items-center gap-3">
+                <div class="w-8 h-8 rounded bg-gray-100 animate-pulse"></div>
+                <div class="space-y-1">
+                   <div class="w-24 h-3 bg-gray-100 animate-pulse"></div>
+                   <div class="w-16 h-2 bg-gray-50 animate-pulse"></div>
+                </div>
+              </div>
+            </template>
+          </Column>
+          <Column header="Estado">
+            <template #body>
+              <div class="w-16 h-6 bg-gray-100 rounded-full animate-pulse"></div>
+            </template>
+          </Column>
         </DataTable>
+      </div>
+
+      <div
+        v-else-if="roles.length === 0"
+        class="flex flex-col items-center justify-center py-16 px-4 text-center"
+      >
+        <div class="w-20 h-20 mb-6 rounded-full bg-gray-100 dark:bg-[#262626] flex items-center justify-center">
+          <Shield class="w-10 h-10 text-gray-400" />
+        </div>
+        <h3 class="text-lg font-black text-gray-900 dark:text-white mb-2">Sin datos</h3>
+        <p class="text-sm text-gray-500 dark:text-gray-400 max-w-sm">No se encontraron roles registrados.</p>
       </div>
 
       <div v-else-if="isTableView" class="animate-in fade-in duration-500">
         <DataTable
-          :value="roles"
           v-model:selection="selectedRoles"
+          :value="roles"
+          :sortField="lazyParams.sortField"
+          :sortOrder="lazyParams.sortOrder"
+          @sort="onSort($event as any)"
           :paginator="true"
           :rows="rowsPerPage"
-          :globalFilterFields="['nombre']"
-          v-model:filters="filters"
-          class="custom-table"
+          class="table-datatable"
           dataKey="id"
           responsiveLayout="scroll"
         >
@@ -339,122 +380,110 @@ const confirmBulkDisable = async () => {
           </Column>
           <Column field="nombre" header="NOMBRE DEL ROL" sortable>
             <template #body="slotProps">
-              <div class="flex items-center gap-4 py-2">
-                <div
-                  class="w-10 h-10 rounded-xl bg-gray-50 dark:bg-[#222] flex items-center justify-center font-black text-xs text-gray-600 dark:text-gray-300 border border-gray-100 dark:border-[#333]"
-                >
-                  <Shield class="w-5 h-5 text-gray-400" />
-                </div>
-                <span
-                  class="font-black text-sm text-gray-900 dark:text-white"
-                  >{{ slotProps.data.nombre }}</span
-                >
-              </div>
-            </template>
-          </Column>
-          <Column field="permisos" header="PERMISOS">
-            <template #body="slotProps">
-              <div class="flex items-center gap-1 flex-wrap">
-                <Tag
-                  v-if="slotProps.data.permisos?.length === 0"
-                  severity="secondary"
-                  value="Sin Permisos"
-                  class="!text-[10px]"
-                />
-                <Tag
-                  v-for="p in slotProps.data.permisos?.slice(0, 3)"
-                  :key="p.id"
-                  :value="p.nombre"
-                  severity="info"
-                  class="!text-[9px] !px-2 !py-0.5"
-                />
-                <span
-                  v-if="slotProps.data.permisos?.length > 3"
-                  class="text-xs font-bold text-gray-400"
-                  >+{{ slotProps.data.permisos.length - 3 }}</span
-                >
-              </div>
+              <EntityCell
+                :initial="slotProps.data.nombre"
+                :title="slotProps.data.nombre"
+                :subtitles="['Perfil de acceso al sistema']"
+                :row-index="slotProps.index"
+              />
             </template>
           </Column>
           <Column field="estado" header="ESTADO" sortable>
             <template #body="slotProps">
-              <div class="flex items-center gap-2.5">
-                <div
-                  @click.stop="confirmToggleStatus(slotProps.data)"
-                  class="cursor-pointer"
-                  v-tooltip.top="
-                    slotProps.data.estado ? 'Desactivar' : 'Activar'
-                  "
-                >
-                  <ToggleSwitch
-                    :modelValue="slotProps.data.estado"
-                    :readonly="true"
-                    class="scale-75 pointer-events-none"
-                  />
-                </div>
-                <span
-                  :class="[
-                    'text-xs font-black uppercase',
-                    slotProps.data.estado ? 'text-green-600' : 'text-gray-400',
-                  ]"
-                  >{{ slotProps.data.estado ? "Activo" : "Inactivo" }}</span
-                >
-              </div>
+              <StatusPill
+                :active="slotProps.data.estado"
+                @click="confirmToggleStatus(slotProps.data)"
+              />
             </template>
           </Column>
-          <Column field="_count.usuarios" header="USUARIOS">
+          <Column
+            field="creadoEn"
+            header="REGISTRO"
+            sortable
+            class="hidden lg:table-cell"
+          >
             <template #body="slotProps">
-              <span class="text-sm font-black text-gray-900 dark:text-white">{{
-                slotProps.data._count?.usuarios || 0
+              <span class="text-[11px] font-bold text-gray-500 uppercase">{{
+                slotProps.data.creadoEn
               }}</span>
             </template>
           </Column>
-          <Column header="" headerStyle="width: 4rem; text-align: center">
+          <Column
+            field="actualizadoEn"
+            header="ÚLT. ACTIVIDAD"
+            sortable
+            class="hidden xl:table-cell"
+          >
             <template #body="slotProps">
-              <Button
-                @click="editRol(slotProps.data)"
-                variant="text"
-                rounded
-                class="!text-gray-400 hover:!text-gray-900 dark:hover:!text-white"
-              >
-                <template #icon><MoreVertical class="w-5 h-5" /></template>
-              </Button>
+              <span class="text-[11px] font-bold text-gray-500 uppercase">{{
+                slotProps.data.actualizadoEn
+              }}</span>
+            </template>
+          </Column>
+          <Column header="RESPONSABLE" class="hidden 2xl:table-cell">
+            <template #body="slotProps">
+              <span class="text-[10px] font-black text-gray-400 uppercase">{{
+                slotProps.data.creadoPor?.split("-")[0] || "SISTEMA"
+              }}</span>
+            </template>
+          </Column>
+          <Column header="" headerStyle="width: 7.5rem; text-align: right">
+            <template #body="slotProps">
+              <RowActions
+                @view="viewRol(slotProps.data)"
+                @edit="editRol(slotProps.data)"
+              />
             </template>
           </Column>
         </DataTable>
       </div>
 
-      <!-- Card View -->
-      <div v-else class="animate-in fade-in duration-500 p-6">
-        <div
-          class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4"
-        >
+      <div v-else class="animate-in zoom-in-95 duration-500">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 p-6">
           <div
-            v-for="rol in roles"
+            v-for="rol in paginatedRoles"
             :key="rol.id"
-            class="bg-white dark:bg-[#1a1a1a] rounded-2xl border border-gray-100 dark:border-[#333] p-5 shadow-sm hover:shadow-md transition-all hover:-translate-y-1"
+            class="flex flex-col p-6 bg-white dark:bg-[#1a1a1a] border border-gray-100 dark:border-[#262626] rounded-2xl hover:shadow-xl transition-all group relative overflow-hidden cursor-pointer"
+            :class="[
+              'border-l-[3px]',
+              rol.estado
+                ? 'border-l-primary-500'
+                : 'border-l-gray-300 dark:border-l-gray-600',
+            ]"
+            @click="viewRol(rol)"
           >
-            <div class="flex items-start gap-4">
+            <!-- Header -->
+            <div class="flex justify-between items-start mb-6">
               <div
-                class="w-12 h-12 rounded-xl bg-gray-50 dark:bg-[#222] flex items-center justify-center font-black text-lg text-gray-600 dark:text-gray-300 border border-gray-100 dark:border-[#333]"
+                :class="[
+                  'w-12 h-12 rounded-2xl flex items-center justify-center border transition-colors shrink-0',
+                  rol.estado
+                    ? 'bg-primary-50 dark:bg-primary-900/10 border-primary-100 dark:border-primary-800/20 text-primary-600 dark:text-primary-400'
+                    : 'bg-gray-100 dark:bg-[#222] border-gray-200 dark:border-[#333] text-gray-400',
+                ]"
               >
-                <Shield class="w-6 h-6 text-gray-400" />
+                <Shield class="w-6 h-6" />
               </div>
-              <div class="flex-1 min-w-0">
-                <h3
-                  class="font-black text-gray-900 dark:text-white text-sm truncate"
-                >
-                  {{ rol.nombre }}
-                </h3>
-                <p class="text-xs text-gray-400 mt-1">
-                  {{ rol._count?.usuarios || 0 }} usuarios
-                </p>
-              </div>
+              <Tag
+                :value="rol.estado ? '● Activo' : 'Inactivo'"
+                :severity="rol.estado ? 'secondary' : 'secondary'"
+                class="!text-[9px] !font-black shrink-0"
+                :class="rol.estado ? '!text-primary-600 !bg-primary-50 dark:!text-primary-400 dark:!bg-primary-900/10' : ''"
+              />
             </div>
 
-            <div class="mt-4 flex flex-wrap gap-1">
+            <!-- Identity -->
+            <h3 class="font-black text-gray-900 dark:text-white text-lg leading-tight tracking-tight mb-1">
+              {{ rol.nombre }}
+            </h3>
+            <p class="text-xs text-gray-400 font-medium mb-4">
+              {{ rol._count?.usuarios || 0 }} usuarios asignados
+            </p>
+
+            <!-- Permissions -->
+            <div class="flex flex-wrap gap-1 mb-6 min-h-[24px]">
               <Tag
-                v-if="rol.permisos?.length === 0"
+                v-if="!rol.permisos?.length"
                 severity="secondary"
                 value="Sin Permisos"
                 class="!text-[10px]"
@@ -466,50 +495,45 @@ const confirmBulkDisable = async () => {
                 severity="info"
                 class="!text-[9px] !px-2 !py-0.5"
               />
-              <span
-                v-if="rol.permisos?.length > 3"
-                class="text-xs font-bold text-gray-400"
-                >+{{ rol.permisos.length - 3 }}</span
-              >
+              <span v-if="rol.permisos?.length > 3" class="text-[10px] font-black text-gray-400 uppercase ml-1">
+                +{{ rol.permisos.length - 3 }} MÁS
+              </span>
             </div>
 
-            <div
-              class="flex items-center justify-between mt-4 pt-4 border-t border-gray-50 dark:border-white/5"
-            >
-              <div class="flex items-center gap-2">
-                <div
-                  @click.stop="confirmToggleStatus(rol)"
-                  class="cursor-pointer"
-                  v-tooltip.top="rol.estado ? 'Desactivar' : 'Activar'"
-                >
-                  <ToggleSwitch
-                    :modelValue="rol.estado"
-                    :readonly="true"
-                    class="scale-75 pointer-events-none"
-                  />
-                </div>
-                <span
-                  :class="[
-                    'text-xs font-black uppercase',
-                    rol.estado ? 'text-green-600' : 'text-gray-400',
-                  ]"
-                >
-                  {{ rol.estado ? "Activo" : "Inactivo" }}
-                </span>
-              </div>
-              <Button
-                @click="editRol(rol)"
-                variant="text"
-                size="small"
-                class="!font-black !text-xs !p-0 !text-gray-900 dark:!text-white hover:!underline"
+            <!-- Footer -->
+            <div class="mt-auto flex items-center justify-end gap-1.5 pt-4 border-t border-gray-50 dark:border-white/5">
+              <button
+                @click.stop="viewRol(rol)"
+                class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-gray-100 dark:bg-[#222] text-gray-700 dark:text-gray-300 text-xs font-black hover:bg-gray-200 dark:hover:bg-[#333] transition-colors border border-gray-200 dark:border-[#2a2a2a]"
               >
-                Editar
-              </Button>
+                <Eye class="w-3.5 h-3.5 shrink-0" />
+                <span>Ver</span>
+              </button>
+              <button
+                @click.stop="editRol(rol)"
+                class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-gray-900 dark:bg-white text-white dark:text-gray-900 text-xs font-black hover:opacity-80 transition-opacity border border-transparent"
+              >
+                <Edit2 class="w-3.5 h-3.5 shrink-0" />
+                <span>Editar</span>
+              </button>
             </div>
           </div>
         </div>
+        <PaginationBar
+          :total="roles.length"
+          :page="cardPage"
+          :rows-per-page="rowsPerPage"
+          @update:page="cardPage = $event"
+        />
       </div>
     </div>
+
+    <DetalleRolDialog
+      :visible="viewDialog"
+      :rol="rolView"
+      @update:visible="viewDialog = $event"
+      @edit="viewDialog = false; editRol(rolView!)"
+    />
 
     <Dialog
       v-model:visible="rolDialog"
@@ -520,89 +544,60 @@ const confirmBulkDisable = async () => {
     >
       <div class="flex flex-col gap-6 py-4">
         <div class="flex flex-col gap-2">
-          <label
-            class="text-[10px] font-black text-gray-400 uppercase tracking-[0.2em] ml-1"
-            >Nombre del Rol</label
-          >
+          <label class="text-[10px] font-black text-gray-400 uppercase tracking-[0.2em] ml-1">Nombre del Rol</label>
           <InputText
             v-model="rolForm.nombre"
             placeholder="Ej: EDITOR"
             :disabled="rolForm.nombre === 'ADMINISTRADOR'"
-            class="w-full !py-3 !rounded-xl !bg-gray-50 dark:!bg-[#1a1a1a] !border-none dark:!text-white"
+            class="w-full !py-3.5 !rounded-2xl !bg-gray-50 dark:!bg-[#1a1a1a] !border-none shadow-inner dark:!text-white"
           />
         </div>
 
         <div class="flex flex-col gap-2">
-          <label
-            class="text-[10px] font-black text-gray-400 uppercase tracking-[0.2em] ml-1"
-            >Permisos Asignados</label
-          >
-          <div
-            class="grid grid-cols-1 gap-2 max-h-[250px] overflow-y-auto custom-scrollbar p-1"
-          >
+          <label class="text-[10px] font-black text-gray-400 uppercase tracking-[0.2em] ml-1">Permisos Asignados</label>
+          <div class="grid grid-cols-1 gap-2 max-h-[250px] overflow-y-auto custom-scrollbar p-1">
             <div
               v-for="permiso in permisos"
               :key="permiso.id"
-              class="flex items-center gap-3 p-3 rounded-xl border border-gray-100 dark:border-[#333] hover:bg-gray-50 dark:hover:bg-[#222] cursor-pointer transition-colors"
+              class="flex items-center gap-3 p-3 rounded-2xl border border-gray-100 dark:border-[#333] hover:bg-gray-50 dark:hover:bg-[#222] cursor-pointer transition-colors"
               @click="
                 rolForm.permisos.includes(permiso.id)
-                  ? (rolForm.permisos = rolForm.permisos.filter(
-                      (id) => id !== permiso.id,
-                    ))
+                  ? (rolForm.permisos = rolForm.permisos.filter((id) => id !== permiso.id))
                   : rolForm.permisos.push(permiso.id)
               "
             >
-              <input
-                type="checkbox"
-                :checked="rolForm.permisos.includes(permiso.id)"
-                class="w-4 h-4 rounded text-gray-900 pointer-events-none"
-              />
+              <div class="flex-shrink-0 w-5 h-5 rounded border-2 border-gray-200 dark:border-[#444] flex items-center justify-center transition-colors"
+                :class="rolForm.permisos.includes(permiso.id) ? 'bg-gray-900 border-gray-900 dark:bg-white dark:border-white' : ''"
+              >
+                 <svg v-if="rolForm.permisos.includes(permiso.id)" class="w-3.5 h-3.5 text-white dark:text-gray-900" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="4" d="M5 13l4 4L19 7" />
+                 </svg>
+              </div>
               <div class="flex flex-col">
-                <span
-                  class="text-sm font-bold text-gray-900 dark:text-white leading-none"
-                  >{{ permiso.nombre }}</span
-                >
-                <span class="text-[10px] text-gray-400 mt-0.5">{{
-                  permiso.descripcion
-                }}</span>
+                <span class="text-sm font-bold text-gray-900 dark:text-white leading-none">{{ permiso.nombre }}</span>
+                <span class="text-[10px] text-gray-400 mt-0.5">{{ permiso.descripcion }}</span>
               </div>
             </div>
           </div>
         </div>
-
-        <div
-          class="flex items-center justify-between p-4 bg-gray-50 dark:bg-[#1a1a1a] rounded-2xl border border-gray-100 dark:border-[#262626]"
-        >
-          <div class="flex flex-col">
-            <span class="text-sm font-black text-gray-900 dark:text-white"
-              >Estado del Rol</span
-            >
-          </div>
-          <input
-            type="checkbox"
-            v-model="rolForm.estado"
-            class="w-6 h-6 rounded-lg cursor-pointer"
-          />
-        </div>
       </div>
       <template #footer>
-        <div class="flex gap-3 justify-end">
+        <div class="flex gap-4 justify-end p-6 border-t border-gray-50 dark:border-[#262626]">
           <Button
             label="Cancelar"
             variant="text"
             @click="rolDialog = false"
-            class="!text-gray-400 !font-black !text-xs !uppercase"
+            class="!text-gray-400 !font-black !text-xs !uppercase !tracking-widest"
           />
           <Button
-            label="Guardar"
+            label="Guardar Cambios"
             @click="saveRol"
-            class="!bg-gray-900 dark:!bg-white !text-white dark:!text-gray-900 !border-none !font-black !text-xs !uppercase !px-6 !py-3 !rounded-xl"
+            class="!bg-gray-900 dark:!bg-white !text-white dark:!text-gray-900 !border-none !font-black !text-xs !uppercase !tracking-widest !px-8 !py-4 !rounded-2xl !shadow-xl hover:!scale-105 transition-all"
           />
         </div>
       </template>
     </Dialog>
 
-    <!-- Dialog for Toggle Status Confirmation -->
     <Dialog
       v-model:visible="statusDialog"
       header="Confirmar Acción"
@@ -612,17 +607,10 @@ const confirmBulkDisable = async () => {
     >
       <div class="py-4">
         <p class="text-gray-600 dark:text-gray-300 font-medium">
-          ¿Estás seguro de que deseas
-          {{ rolToToggle?.estado ? "desactivar" : "activar" }} el rol
-          <span class="font-bold text-gray-900 dark:text-white">{{
-            rolToToggle?.nombre
-          }}</span
-          >?
+          ¿Estás seguro de que deseas {{ rolToToggle?.estado ? "desactivar" : "activar" }} el rol
+          <span class="font-bold text-gray-900 dark:text-white">{{ rolToToggle?.nombre }}</span>?
         </p>
-        <p
-          v-if="rolToToggle?.estado"
-          class="text-xs text-red-500 font-bold mt-2"
-        >
+        <p v-if="rolToToggle?.estado" class="text-[10px] text-red-500 font-black uppercase mt-2 tracking-wider">
           Los usuarios con este rol podrían perder accesos.
         </p>
       </div>
@@ -639,9 +627,7 @@ const confirmBulkDisable = async () => {
             @click="executeToggleStatus"
             :class="[
               '!text-white !border-none !font-black !text-xs !uppercase !tracking-widest !px-6 !py-3 !rounded-xl shadow-lg transition-all',
-              rolToToggle?.estado
-                ? '!bg-red-500 hover:!bg-red-600'
-                : '!bg-green-500 hover:!bg-green-600',
+              rolToToggle?.estado ? '!bg-red-500 hover:!bg-red-600' : '!bg-green-500 hover:!bg-green-600',
             ]"
           />
         </div>
@@ -665,64 +651,16 @@ const confirmBulkDisable = async () => {
   background: #333;
 }
 
-:deep(.custom-table .p-datatable-thead > tr > th) {
-  background: transparent;
-  color: #a3a3a3;
-  font-size: 10px;
+:deep(.custom-dialog .p-dialog-header) {
+  padding: 2.5rem 2.5rem 0 2.5rem;
   font-weight: 900;
-  text-transform: uppercase;
-  letter-spacing: 0.15em;
-  padding: 2rem 1.5rem;
-  border-bottom: 2px solid rgba(0, 0, 0, 0.02);
+  font-size: 1.75rem;
+  letter-spacing: -0.04em;
 }
-
-.dark :deep(.custom-table .p-datatable-thead > tr > th) {
-  color: #666;
-  border-bottom-color: #262626;
-}
-
-:deep(.custom-table .p-datatable-tbody > tr) {
-  background: transparent;
-  transition: all 0.3s;
-}
-
-:deep(.custom-table .p-datatable-tbody > tr:hover) {
-  background: rgba(0, 0, 0, 0.01) !important;
-}
-
-.dark :deep(.custom-table .p-datatable-tbody > tr:hover) {
-  background: rgba(255, 255, 255, 0.01) !important;
-}
-
-:deep(.custom-table .p-datatable-tbody > tr > td) {
-  padding: 1.25rem 1.5rem;
-  border-bottom: 1px solid rgba(0, 0, 0, 0.02);
-}
-
-.dark :deep(.custom-table .p-datatable-tbody > tr > td) {
-  border-bottom-color: #262626;
-}
-
-:deep(.p-paginator) {
-  background: transparent !important;
-  border: none !important;
-  padding: 2rem !important;
-}
-
-.dark :deep(.p-paginator) {
-  color: #666 !important;
-}
-
-.dark :deep(.p-paginator .p-paginator-page),
-.dark :deep(.p-paginator .p-paginator-next),
-.dark :deep(.p-paginator .p-paginator-last),
-.dark :deep(.p-paginator .p-paginator-first),
-.dark :deep(.p-paginator .p-paginator-prev) {
-  color: #666 !important;
-}
-
-.dark :deep(.p-paginator .p-highlight) {
-  background: #262626 !important;
-  color: white !important;
+.dark :deep(.custom-dialog .p-dialog-header),
+.dark :deep(.custom-dialog .p-dialog-content),
+.dark :deep(.custom-dialog .p-dialog-footer) {
+  background: #161616;
+  color: white;
 }
 </style>

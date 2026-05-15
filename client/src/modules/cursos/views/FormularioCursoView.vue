@@ -10,7 +10,9 @@ import DatePicker from "primevue/datepicker";
 import Select from "primevue/select";
 import RadioButton from "primevue/radiobutton";
 import Button from "primevue/button";
+import Skeleton from "primevue/skeleton";
 import GestorParalelos from "@/modules/cursos/components/GestorParalelos.vue";
+import GestorHorarios from "@/modules/cursos/components/GestorHorarios.vue";
 import {
   ArrowLeft,
   Save,
@@ -22,6 +24,7 @@ import {
   X,
 } from "lucide-vue-next";
 import type { ServerErrors } from "@/modules/cursos/types";
+import { useValidacionHorarios } from "@/modules/cursos/composables/useValidacionHorarios";
 
 const router = useRouter();
 const route = useRoute();
@@ -52,6 +55,8 @@ const submitted = ref(false);
 const loading = ref(false);
 const fetching = ref(false);
 const serverErrors = ref<ServerErrors>({});
+
+const { conflictos, tieneConflictos } = useValidacionHorarios(cursoForm);
 
 const docentesOptions = ref<any[]>([]);
 const loadingDocentes = ref(false);
@@ -84,9 +89,15 @@ const loadInitialData = async () => {
       cursoService.getProgramas(),
       cursoService.getPeriodos(),
     ]);
-    modalidades.value = (modRes.data as any).modalidades || [];
-    programas.value = (progRes.data as any).programas || [];
-    periodos.value = (perRes.data as any).periodos || [];
+    modalidades.value = Array.isArray(modRes.data)
+      ? modRes.data
+      : (modRes.data as any).modalidades || [];
+    programas.value = Array.isArray(progRes.data)
+      ? progRes.data
+      : (progRes.data as any).programas || [];
+    periodos.value = Array.isArray(perRes.data)
+      ? perRes.data
+      : (perRes.data as any).periodos || [];
     await searchDocentes("");
   } catch (error) {
     toast.add({
@@ -101,8 +112,11 @@ const loadInitialData = async () => {
 const searchDocentes = async (query: string) => {
   try {
     const res = await cursoService.getDocentes(query);
+    const data = Array.isArray(res.data)
+      ? res.data
+      : (res.data as any).docentes || [];
     docentesOptions.value =
-      (res.data as any).docentes?.map((d: any) => ({
+      data.map((d: any) => ({
         ...d,
         label: `${d.nombre} ${d.apellido} (${d.ci || "S/CI"}) ${d.especialidad ? "- " + d.especialidad : ""} ${d.correo ? "- " + d.correo : ""}`,
       })) || [];
@@ -116,8 +130,8 @@ onMounted(async () => {
     try {
       const response = await cursoService.getById(cursoId.value);
       const curso = response.data;
-      // Convertir paralelos a formato del formulario
       const paralelosForm = curso.paralelos.map((p) => ({
+        id: p.id,
         codigo: p.codigo,
         nombre: p.nombre,
         turno: p.turno,
@@ -133,32 +147,36 @@ onMounted(async () => {
         estado: p.estado,
       }));
 
-        cursoForm.value = {
-          id: curso.id,
-          nombre: curso.nombre,
-          descripcion: curso.descripcion || "",
-          costo: curso.costo,
-          fechaInicio: new Date(curso.fechaInicio),
-          fechaFin: new Date(curso.fechaFin),
-          modalidadId: curso.modalidad.id,
-          programaId: curso.programa.id,
-          periodoId: curso.periodo.id,
-          docenteId: curso.docente?.id || "",
-          docenteSearch: curso.docente ? `${curso.docente.nombre} ${curso.docente.apellido}` : "",
-          estado: curso.estado,
-          paralelos: paralelosForm,
-          politicaCalificacion: curso.politicaCalificacion
-            ? {
-                puntajeMinAprobacion:
-                  curso.politicaCalificacion.puntajeMinAprobacion,
-                asistenciaMinPct: curso.politicaCalificacion.asistenciaMinPct,
-              }
-            : { puntajeMinAprobacion: 51, asistenciaMinPct: 70 },
-        };
-        cursoGuardadoId.value = curso.id;
-        fechaInicioVal.value = cursoForm.value.fechaInicio;
-        fechaFinVal.value = cursoForm.value.fechaFin;
-        await searchDocentes("");
+      cursoForm.value = {
+        id: curso.id,
+        nombre: curso.nombre,
+        descripcion: curso.descripcion || "",
+        costo: curso.costo,
+        fechaInicio: curso.fechaInicioRaw
+          ? new Date(curso.fechaInicioRaw)
+          : null,
+        fechaFin: curso.fechaFinRaw ? new Date(curso.fechaFinRaw) : null,
+        modalidadId: curso.modalidad.id,
+        programaId: curso.programa.id,
+        periodoId: curso.periodo.id,
+        docenteId: curso.docente?.id || "",
+        docenteSearch: curso.docente
+          ? `${curso.docente.nombre} ${curso.docente.apellido}`
+          : "",
+        estado: curso.estado,
+        paralelos: paralelosForm,
+        politicaCalificacion: curso.politicaCalificacion
+          ? {
+              puntajeMinAprobacion:
+                curso.politicaCalificacion.puntajeMinAprobacion,
+              asistenciaMinPct: curso.politicaCalificacion.asistenciaMinPct,
+            }
+          : { puntajeMinAprobacion: 51, asistenciaMinPct: 70 },
+      };
+      cursoGuardadoId.value = curso.id;
+      fechaInicioVal.value = cursoForm.value.fechaInicio;
+      fechaFinVal.value = cursoForm.value.fechaFin;
+      await searchDocentes("");
     } catch (error) {
       toast.add({
         severity: "error",
@@ -177,14 +195,7 @@ const saveCurso = async () => {
   submitted.value = true;
   serverErrors.value = {};
 
-  const requiredFields = [
-    "nombre",
-    "paralelos",
-    "docenteId",
-    "modalidadId",
-    "programaId",
-    "periodoId",
-  ];
+  const requiredFields = ["nombre", "modalidadId", "programaId", "periodoId"];
 
   const hasErrors = requiredFields.some(
     (field) => !cursoForm.value[field as keyof CursoForm],
@@ -233,12 +244,14 @@ const saveCurso = async () => {
       cursoGuardadoId.value = res.data.id;
       toast.add({
         severity: "success",
-        summary: "Éxito",
-        detail: "Curso registrado. Ahora puede agregar horarios.",
-        life: 4000,
+        summary: "Curso registrado",
+        detail:
+          "El curso fue registrado correctamente con sus paralelos y horarios.",
+        life: 5000,
       });
+      setTimeout(() => router.push("/cursos"), 2000);
     }
-  } catch (error: unknown) {
+  } catch (error: any) {
     const err = error as {
       response?: {
         data?: {
@@ -268,11 +281,13 @@ const saveCurso = async () => {
 };
 
 const horariosSectionVisible = computed(
-  () => isEdit.value || !!cursoGuardadoId.value,
+  () => cursoForm.value.paralelos.length > 0,
 );
 
-const onHorariosUpdated = (pIndex: number, _updated: any) => {
-  // Actualizar el paralelo si es necesario
+const onHorariosUpdated = (pIndex: number, updated: any) => {
+  if (cursoForm.value.paralelos[pIndex]) {
+    cursoForm.value.paralelos[pIndex].horarios = updated;
+  }
 };
 
 const cancel = () => router.push("/cursos");
@@ -281,14 +296,7 @@ const saveAndNew = async () => {
   submitted.value = true;
   serverErrors.value = {};
 
-  const requiredFields = [
-    "nombre",
-    "paralelos",
-    "docenteId",
-    "modalidadId",
-    "programaId",
-    "periodoId",
-  ];
+  const requiredFields = ["nombre", "modalidadId", "programaId", "periodoId"];
 
   const hasErrors = requiredFields.some(
     (field) => !cursoForm.value[field as keyof CursoForm],
@@ -351,65 +359,7 @@ const saveAndNew = async () => {
     submitted.value = false;
     serverErrors.value = {};
     await searchDocentes("");
-  } catch (error: unknown) {
-    const err = error as {
-      response?: {
-        data?: {
-          errors?: { path: string; message: string }[];
-          message?: string;
-        };
-      };
-    };
-    if (err.response?.data?.errors && Array.isArray(err.response.data.errors)) {
-      serverErrors.value = err.response.data.errors.reduce(
-        (acc: ServerErrors, curr) => {
-          acc[curr.path] = curr.message;
-          return acc;
-        },
-        {},
-      );
-    }
-    toast.add({
-      severity: "error",
-      summary: "Error",
-      detail: err.response?.data?.message || "Error al guardar curso",
-      life: 3000,
-    });
-  } finally {
-    loading.value = false;
-  }
-};
-
-    await cursoService.create(dataToSend);
-    toast.add({
-      severity: "success",
-      summary: "Éxito",
-      detail: "Curso registrado. Puede agregar otro.",
-      life: 3000,
-    });
-
-    // Reset form
-    cursoForm.value = {
-      nombre: "",
-      descripcion: "",
-      costo: 0,
-      fechaInicio: null,
-      fechaFin: null,
-      modalidadId: "",
-      programaId: "",
-      periodoId: "",
-      docenteId: "",
-      docenteSearch: "",
-      estado: true,
-      paralelos: [],
-      politicaCalificacion: { puntajeMinAprobacion: 51, asistenciaMinPct: 70 },
-    };
-    fechaInicioVal.value = null;
-    fechaFinVal.value = null;
-    submitted.value = false;
-    serverErrors.value = {};
-    await searchDocentes("");
-  } catch (error: unknown) {
+  } catch (error: any) {
     const err = error as {
       response?: {
         data?: {
@@ -517,54 +467,85 @@ watch(fechaFinVal, (newVal) => {
       </div>
 
       <div class="p-8 space-y-12">
+        <!-- Sección 1: Información General -->
         <div class="space-y-8">
           <div class="flex items-center gap-3">
             <div class="h-px flex-1 bg-gray-100 dark:bg-white/5"></div>
             <h3
               class="text-xs font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.3em] px-4"
             >
-              Información Básica
+              Información del Curso
             </h3>
             <div class="h-px flex-1 bg-gray-100 dark:bg-white/5"></div>
           </div>
 
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-x-10 gap-y-8">
-            <div class="flex flex-col gap-2.5">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-x-10 gap-y-6">
+            <!-- Nombre (Ancho completo) -->
+            <div class="md:col-span-2 flex flex-col gap-2.5">
               <label
                 class="text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em] ml-1"
                 >Nombre del Curso *</label
               >
               <div class="relative flex items-center group">
-                <BookOpen
-                  class="absolute left-4 w-4 h-4 text-gray-400 z-10 transition-colors group-focus-within:text-gray-900 dark:group-focus-within:text-white"
-                />
+                <BookOpen class="absolute left-4 w-4 h-4 text-gray-400 z-10" />
                 <InputText
                   v-model="cursoForm.nombre"
-                  placeholder="Ej: Desarrollo Web"
-                  :class="[
-                    'w-full !pl-11 !py-4 !rounded-2xl !text-sm !bg-gray-50 dark:!bg-[#1a1a1a] !border-none shadow-inner dark:!text-white focus:!ring-2 focus:!ring-gray-900/5 transition-all',
-                    getFieldError('nombre') ? '!border-red-500 !border' : '',
-                  ]"
+                  placeholder="Ej: Especialidad en Desarrollo de Software"
+                  class="w-full !pl-11 !py-4 !rounded-2xl !bg-gray-50 dark:!bg-[#1a1a1a] !border-none"
                 />
               </div>
-              <div class="min-h-[14px] ml-1">
-                <small
-                  v-if="getFieldError('nombre')"
-                  class="text-red-500 text-[10px] font-black uppercase"
-                  >{{ getFieldError("nombre") }}</small
-                >
-              </div>
+              <small
+                v-if="getFieldError('nombre')"
+                class="text-red-500 text-[10px] font-black uppercase ml-1"
+                >{{ getFieldError("nombre") }}</small
+              >
             </div>
 
-            <GestorParalelos
-              :paralelos="cursoForm.paralelos"
-              @updated="(paralelos) => (cursoForm.paralelos = paralelos)"
-            />
-
+            <!-- Programa -->
             <div class="flex flex-col gap-2.5">
               <label
                 class="text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em] ml-1"
-                >Costo (Bs) *</label
+                >Programa Académico *</label
+              >
+               <Select
+                v-model="cursoForm.programaId"
+                :options="programas"
+                optionLabel="nombre"
+                optionValue="id"
+                placeholder="Seleccionar programa..."
+                class="w-full !rounded-2xl"
+                :class="{ 'p-invalid': getFieldError('programaId') }"
+              />
+              <small v-if="getFieldError('programaId')" class="text-red-500 ml-1">{{
+                getFieldError("programaId")
+              }}</small>
+            </div>
+
+            <!-- Periodo -->
+            <div class="flex flex-col gap-2.5">
+              <label
+                class="text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em] ml-1"
+                >Periodo *</label
+              >
+              <Select
+                v-model="cursoForm.periodoId"
+                :options="periodos"
+                optionLabel="nombre"
+                optionValue="id"
+                placeholder="Seleccionar periodo..."
+                class="w-full !rounded-2xl"
+                :class="{ 'p-invalid': getFieldError('periodoId') }"
+              />
+              <small v-if="getFieldError('periodoId')" class="text-red-500 ml-1">{{
+                getFieldError("periodoId")
+              }}</small>
+            </div>
+
+            <!-- Costo -->
+            <div class="flex flex-col gap-2.5">
+              <label
+                class="text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em] ml-1"
+                >Inversión (Bs) *</label
               >
               <div class="relative flex items-center group">
                 <DollarSign
@@ -573,95 +554,17 @@ watch(fechaFinVal, (newVal) => {
                 <InputNumber
                   v-model="cursoForm.costo"
                   :min="0"
-                  :step="100"
-                  placeholder="0"
                   class="w-full"
-                  inputClass="!pl-11 !py-4 !rounded-2xl !text-sm !bg-gray-50 dark:!bg-[#1a1a1a] !border-none shadow-inner dark:!text-white focus:!ring-2 focus:!ring-gray-900/5 transition-all"
+                  inputClass="!pl-11 !py-4 !rounded-2xl !bg-gray-50 dark:!bg-[#1a1a1a] !border-none"
+                  :class="{ 'p-invalid': getFieldError('costo') }"
                 />
               </div>
-              <div class="min-h-[14px]">
-                <small
-                  v-if="costoError"
-                  class="text-red-500 text-[10px] font-black uppercase ml-1"
-                  >{{ costoError }}</small
-                >
-              </div>
+              <small v-if="getFieldError('costo')" class="text-red-500 ml-1">{{
+                getFieldError("costo")
+              }}</small>
             </div>
 
-            <div class="flex flex-col gap-2.5">
-              <label
-                class="text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em] ml-1"
-                >Fecha Inicio *</label
-              >
-              <DatePicker
-                v-model="fechaInicioVal"
-                placeholder="dd/mm/aaaa"
-                dateFormat="dd/mm/yy"
-                class="w-full"
-                inputClass="!py-4 !rounded-2xl !text-sm !bg-gray-50 dark:!bg-[#1a1a1a] !border-none shadow-inner dark:!text-white"
-              />
-            </div>
-
-            <div class="flex flex-col gap-2.5">
-              <label
-                class="text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em] ml-1"
-                >Fecha Fin *</label
-              >
-              <DatePicker
-                v-model="fechaFinVal"
-                placeholder="dd/mm/aaaa"
-                dateFormat="dd/mm/yy"
-                class="w-full"
-                inputClass="!py-4 !rounded-2xl !text-sm !bg-gray-50 dark:!bg-[#1a1a1a] !border-none shadow-inner dark:!text-white"
-              />
-              <div class="min-h-[14px]">
-                <small
-                  v-if="fechaError"
-                  class="text-red-500 text-[10px] font-black uppercase ml-1"
-                  >{{ fechaError }}</small
-                >
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div class="space-y-8">
-          <div class="flex items-center gap-3">
-            <div class="h-px flex-1 bg-gray-100 dark:bg-white/5"></div>
-            <h3
-              class="text-xs font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.3em] px-4"
-            >
-              Asignaciones
-            </h3>
-            <div class="h-px flex-1 bg-gray-100 dark:bg-white/5"></div>
-          </div>
-
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-x-10 gap-y-8">
-            <div class="flex flex-col gap-2.5">
-              <label
-                class="text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em] ml-1"
-                >Docente *</label
-              >
-              <Select
-                v-model="cursoForm.docenteId"
-                :options="docentesOptions"
-                optionLabel="label"
-                optionValue="id"
-                :filter="true"
-                :loading="loadingDocentes"
-                @filter="searchDocentes"
-                placeholder="Buscar docente..."
-                class="w-full !rounded-2xl"
-              />
-              <div class="min-h-[14px] ml-1">
-                <small
-                  v-if="getFieldError('docenteId')"
-                  class="text-red-500 text-[10px] font-black uppercase"
-                  >{{ getFieldError("docenteId") }}</small
-                >
-              </div>
-            </div>
-
+            <!-- Modalidad -->
             <div class="flex flex-col gap-2.5">
               <label
                 class="text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em] ml-1"
@@ -680,67 +583,63 @@ watch(fechaFinVal, (newVal) => {
                   />
                   <label
                     :for="'mod-' + mod.id"
-                    class="text-sm font-medium text-gray-700 dark:text-gray-300 cursor-pointer"
+                    class="text-sm font-medium text-gray-700 dark:text-gray-300"
+                    >{{ mod.nombre }}</label
                   >
-                    {{ mod.nombre }}
-                  </label>
                 </div>
               </div>
-              <div class="min-h-[14px] ml-1">
-                <small
-                  v-if="getFieldError('modalidadId')"
-                  class="text-red-500 text-[10px] font-black uppercase"
-                  >{{ getFieldError("modalidadId") }}</small
-                >
-              </div>
+              <small v-if="getFieldError('modalidadId')" class="text-red-500 ml-1">{{
+                getFieldError("modalidadId")
+              }}</small>
+            </div>
+
+            <!-- Fechas -->
+            <div class="flex flex-col gap-2.5">
+              <label
+                class="text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em] ml-1"
+                >Fecha de Inicio *</label
+              >
+              <DatePicker
+                v-model="fechaInicioVal"
+                dateFormat="dd/mm/yy"
+                class="w-full"
+                inputClass="!py-4 !rounded-2xl !bg-gray-50 dark:!bg-[#1a1a1a] !border-none"
+                :class="{ 'p-invalid': getFieldError('fechaInicio') }"
+              />
+              <small v-if="getFieldError('fechaInicio')" class="text-red-500 ml-1">{{
+                getFieldError("fechaInicio")
+              }}</small>
             </div>
 
             <div class="flex flex-col gap-2.5">
               <label
                 class="text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em] ml-1"
-                >Programa *</label
+                >Fecha de Finalización *</label
               >
-              <Select
-                v-model="cursoForm.programaId"
-                :options="programas"
-                optionLabel="nombre"
-                optionValue="id"
-                placeholder="Seleccionar programa..."
-                emptyMessage="No se encontraron programas"
-                class="w-full !rounded-2xl"
+              <DatePicker
+                v-model="fechaFinVal"
+                dateFormat="dd/mm/yy"
+                class="w-full"
+                inputClass="!py-4 !rounded-2xl !bg-gray-50 dark:!bg-[#1a1a1a] !border-none"
               />
-              <div class="min-h-[14px] ml-1">
-                <small
-                  v-if="getFieldError('programaId')"
-                  class="text-red-500 text-[10px] font-black uppercase"
-                  >{{ getFieldError("programaId") }}</small
-                >
-              </div>
-            </div>
-
-            <div class="flex flex-col gap-2.5">
-              <label
-                class="text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em] ml-1"
-                >Periodo Académico *</label
+              <small
+                v-if="fechaError"
+                class="text-red-500 text-[10px] font-black uppercase ml-1"
+                >{{ fechaError }}</small
               >
-              <Select
-                v-model="cursoForm.periodoId"
-                :options="periodos"
-                optionLabel="nombre"
-                optionValue="id"
-                placeholder="Seleccionar periodo..."
-                emptyMessage="No se encontraron periodos"
-                class="w-full !rounded-2xl"
-              />
-              <div class="min-h-[14px] ml-1">
-                <small
-                  v-if="getFieldError('periodoId')"
-                  class="text-red-500 text-[10px] font-black uppercase"
-                  >{{ getFieldError("periodoId") }}</small
-                >
-              </div>
             </div>
           </div>
+        </div>
+
+        <!-- Sección 2: Paralelos y Docentes -->
+        <div class="space-y-8">
+          <GestorParalelos
+            :paralelos="cursoForm.paralelos"
+            :docentesOptions="docentesOptions"
+            :loadingDocentes="loadingDocentes"
+            @updated="cursoForm.paralelos = $event"
+            @filter-docentes="searchDocentes"
+          />
         </div>
 
         <!-- Sección de horarios por paralelo/turno -->
@@ -760,7 +659,8 @@ watch(fechaFinVal, (newVal) => {
           >
             <Info class="w-4 h-4 text-blue-500 shrink-0 mt-0.5" />
             <p class="text-xs text-blue-700 dark:text-blue-300 font-medium">
-              Configure los horarios para cada paralelo/turno. Seleccione el aula para cada día.
+              Configure los horarios para cada paralelo/turno. Seleccione el
+              aula para cada día.
             </p>
           </div>
 
@@ -771,20 +671,34 @@ watch(fechaFinVal, (newVal) => {
               :key="pIndex"
               class="border border-gray-200 dark:border-[#333] rounded-2xl overflow-hidden"
             >
-              <div class="bg-gray-50 dark:bg-[#1a1a1a] px-6 py-4 border-b border-gray-200 dark:border-[#333] flex items-center gap-3">
-                <div class="w-8 h-8 rounded-lg bg-gray-900 dark:bg-white flex items-center justify-center">
-                  <span class="text-white dark:text-gray-900 font-black text-xs">{{ paralelo.codigo }}</span>
+              <div
+                class="bg-gray-50 dark:bg-[#1a1a1a] px-6 py-4 border-b border-gray-200 dark:border-[#333] flex items-center gap-3"
+              >
+                <div
+                  class="w-8 h-8 rounded-lg bg-gray-900 dark:bg-white flex items-center justify-center"
+                >
+                  <span
+                    class="text-white dark:text-gray-900 font-black text-xs"
+                    >{{ paralelo.codigo }}</span
+                  >
                 </div>
                 <div>
-                  <h4 class="font-black text-sm text-gray-900 dark:text-white">{{ paralelo.nombre }}</h4>
-                  <p class="text-[10px] text-gray-400 font-bold">{{ paralelo.horarios.length }} horario(s) configurado(s)</p>
+                  <h4 class="font-black text-sm text-gray-900 dark:text-white">
+                    {{ paralelo.nombre }}
+                  </h4>
+                  <p class="text-[10px] text-gray-400 font-bold">
+                    {{ paralelo.horarios.length }} horario(s) configurado(s)
+                  </p>
                 </div>
               </div>
               <div class="p-6">
                 <GestorHorarios
-                  :cursoId="cursoGuardadoId || cursoForm.id || ''"
+                  :paraleloId="paralelo.id"
+                  :initialHorarios="paralelo.horarios"
+                  :paraleloNombre="paralelo.nombre"
                   :turnoSeleccionado="paralelo.turno"
                   :readonly="!horariosSectionVisible"
+                  :conflictos="conflictos"
                   @updated="onHorariosUpdated(pIndex, $event)"
                 />
               </div>
@@ -863,7 +777,8 @@ watch(fechaFinVal, (newVal) => {
           <Button
             @click="saveCurso"
             :loading="loading"
-            class="!bg-gray-900 dark:!bg-white !text-white dark:!text-gray-900 !border-none !font-bold !text-sm !px-8 !py-3 !rounded-xl shadow-lg hover:shadow-xl hover:!scale-[1.02] transition-all active:scale-95 flex items-center gap-2"
+            :disabled="tieneConflictos"
+            class="!bg-gray-900 dark:!bg-white !text-white dark:!text-gray-900 !border-none !font-bold !text-sm !px-8 !py-3 !rounded-xl shadow-lg hover:shadow-xl hover:!scale-[1.02] transition-all active:scale-95 flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100"
           >
             <Save v-if="!loading" class="w-4 h-4" />
             <span>{{ isEdit ? "Guardar Cambios" : "Guardar Curso" }}</span>

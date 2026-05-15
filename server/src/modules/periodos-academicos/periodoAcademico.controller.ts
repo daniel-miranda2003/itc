@@ -8,20 +8,17 @@ import {
 import { ok, badRequest } from "@/utils/response";
 
 export class PeriodoAcademicoController {
-  static async list(req: Request, res: Response, next: NextFunction) {
+  static async getAll(req: Request, res: Response, next: NextFunction) {
     try {
-      const page = parseInt(req.query.page as string) || 1;
-      const limit = parseInt(req.query.limit as string) || 10;
       const search = req.query.search?.toString();
       const sortField = req.query.sortField?.toString();
       const sortOrder = req.query.sortOrder === "1" ? 1 : -1;
-
-      const result = await PeriodoAcademicoService.list({
-        page,
-        limit,
+      const estado = req.query.estado?.toString();
+      const result = await PeriodoAcademicoService.getAll({
         search,
         sortField,
         sortOrder,
+        estado,
       });
       ok(res, result, "Periodos acadÃ©micos obtenidos");
     } catch (error) {
@@ -64,13 +61,20 @@ export class PeriodoAcademicoController {
     }
   }
 
-  static async setActual(req: Request<{ id: string }>, res: Response, next: NextFunction) {
+  static async setActual(
+    req: Request<{ id: string }>,
+    res: Response,
+    next: NextFunction,
+  ) {
     try {
       const { id } = req.params;
       await PeriodoAcademicoService.setActual(id);
       ok(res, null, "Gestión establecida como actual");
     } catch (error: unknown) {
-      const msg = error instanceof Error ? error.message : "Error al establecer periodo actual";
+      const msg =
+        error instanceof Error
+          ? error.message
+          : "Error al establecer periodo actual";
       badRequest(res, msg);
     }
   }

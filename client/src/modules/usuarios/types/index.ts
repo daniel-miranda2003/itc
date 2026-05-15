@@ -50,6 +50,8 @@ export interface ListParams {
   search?: string | null;
   sortField?: string;
   sortOrder?: number;
+  rolId?: string;
+  estado?: string;
 }
 
 export interface ServerError {

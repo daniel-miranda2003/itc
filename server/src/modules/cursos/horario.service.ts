@@ -1,7 +1,6 @@
 import { db } from "@/config/db";
 import { HorarioBody } from "@/modules/cursos/horario.dto";
-
-const prisma = db as any;
+import { formatDate, formatDateTime } from "@/utils/date";
 
 const DIA_ORDEN: Record<string, number> = {
   LUNES: 1,
@@ -12,6 +11,33 @@ const DIA_ORDEN: Record<string, number> = {
   SABADO: 6,
 };
 
+const serializeHorario = (h: any) => ({
+  ...h,
+  aula: h.aulas ?? h.aula,
+  aulas: undefined,
+  creadoEn: formatDateTime(h.creadoEn),
+  actualizadoEn: formatDateTime(h.actualizadoEn),
+});
+
+interface HorarioConflicto {
+  id: string;
+  horaInicio: string;
+  horaFin: string;
+  nombreAula: string;
+  nombreCurso: string;
+  paraleloNombre: string;
+}
+
+interface AulaOcupada {
+  aulaId: string;
+  horaInicio: string;
+  horaFin: string;
+  nombreCurso: string;
+  paraleloNombre: string;
+  docenteNombre: string;
+  docenteApellido: string;
+}
+
 export class HorarioService {
   static async verificarSolapamiento(
     aulaId: string,
@@ -20,17 +46,18 @@ export class HorarioService {
     horaFin: string,
     excluirHorarioId?: string,
   ) {
-    const conflicto: any[] = await prisma.$queryRaw`
+    const conflicto = await db.$queryRaw<HorarioConflicto[]>`
       SELECT
         hc.id,
         hc."horaInicio",
         hc."horaFin",
         a.nombre AS "nombreAula",
         c.nombre AS "nombreCurso",
-        c.paralelo
+        p.nombre AS "paraleloNombre"
       FROM horarios_curso hc
       JOIN aulas  a ON a.id = hc."aulaId"
-      JOIN cursos c ON c.id = hc."cursoId"
+      JOIN paralelos p ON p.id = hc."paraleloId"
+      JOIN cursos c ON c.id = p."cursoId"
       WHERE hc."aulaId"   = ${aulaId}::uuid
         AND hc."diaSemana" = ${diaSemana}::"DiaSemana"
         AND ${horaInicio}  < hc."horaFin"
@@ -42,9 +69,9 @@ export class HorarioService {
     return conflicto.length > 0 ? conflicto[0] : null;
   }
 
-  static async listarPorCurso(cursoId: string) {
-    const horarios = await prisma.horarios_curso.findMany({
-      where: { cursoId },
+  static async listarPorCurso(paraleloId: string) {
+    const horarios = await db.horarios_curso.findMany({
+      where: { paraleloId },
       include: {
         aulas: {
           select: { id: true, codigo: true, nombre: true, capacidad: true },
@@ -54,18 +81,18 @@ export class HorarioService {
     });
 
     return horarios
-      .sort((a: any, b: any) => {
+      .sort((a, b) => {
         const da = DIA_ORDEN[a.diaSemana] ?? 99;
         const db2 = DIA_ORDEN[b.diaSemana] ?? 99;
         if (da !== db2) return da - db2;
         return a.horaInicio.localeCompare(b.horaInicio);
       })
-      .map((h: any) => ({ ...h, aula: h.aulas }));
+      .map(serializeHorario);
   }
 
-  static async crear(cursoId: string, data: HorarioBody, userId?: string) {
-    const aula = await prisma.aulas.findFirst({
-      where: { id: data.aulaId, estado: true, eliminadoEn: null },
+  static async crear(paraleloId: string, data: HorarioBody, userId?: string) {
+    const aula = await db.aulas.findFirst({
+      where: { id: data.aulaId, estado: true },
     });
     if (!aula) throw new Error("El aula no existe o está inactiva");
 
@@ -76,26 +103,56 @@ export class HorarioService {
       data.horaFin,
     );
     if (conflicto) {
-      const err: any = new Error("Conflicto de horario en el aula");
+      const err = new Error("Conflicto de horario en el aula") as any;
       err.status = 409;
       err.detalle = {
         aulaId: data.aulaId,
         nombreAula: conflicto.nombreAula,
-        cursoConflicto: `${conflicto.nombreCurso} ${conflicto.paralelo}`,
+        cursoConflicto: `${conflicto.nombreCurso} ${conflicto.paraleloNombre}`,
         diaConflicto: data.diaSemana,
         horaInicioConflicto: conflicto.horaInicio,
         horaFinConflicto: conflicto.horaFin,
       };
       throw err;
     }
+    const conflictoDocente = await db.$queryRaw<
+      { id: string; nombreCurso: string; paraleloNombre: string }[]
+    >`
+      SELECT hc.id, c.nombre AS "nombreCurso", p.nombre AS "paraleloNombre"
+      FROM horarios_curso hc
+      JOIN paralelos p ON p.id = hc."paraleloId"
+      JOIN cursos c ON c.id = p."cursoId" AND c.estado = true
+      WHERE p."docenteId" = (SELECT "docenteId" FROM paralelos WHERE id = ${paraleloId}::uuid LIMIT 1)
+        AND hc."diaSemana" = ${data.diaSemana}::"DiaSemana"
+        AND ${data.horaInicio} < hc."horaFin"
+        AND ${data.horaFin} > hc."horaInicio"
+        AND p.id <> ${paraleloId}::uuid
+      LIMIT 1
+    `;
+    if (conflictoDocente.length > 0) {
+      const cd = conflictoDocente[0];
+      const err = new Error(
+        `El docente ya tiene clase en este horario: ${cd.nombreCurso} - ${cd.paraleloNombre}`,
+      ) as any;
+      err.status = 409;
+      err.detalle = {
+        tipo: "DOCENTE",
+        cursoConflicto: `${cd.nombreCurso} ${cd.paraleloNombre}`,
+        diaConflicto: data.diaSemana,
+        horaInicioConflicto: data.horaInicio,
+        horaFinConflicto: data.horaFin,
+      };
+      throw err;
+    }
 
-    const horario = await prisma.horarios_curso.create({
+    const horario = await db.horarios_curso.create({
       data: {
-        cursoId,
+        paraleloId: paraleloId,
         aulaId: data.aulaId,
-        diaSemana: data.diaSemana,
+        diaSemana: data.diaSemana as any,
         horaInicio: data.horaInicio,
         horaFin: data.horaFin,
+        actualizadoEn: new Date(),
       },
       include: {
         aulas: {
@@ -103,24 +160,29 @@ export class HorarioService {
         },
       },
     });
-
-    await this.registrarAuditoria("CREATE", cursoId, horario.id, data, userId);
-    return { ...horario, aula: horario.aulas };
+    await this.registrarAuditoria(
+      "CREATE",
+      paraleloId,
+      horario.id,
+      data,
+      userId,
+    );
+    return serializeHorario(horario);
   }
 
   static async actualizar(
-    cursoId: string,
+    paraleloId: string,
     horarioId: string,
     data: HorarioBody,
     userId?: string,
   ) {
-    const existing = await prisma.horarios_curso.findFirst({
-      where: { id: horarioId, cursoId },
+    const existing = await db.horarios_curso.findFirst({
+      where: { id: horarioId, paraleloId },
     });
-    if (!existing) throw new Error("Horario no encontrado en este curso");
+    if (!existing) throw new Error("Horario no encontrado en este paralelo");
 
-    const aula = await prisma.aulas.findFirst({
-      where: { id: data.aulaId, estado: true, eliminadoEn: null },
+    const aula = await db.aulas.findFirst({
+      where: { id: data.aulaId, estado: true },
     });
     if (!aula) throw new Error("El aula no existe o está inactiva");
 
@@ -132,12 +194,12 @@ export class HorarioService {
       horarioId,
     );
     if (conflicto) {
-      const err: any = new Error("Conflicto de horario en el aula");
+      const err = new Error("Conflicto de horario en el aula") as any;
       err.status = 409;
       err.detalle = {
         aulaId: data.aulaId,
         nombreAula: conflicto.nombreAula,
-        cursoConflicto: `${conflicto.nombreCurso} ${conflicto.paralelo}`,
+        cursoConflicto: `${conflicto.nombreCurso} ${conflicto.paraleloNombre}`,
         diaConflicto: data.diaSemana,
         horaInicioConflicto: conflicto.horaInicio,
         horaFinConflicto: conflicto.horaFin,
@@ -145,13 +207,14 @@ export class HorarioService {
       throw err;
     }
 
-    const horario = await prisma.horarios_curso.update({
+    const horario = await db.horarios_curso.update({
       where: { id: horarioId },
       data: {
         aulaId: data.aulaId,
-        diaSemana: data.diaSemana,
+        diaSemana: data.diaSemana as any,
         horaInicio: data.horaInicio,
         horaFin: data.horaFin,
+        actualizadoEn: new Date(),
       },
       include: {
         aulas: {
@@ -160,18 +223,28 @@ export class HorarioService {
       },
     });
 
-    await this.registrarAuditoria("UPDATE", cursoId, horarioId, data, userId);
-    return { ...horario, aula: horario.aulas };
+    await this.registrarAuditoria(
+      "UPDATE",
+      paraleloId,
+      horarioId,
+      data,
+      userId,
+    );
+    return serializeHorario(horario);
   }
 
-  static async eliminar(cursoId: string, horarioId: string, userId?: string) {
-    const existing = await prisma.horarios_curso.findFirst({
-      where: { id: horarioId, cursoId },
+  static async eliminar(
+    paraleloId: string,
+    horarioId: string,
+    userId?: string,
+  ) {
+    const existing = await db.horarios_curso.findFirst({
+      where: { id: horarioId, paraleloId },
     });
-    if (!existing) throw new Error("Horario no encontrado en este curso");
+    if (!existing) throw new Error("Horario no encontrado en este paralelo");
 
-    await prisma.horarios_curso.delete({ where: { id: horarioId } });
-    await this.registrarAuditoria("DELETE", cursoId, horarioId, {}, userId);
+    await db.horarios_curso.delete({ where: { id: horarioId } });
+    await this.registrarAuditoria("DELETE", paraleloId, horarioId, {}, userId);
     return { deleted: true };
   }
 
@@ -184,8 +257,8 @@ export class HorarioService {
   }) {
     const { diaSemana, horaInicio, horaFin, horarioId } = params;
 
-    const todasAulas = await prisma.aulas.findMany({
-      where: { estado: true, eliminadoEn: null },
+    const todasAulas = await db.aulas.findMany({
+      where: { estado: true },
       select: {
         id: true,
         codigo: true,
@@ -196,29 +269,30 @@ export class HorarioService {
       orderBy: { nombre: "asc" },
     });
 
-    const ocupadas: any[] = await prisma.$queryRaw`
+    const ocupadas = await db.$queryRaw<AulaOcupada[]>`
       SELECT
         hc."aulaId",
         hc."horaInicio",
         hc."horaFin",
         c.nombre AS "nombreCurso",
-        c.paralelo,
+        p.nombre AS "paraleloNombre",
         d.nombre AS "docenteNombre",
         d.apellido AS "docenteApellido"
       FROM horarios_curso hc
-      JOIN cursos  c ON c.id = hc."cursoId" AND c.estado = true
-      JOIN docentes d ON d.id = c."docenteId"
+      JOIN paralelos p ON p.id = hc."paraleloId"
+      JOIN cursos  c ON c.id = p."cursoId" AND c.estado = true
+      JOIN docentes d ON d.id = p."docenteId"
       WHERE hc."diaSemana" = ${diaSemana}::"DiaSemana"
         AND ${horaInicio}  < hc."horaFin"
         AND ${horaFin}     > hc."horaInicio"
         AND (${horarioId ?? null}::uuid IS NULL OR hc.id <> ${horarioId ?? null}::uuid)
       LIMIT 200
     `;
-    const ocupadasMap = new Map<string, any>();
+    const ocupadasMap = new Map<string, AulaOcupada>();
     for (const o of ocupadas) {
       ocupadasMap.set(o.aulaId, o);
     }
-    return todasAulas.map((aula: any) => {
+    return todasAulas.map((aula) => {
       const ocupacion = ocupadasMap.get(aula.id);
       return {
         ...aula,
@@ -226,7 +300,7 @@ export class HorarioService {
         cursoOcupante: ocupacion
           ? {
               nombre: ocupacion.nombreCurso,
-              paralelo: ocupacion.paralelo,
+              paralelo: ocupacion.paraleloNombre,
               docente: `${ocupacion.docenteNombre} ${ocupacion.docenteApellido}`,
               horaInicio: ocupacion.horaInicio,
               horaFin: ocupacion.horaFin,
@@ -238,13 +312,13 @@ export class HorarioService {
 
   private static async registrarAuditoria(
     accion: string,
-    cursoId: string,
+    paraleloId: string,
     horarioId: string,
-    carga: any,
+    carga: Record<string, any>,
     userId?: string,
   ) {
     try {
-      await prisma.eventos_auditoria.create({
+      await db.eventos_auditoria.create({
         data: {
           usuarioId: userId ?? null,
           metodo:
@@ -253,9 +327,10 @@ export class HorarioService {
               : accion === "CREATE"
                 ? "POST"
                 : "PUT",
-          ruta: `/cursos/${cursoId}/horarios`,
+          ruta: `/paralelos/${paraleloId}/horarios`,
           accion: `${accion}_HORARIO`,
           carga,
+          actualizadoEn: new Date(),
         },
       });
     } catch {}

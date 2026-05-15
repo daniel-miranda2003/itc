@@ -2,11 +2,9 @@ import { apiClient } from "@/core/http/axios";
 import type {
   CreateUsuarioRequest,
   CreateUsuarioResponse,
-  ListParams,
   Rol,
   UpdateUsuarioRequest,
   Usuario,
-  UsuariosListResponse,
 } from "@/modules/usuarios/types";
 
 interface ApiResponse<T> {
@@ -16,10 +14,16 @@ interface ApiResponse<T> {
 }
 
 export const userService = {
-  list: async (
-    params: ListParams,
-  ): Promise<ApiResponse<UsuariosListResponse>> => {
-    const response = await apiClient.get("/usuarios", { params });
+  getAll: async (
+    search?: string,
+    sortField?: string,
+    sortOrder?: number,
+    estado?: string,
+    rolId?: string,
+  ): Promise<ApiResponse<Usuario[]>> => {
+    const response = await apiClient.get("/usuarios", {
+      params: { search, sortField, sortOrder, estado, rolId },
+    });
     return response.data;
   },
 
@@ -46,7 +50,7 @@ export const userService = {
   },
 
   getRoles: async (): Promise<ApiResponse<Rol[]>> => {
-    const response = await apiClient.get("/roles");
+    const response = await apiClient.get("/roles/all-roles");
     return response.data;
   },
 };

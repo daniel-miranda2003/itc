@@ -2,23 +2,26 @@ import { apiClient } from "@/core/http/axios";
 import type {
   CreateDocenteRequest,
   CreateDocenteResponse,
-  ListParams,
   UpdateDocenteRequest,
   Docente,
-  DocentesListResponse,
 } from "@/modules/docentes/types";
 
 interface ApiResponse<T> {
-  data: T;
   success: boolean;
+  data: T;
   message?: string;
 }
 
 export const docenteService = {
-  list: async (
-    params: ListParams,
-  ): Promise<ApiResponse<DocentesListResponse>> => {
-    const response = await apiClient.get("/docentes", { params });
+  getAll: async (
+    search?: string,
+    sortField?: string,
+    sortOrder?: number,
+    estado?: string,
+  ): Promise<ApiResponse<Docente[]>> => {
+    const response = await apiClient.get("/docentes", {
+      params: { search, sortField, sortOrder, estado },
+    });
     return response.data;
   },
 
@@ -37,9 +40,7 @@ export const docenteService = {
     return response.data;
   },
 
-  delete: async (
-    id: string,
-  ): Promise<ApiResponse<{ deleted: boolean }>> => {
+  delete: async (id: string): Promise<ApiResponse<{ deleted: boolean }>> => {
     const response = await apiClient.delete(`/docentes/${id}`);
     return response.data;
   },
@@ -51,9 +52,7 @@ export const docenteService = {
     return response.data;
   },
 
-  getById: async (
-    id: string,
-  ): Promise<ApiResponse<Docente>> => {
+  getById: async (id: string): Promise<ApiResponse<Docente>> => {
     const response = await apiClient.get(`/docentes/${id}`);
     return response.data;
   },

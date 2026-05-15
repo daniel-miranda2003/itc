@@ -10,6 +10,7 @@ import programasRoutes from "@/modules/programas/programa.routes";
 import aulasRoutes from "@/modules/aulas/aula.routes";
 import feriadosAcademicosRoutes from "@/modules/feriados-academicos/feriadoAcademico.routes";
 import cursosRoutes from "@/modules/cursos/curso.routes";
+import perfilRoutes from "@/modules/perfil/perfil.routes";
 
 const router = Router();
 
@@ -17,6 +18,7 @@ router.get("/health", (req, res) => {
   res.status(200).json({ status: "ok", message: "Servidor corriendo!" });
 });
 
+router.use("/perfil", perfilRoutes);
 router.use("/auth", authRoutes);
 router.use("/usuarios", usuariosRoutes);
 router.use("/roles", rolesRoutes);
@@ -28,5 +30,7 @@ router.use("/programas", programasRoutes);
 router.use("/aulas", aulasRoutes);
 router.use("/feriados-academicos", feriadosAcademicosRoutes);
 router.use("/cursos", cursosRoutes);
+
+console.log("Rutas de perfil registradas en /api/perfil");
 
 export default router;

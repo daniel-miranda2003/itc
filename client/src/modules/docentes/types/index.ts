@@ -8,6 +8,7 @@ export interface Docente {
   telefono: string;
   genero: "MASCULINO" | "FEMENINO" | "OTRO";
   fechaNacimiento?: string;
+  fechaNacimientoRaw?: string;
   lugarNacimiento?: string;
   especialidad?: string;
   gradoAcademico?: string;
@@ -66,6 +67,7 @@ export interface ListParams {
   search?: string | null;
   sortField?: string;
   sortOrder?: number;
+  estado?: string;
 }
 
 export interface ServerError {

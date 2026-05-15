@@ -1,27 +1,32 @@
 import { apiClient } from "@/core/http/axios";
 import type {
-  CursosListResponse,
-  ListParams,
   Curso,
   CursoForm,
-  Paralelo,
-  ParaleloForm,
   Horario,
   HorarioForm,
   AulaDisponibilidad,
 } from "@/modules/cursos/types";
 
 interface ApiResponse<T> {
-  data: T;
   success: boolean;
+  data: T;
   message?: string;
 }
 
 export const cursoService = {
-  list: async (
-    params: ListParams,
-  ): Promise<ApiResponse<CursosListResponse>> => {
-    const response = await apiClient.get("/cursos", { params });
+  getAll: async (
+    search?: string,
+    sortField?: string,
+    sortOrder?: number,
+    estado?: string,
+    docenteId?: string,
+    periodoId?: string,
+    programaId?: string,
+    modalidadId?: string,
+  ): Promise<ApiResponse<Curso[]>> => {
+    const response = await apiClient.get("/cursos", {
+      params: { search, sortField, sortOrder, estado, docenteId, periodoId, programaId, modalidadId },
+    });
     return response.data;
   },
 
@@ -114,7 +119,7 @@ export const cursoService = {
   listarHorarios: async (
     paraleloId: string,
   ): Promise<ApiResponse<Horario[]>> => {
-    const response = await apiClient.get(`/paralelos/${paraleloId}/horarios`);
+    const response = await apiClient.get(`/cursos/${paraleloId}/horarios`);
     return response.data;
   },
 
@@ -123,7 +128,7 @@ export const cursoService = {
     data: HorarioForm,
   ): Promise<ApiResponse<Horario>> => {
     const response = await apiClient.post(
-      `/paralelos/${paraleloId}/horarios`,
+      `/cursos/${paraleloId}/horarios`,
       data,
     );
     return response.data;
@@ -135,7 +140,7 @@ export const cursoService = {
     data: HorarioForm,
   ): Promise<ApiResponse<Horario>> => {
     const response = await apiClient.put(
-      `/paralelos/${paraleloId}/horarios/${horarioId}`,
+      `/cursos/${paraleloId}/horarios/${horarioId}`,
       data,
     );
     return response.data;
@@ -146,7 +151,7 @@ export const cursoService = {
     horarioId: string,
   ): Promise<ApiResponse<{ deleted: boolean }>> => {
     const response = await apiClient.delete(
-      `/paralelos/${paraleloId}/horarios/${horarioId}`,
+      `/cursos/${paraleloId}/horarios/${horarioId}`,
     );
     return response.data;
   },

@@ -10,7 +10,6 @@ import "@/config/passport";
 import router from "@/routes/index";
 
 const app = express();
-
 app.use(
   cors({
     origin: env.FRONTEND_URL,
@@ -22,9 +21,7 @@ app.use(morgan("dev"));
 app.use(express.json());
 app.use(cookieParser());
 app.use(passport.initialize());
-
 app.use("/api", router);
-
 app.use(errorMiddleware);
 
 export default app;

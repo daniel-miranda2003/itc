@@ -1,10 +1,5 @@
 import { apiClient } from "@/core/http/axios";
-import type {
-  ListParams,
-  ProgramaForm,
-  ProgramaListResponse,
-  Programa,
-} from "@/modules/programas/types";
+import type { ProgramaForm, Programa } from "@/modules/programas/types";
 
 interface ApiResponse<T> {
   data: T;
@@ -13,9 +8,12 @@ interface ApiResponse<T> {
 }
 
 export const programaService = {
-  list: async (
-    params: ListParams,
-  ): Promise<ApiResponse<ProgramaListResponse>> => {
+  getAll: async (params?: {
+    search?: string;
+    sortField?: string;
+    sortOrder?: number;
+    estado?: string | boolean;
+  }): Promise<ApiResponse<Programa[]>> => {
     const response = await apiClient.get("/programas", { params });
     return response.data;
   },

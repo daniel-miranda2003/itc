@@ -1,8 +1,6 @@
 import { apiClient } from "@/core/http/axios";
 import type {
-  ListParams,
   ModalidadForm,
-  ModalidadListResponse,
   Modalidad,
 } from "@/modules/modalidades/types";
 
@@ -13,10 +11,15 @@ interface ApiResponse<T> {
 }
 
 export const modalidadService = {
-  list: async (
-    params: ListParams,
-  ): Promise<ApiResponse<ModalidadListResponse>> => {
-    const response = await apiClient.get("/modalidades", { params });
+  getAll: async (
+    search?: string,
+    sortField?: string,
+    sortOrder?: number,
+    estado?: string,
+  ): Promise<ApiResponse<Modalidad[]>> => {
+    const response = await apiClient.get("/modalidades", {
+      params: { search, sortField, sortOrder, estado },
+    });
     return response.data;
   },
 

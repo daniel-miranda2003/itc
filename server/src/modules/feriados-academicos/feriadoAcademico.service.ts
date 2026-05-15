@@ -1,8 +1,16 @@
-﻿import { db } from "@/config/db";
 import {
   CreateFeriadoAcademicoDto,
   UpdateFeriadoAcademicoDto,
 } from "@/modules/feriados-academicos/feriadoAcademico.dto";
+import { FeriadoAcademicoRepository } from "@/modules/feriados-academicos/feriadoAcademico.repository";
+import { Prisma } from "@prisma/client";
+import { formatDate, formatDateTime } from "@/utils/date";
+
+const serializeFeriado = (f: any) => ({
+  ...f,
+  creadoEn: formatDateTime(f.creadoEn),
+  actualizadoEn: formatDateTime(f.actualizadoEn),
+});
 
 export class FeriadoAcademicoService {
   static async list(params: {
@@ -11,105 +19,107 @@ export class FeriadoAcademicoService {
     search?: string;
     sortField?: string;
     sortOrder?: number;
+    estado?: string | boolean;
   }) {
-    const { page, limit, search, sortField, sortOrder } = params;
+    const { page, limit, search, sortField, sortOrder, estado } = params;
+    const skip = (page - 1) * limit;
 
-    try {
-      const where: NonNullable<
-        Parameters<typeof db.feriados_academicos.findMany>[0]
-      >["where"] = {};
+    const where: Prisma.feriados_academicosWhereInput = {};
 
-      if (search) {
-        where.nombre = { contains: search, mode: "insensitive" };
-      }
-
-      const [total, feriados] = await Promise.all([
-        db.feriados_academicos.count({ where }),
-        db.feriados_academicos.findMany({
-          where,
-          skip: (page - 1) * limit,
-          take: limit,
-          orderBy:
-            sortField &&
-            ["nombre", "mes", "dia", "estado", "creadoEn"].includes(sortField)
-              ? { [sortField]: sortOrder === 1 ? "asc" : "desc" }
-              : { mes: "asc" },
-        }),
-      ]);
-
-      return {
-        total,
-        feriados,
-        pages: Math.ceil(total / limit),
-      };
-    } catch (error) {
-      console.error("Error in FeriadoAcademicoService.list:", error);
-      throw error;
+    if (search) {
+      where.nombre = { contains: search, mode: "insensitive" };
     }
+
+    if (estado !== undefined && estado !== "") {
+      const estadoBool = String(estado) === "true";
+      where.estado = estadoBool;
+    }
+
+    const [total, feriados] = await Promise.all([
+      FeriadoAcademicoRepository.count(where),
+      FeriadoAcademicoRepository.findMany({
+        where,
+        skip,
+        take: limit,
+        orderBy: sortField
+          ? { [sortField]: sortOrder === 1 ? "asc" : "desc" }
+          : { mes: "asc", dia: "asc" },
+      }),
+    ]);
+
+    return {
+      feriados: feriados.map(serializeFeriado),
+      total,
+      page,
+      limit,
+      totalPages: Math.ceil(total / limit),
+    };
+  }
+
+  static async getAll(params?: {
+    search?: string;
+    sortField?: string;
+    sortOrder?: number;
+    estado?: string | boolean;
+  }) {
+    const where: Prisma.feriados_academicosWhereInput = {};
+    if (params?.search) {
+      where.nombre = { contains: params.search, mode: "insensitive" };
+    }
+    if (params?.estado !== undefined && params.estado !== "") {
+      const estadoBool = String(params.estado) === "true";
+      where.estado = estadoBool;
+    }
+    const feriados = await FeriadoAcademicoRepository.findMany({
+      where,
+      orderBy: params?.sortField
+        ? { [params.sortField]: params.sortOrder === 1 ? "asc" : "desc" }
+        : { mes: "asc", dia: "asc" },
+    });
+    return feriados.map(serializeFeriado);
+  }
+
+  static async getById(id: string) {
+    const feriado = await FeriadoAcademicoRepository.findById(id);
+    if (!feriado) throw new Error("Feriado no encontrado");
+    return serializeFeriado(feriado);
   }
 
   static async create(data: CreateFeriadoAcademicoDto) {
-    try {
-      const existing = await db.feriados_academicos.findUnique({
-        where: {
-          mes_dia: {
-            mes: data.mes,
-            dia: data.dia,
-          },
-        },
-      });
-      if (existing) throw new Error("Ya existe un feriado en esa fecha");
-
-      return await db.feriados_academicos.create({
-        data: { ...data, actualizadoEn: new Date() },
-      });
-    } catch (error: any) {
-      if (error?.code === "P2002")
-        throw new Error("Ya existe un feriado en esa fecha");
-      throw new Error("Error al crear el feriado");
-    }
+    const feriado = await FeriadoAcademicoRepository.create({
+      nombre: data.nombre.toUpperCase(),
+      mes: data.mes,
+      dia: data.dia,
+      actualizadoEn: new Date(),
+    });
+    return serializeFeriado(feriado);
   }
 
   static async update(id: string, data: UpdateFeriadoAcademicoDto) {
-    try {
-      const feriado = await db.feriados_academicos.findUnique({
-        where: { id },
-      });
-      if (!feriado) throw new Error("Feriado acadÃ©mico no encontrado");
+    await this.getById(id);
 
-      if (data.mes !== undefined || data.dia !== undefined) {
-        const mes = data.mes ?? feriado.mes;
-        const dia = data.dia ?? feriado.dia;
+    const updateData: Prisma.feriados_academicosUpdateInput = { actualizadoEn: new Date() };
 
-        const existing = await db.feriados_academicos.findUnique({
-          where: {
-            mes_dia: {
-              mes,
-              dia,
-            },
-          },
-        });
-        if (existing && existing.id !== id)
-          throw new Error("Ya existe otro feriado en esa fecha");
-      }
+    if (data.nombre !== undefined)
+      updateData.nombre = data.nombre.toUpperCase();
+    if (data.mes !== undefined) updateData.mes = data.mes;
+    if (data.dia !== undefined) updateData.dia = data.dia;
+    if (data.estado !== undefined) updateData.estado = data.estado;
 
-      return await db.feriados_academicos.update({
-        where: { id },
-        data: { ...data, actualizadoEn: new Date() },
-      });
-    } catch (error: any) {
-      if (error?.code === "P2025")
-        throw new Error("Feriado acadÃ©mico no encontrado");
-      if (error?.code === "P2002")
-        throw new Error("Ya existe otro feriado en esa fecha");
-      throw new Error("Error al actualizar el feriado");
-    }
+    const feriado = await FeriadoAcademicoRepository.update(id, updateData);
+    return serializeFeriado(feriado);
+  }
+
+  static async delete(id: string) {
+    await this.getById(id);
+    await FeriadoAcademicoRepository.delete(id);
+    return { deleted: true };
   }
 
   static async bulkDisable(ids: string[]) {
-    return db.feriados_academicos.updateMany({
-      where: { id: { in: ids } },
-      data: { estado: false },
+    const result = await FeriadoAcademicoRepository.updateMany(ids, {
+      estado: false,
     });
+    return { modified: result.count };
   }
 }

@@ -38,6 +38,8 @@ export const createParaleloDto = z.object({
     .transform((val) => val.toUpperCase()),
   nombre: z.string().min(1).max(100),
   turno: z.string().min(1).max(50),
+  capacidadMaxima: z.coerce.number().min(1).max(1000).optional(),
+  docenteId: z.string().uuid("Docente inválido"),
   horarios: z.array(createHorarioDto).optional().default([]),
 });
 
@@ -51,7 +53,6 @@ export const createCursoDto = z
     modalidadId: z.string().uuid(),
     programaId: z.string().uuid(),
     periodoId: z.string().uuid(),
-    docenteId: z.string().uuid(),
     paralelos: z
       .array(createParaleloDto)
       .min(1, "Debe agregar al menos un paralelo"),
@@ -88,6 +89,8 @@ export const updateParaleloDto = z.object({
   codigo: z.string().min(1).max(10).optional(),
   nombre: z.string().min(1).max(100).optional(),
   turno: z.string().min(1).max(50).optional(),
+  capacidadMaxima: z.coerce.number().min(1).max(1000).optional(),
+  docenteId: z.string().uuid("Docente inválido").optional(),
   estado: z.boolean().optional(),
   horarios: z.array(createHorarioDto).optional(),
 });
@@ -105,7 +108,6 @@ export const updateCursoDto = z
     modalidadId: z.string().uuid().optional(),
     programaId: z.string().uuid().optional(),
     periodoId: z.string().uuid().optional(),
-    docenteId: z.string().uuid().optional(),
     estado: z.boolean().optional(),
     paralelos: z.array(updateParaleloDto).optional(),
     politicaCalificacion: createPoliticaDto.optional(),

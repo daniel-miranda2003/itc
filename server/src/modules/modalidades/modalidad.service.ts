@@ -1,8 +1,13 @@
-﻿import { db } from "@/config/db";
-import {
-  CreateModalidadDto,
-  UpdateModalidadDto,
-} from "@/modules/modalidades/modalidad.dto";
+import { CreateModalidadDto, UpdateModalidadDto } from "@/modules/modalidades/modalidad.dto";
+import { ModalidadRepository } from "@/modules/modalidades/modalidad.repository";
+import { formatDate, formatDateTime } from "@/utils/date";
+import { Prisma } from "@prisma/client";
+
+const serializeModalidad = (m: any) => ({
+  ...m,
+  creadoEn: formatDateTime(m.creadoEn),
+  actualizadoEn: formatDateTime(m.actualizadoEn),
+});
 
 export class ModalidadService {
   static async list(params: {
@@ -11,21 +16,22 @@ export class ModalidadService {
     search?: string;
     sortField?: string;
     sortOrder?: number;
+    estado?: string | boolean;
   }) {
-    const { page, limit, search, sortField, sortOrder } = params;
+    const { page, limit, search, sortField, sortOrder, estado } = params;
     const skip = (page - 1) * limit;
-
-    const where: NonNullable<
-      Parameters<typeof db.modalidades.findMany>[0]
-    >["where"] = {};
+    const where: Prisma.modalidadesWhereInput = {};
 
     if (search) {
-      where.nombre = { contains: search, mode: "insensitive" };
+      where.OR = [{ nombre: { contains: search, mode: "insensitive" } }];
+    }
+    if (estado !== undefined && estado !== "") {
+      where.estado = String(estado) === "true";
     }
 
     const [total, modalidades] = await Promise.all([
-      db.modalidades.count({ where }),
-      db.modalidades.findMany({
+      ModalidadRepository.count(where),
+      ModalidadRepository.findMany({
         where,
         skip,
         take: limit,
@@ -36,61 +42,82 @@ export class ModalidadService {
     ]);
 
     return {
+      modalidades: modalidades.map(serializeModalidad),
       total,
-      modalidades,
-      pages: Math.ceil(total / limit),
+      page,
+      limit,
+      totalPages: Math.ceil(total / limit),
     };
   }
 
-  static async create(data: CreateModalidadDto) {
-    try {
-      const existing = await db.modalidades.findUnique({
-        where: { nombre: data.nombre },
-      });
-      if (existing) throw new Error("La modalidad ya existe");
-
-      return await db.modalidades.create({
-        data: {
-          ...data,
-          nombre: data.nombre.toUpperCase(),
-          actualizadoEn: new Date(),
-        },
-      });
-    } catch (error: any) {
-      if (error?.code === "P2002") throw new Error("La modalidad ya existe");
-      throw new Error("Error al crear la modalidad");
+  static async getAll(params?: {
+    search?: string;
+    sortField?: string;
+    sortOrder?: number;
+    estado?: string | boolean;
+  }) {
+    const where: Prisma.modalidadesWhereInput = {};
+    if (params?.search) {
+      where.OR = [{ nombre: { contains: params.search, mode: "insensitive" } }];
     }
+    if (params?.estado !== undefined && params.estado !== "") {
+      where.estado = String(params.estado) === "true";
+    }
+    const modalidades = await ModalidadRepository.findMany({
+      where,
+      orderBy: params?.sortField
+        ? { [params.sortField]: params.sortOrder === 1 ? "asc" : "desc" }
+        : { nombre: "asc" },
+    });
+    return modalidades.map(serializeModalidad);
   }
 
-  static async update(id: string, data: UpdateModalidadDto) {
-    try {
-      const modalidad = await db.modalidades.findUnique({ where: { id } });
-      if (!modalidad) throw new Error("Modalidad no encontrada");
+  static async getById(id: string) {
+    const modalidad = await ModalidadRepository.findById(id);
+    if (!modalidad) throw new Error("Modalidad no encontrada");
+    return serializeModalidad(modalidad);
+  }
 
-      if (data.nombre && data.nombre !== modalidad.nombre) {
-        const existing = await db.modalidades.findUnique({
-          where: { nombre: data.nombre },
-        });
-        if (existing)
-          throw new Error("Ya existe otra modalidad con ese nombre");
-      }
+  static async create(data: CreateModalidadDto, userId?: string) {
+    const existing = await ModalidadRepository.findByNombre(data.nombre);
+    if (existing) throw new Error("Ya existe una modalidad con ese nombre");
+    const created = await ModalidadRepository.create({
+      nombre: data.nombre.toUpperCase(),
+      duracionMeses: data.duracionMeses,
+      creadoPor: userId,
+      actualizadoEn: new Date(),
+    });
+    return serializeModalidad(created);
+  }
 
-      const updateData = { ...data, actualizadoEn: new Date() };
-      if (data.nombre) updateData.nombre = data.nombre.toUpperCase();
+  static async update(id: string, data: UpdateModalidadDto, userId?: string) {
+    const modalidad = await ModalidadRepository.findById(id);
+    if (!modalidad) throw new Error("Modalidad no encontrada");
 
-      return await db.modalidades.update({ where: { id }, data: updateData });
-    } catch (error: any) {
-      if (error?.code === "P2025") throw new Error("Modalidad no encontrada");
-      if (error?.code === "P2002")
-        throw new Error("Ya existe otra modalidad con ese nombre");
-      throw new Error("Error al actualizar la modalidad");
+    if (data.nombre && data.nombre !== modalidad.nombre) {
+      const existing = await ModalidadRepository.findByNombre(data.nombre);
+      if (existing) throw new Error("Ya existe una modalidad con ese nombre");
     }
+
+    const updateData: Prisma.modalidadesUpdateInput = { actualizadoPor: userId, actualizadoEn: new Date() };
+    if (data.nombre !== undefined) updateData.nombre = data.nombre.toUpperCase();
+    if (data.duracionMeses !== undefined) updateData.duracionMeses = data.duracionMeses;
+    if (data.estado !== undefined) updateData.estado = data.estado;
+
+    const updated = await ModalidadRepository.update(id, updateData);
+    return serializeModalidad(updated);
+  }
+
+  static async delete(id: string) {
+    await ModalidadRepository.findById(id).then((m) => {
+      if (!m) throw new Error("Modalidad no encontrada");
+    });
+    await ModalidadRepository.delete(id);
+    return { deleted: true };
   }
 
   static async bulkDisable(ids: string[]) {
-    return db.modalidades.updateMany({
-      where: { id: { in: ids } },
-      data: { estado: false },
-    });
+    const result = await ModalidadRepository.updateMany(ids, { estado: false });
+    return { modified: result.count };
   }
 }

@@ -1,6 +1,6 @@
 import nodemailer from "nodemailer";
 import { env } from "@/config/env";
-import { getWelcomeUserTemplate } from "./templates/welcomeUser";
+import { getWelcomeUserTemplate } from "@/modules/mail/templates/welcomeUser";
 
 const transporter = nodemailer.createTransport({
   host: env.SMTP_HOST,
@@ -15,7 +15,6 @@ const transporter = nodemailer.createTransport({
 export class MailService {
   static async sendUserPassword(email: string, password: string) {
     const html = getWelcomeUserTemplate(email, password, env.APP_NAME);
-    
     try {
       await transporter.sendMail({
         from: `"${env.APP_NAME}" <${env.SMTP_FROM}>`,
