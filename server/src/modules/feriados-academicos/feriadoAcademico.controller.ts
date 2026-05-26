@@ -29,7 +29,7 @@ export class FeriadoAcademicoController {
   static async create(req: Request, res: Response, next: NextFunction) {
     try {
       const data = createFeriadoAcademicoDto.parse(req.body);
-      const result = await FeriadoAcademicoService.create(data);
+      const result = await FeriadoAcademicoService.create(data, req.user?.id);
       ok(res, result, "Feriado académico creado exitosamente");
     } catch (error: any) {
       if (error.message === "Ya existe un feriado en esa fecha") {
@@ -44,7 +44,7 @@ export class FeriadoAcademicoController {
     try {
       const id = req.params.id as string;
       const data = updateFeriadoAcademicoDto.parse(req.body);
-      const result = await FeriadoAcademicoService.update(id, data);
+      const result = await FeriadoAcademicoService.update(id, data, req.user?.id);
       ok(res, result, "Feriado académico actualizado exitosamente");
     } catch (error: any) {
       badRequest(res, error.message);

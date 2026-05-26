@@ -24,7 +24,7 @@ export class ModalidadController {
   static async create(req: Request, res: Response, next: NextFunction) {
     try {
       const data = createModalidadDto.parse(req.body);
-      const result = await ModalidadService.create(data);
+      const result = await ModalidadService.create(data, req.user?.id);
       ok(res, result, "Modalidad creada exitosamente");
     } catch (error: any) {
       if (error.message === "La modalidad ya existe") {
@@ -39,7 +39,7 @@ export class ModalidadController {
     try {
       const id = req.params.id as string;
       const data = updateModalidadDto.parse(req.body);
-      const result = await ModalidadService.update(id, data);
+      const result = await ModalidadService.update(id, data, req.user?.id);
       ok(res, result, "Modalidad actualizada exitosamente");
     } catch (error: any) {
       badRequest(res, error.message);

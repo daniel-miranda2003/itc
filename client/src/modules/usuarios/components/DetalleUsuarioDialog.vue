@@ -98,9 +98,9 @@ const dialogVisible = computed({
           class="col-span-full flex items-start gap-3 p-4 bg-gray-50 dark:bg-[#1a1a1a] rounded-2xl border border-gray-100 dark:border-[#222]"
         >
           <div
-            class="w-9 h-9 rounded-xl bg-blue-500/10 flex items-center justify-center shrink-0"
+            class="w-9 h-9 rounded-xl bg-primary-500/10 flex items-center justify-center shrink-0"
           >
-            <Mail class="w-4 h-4 text-blue-500" />
+            <Mail class="w-4 h-4 text-primary-500" />
           </div>
           <div>
             <p class="text-[10px] font-black uppercase text-gray-400 mb-0.5">
@@ -117,9 +117,9 @@ const dialogVisible = computed({
           class="col-span-full flex items-start gap-3 p-4 bg-gray-50 dark:bg-[#1a1a1a] rounded-2xl border border-gray-100 dark:border-[#222]"
         >
           <div
-            class="w-9 h-9 rounded-xl bg-indigo-500/10 flex items-center justify-center shrink-0"
+            class="w-9 h-9 rounded-xl bg-primary-500/10 flex items-center justify-center shrink-0"
           >
-            <Shield class="w-4 h-4 text-indigo-500" />
+            <Shield class="w-4 h-4 text-primary-500" />
           </div>
           <div>
             <p class="text-[10px] font-black uppercase text-gray-400 mb-0.5">
@@ -134,9 +134,9 @@ const dialogVisible = computed({
           class="flex items-start gap-3 p-4 bg-gray-50 dark:bg-[#1a1a1a] rounded-2xl border border-gray-100 dark:border-[#222]"
         >
           <div
-            class="w-9 h-9 rounded-xl bg-cyan-500/10 flex items-center justify-center shrink-0"
+            class="w-9 h-9 rounded-xl bg-primary-500/10 flex items-center justify-center shrink-0"
           >
-            <User class="w-4 h-4 text-cyan-500" />
+            <User class="w-4 h-4 text-primary-500" />
           </div>
           <div>
             <p class="text-[10px] font-black uppercase text-gray-400 mb-0.5">

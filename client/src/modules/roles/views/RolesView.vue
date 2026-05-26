@@ -23,7 +23,10 @@ import {
   List,
   Eye,
   Edit2,
+  Calendar,
+  Clock,
 } from "lucide-vue-next";
+import ToggleSwitch from "primevue/toggleswitch";
 import { useRoles } from "../composables/useRoles";
 import { estadoChips } from "@/shared/constants/table";
 import { rolService } from "../services/rolService";
@@ -423,7 +426,7 @@ const summaryMetrics = computed(() => {
           <Column header="RESPONSABLE" class="hidden 2xl:table-cell">
             <template #body="slotProps">
               <span class="text-[10px] font-black text-gray-400 uppercase">{{
-                slotProps.data.creadoPor?.split("-")[0] || "SISTEMA"
+                slotProps.data.creadoPorUser?.nombreUsuario || "SISTEMA"
               }}</span>
             </template>
           </Column>
@@ -443,79 +446,97 @@ const summaryMetrics = computed(() => {
           <div
             v-for="rol in paginatedRoles"
             :key="rol.id"
-            class="flex flex-col p-6 bg-white dark:bg-[#1a1a1a] border border-gray-100 dark:border-[#262626] rounded-2xl hover:shadow-xl transition-all group relative overflow-hidden cursor-pointer"
+            class="flex flex-col p-5 bg-white dark:bg-[#1a1a1a] rounded-2xl border border-gray-100 dark:border-[#262626] hover:shadow-xl transition-all group relative overflow-hidden"
             :class="[
               'border-l-[3px]',
               rol.estado
                 ? 'border-l-primary-500'
                 : 'border-l-gray-300 dark:border-l-gray-600',
             ]"
-            @click="viewRol(rol)"
           >
-            <!-- Header -->
-            <div class="flex justify-between items-start mb-6">
+            <div class="flex justify-between items-start mb-4">
               <div
                 :class="[
-                  'w-12 h-12 rounded-2xl flex items-center justify-center border transition-colors shrink-0',
+                  'w-11 h-11 rounded-xl flex items-center justify-center font-black text-base border transition-colors shrink-0',
                   rol.estado
                     ? 'bg-primary-50 dark:bg-primary-900/10 border-primary-100 dark:border-primary-800/20 text-primary-600 dark:text-primary-400'
                     : 'bg-gray-100 dark:bg-[#222] border-gray-200 dark:border-[#333] text-gray-400',
                 ]"
               >
-                <Shield class="w-6 h-6" />
+                {{ rol.nombre?.charAt(0).toUpperCase() }}
               </div>
               <Tag
                 :value="rol.estado ? '● Activo' : 'Inactivo'"
-                :severity="rol.estado ? 'secondary' : 'secondary'"
+                :severity="'secondary'"
                 class="!text-[9px] !font-black shrink-0"
                 :class="rol.estado ? '!text-primary-600 !bg-primary-50 dark:!text-primary-400 dark:!bg-primary-900/10' : ''"
               />
             </div>
-
-            <!-- Identity -->
-            <h3 class="font-black text-gray-900 dark:text-white text-lg leading-tight tracking-tight mb-1">
+            <h3 class="font-black text-gray-900 dark:text-white text-sm leading-snug mb-0.5">
               {{ rol.nombre }}
             </h3>
-            <p class="text-xs text-gray-400 font-medium mb-4">
-              {{ rol._count?.usuarios || 0 }} usuarios asignados
+            <p class="text-xs text-gray-400 font-medium line-clamp-1 mb-1">
+              {{ rol._count?.usuarios || 0 }} usuarios
+            </p>
+            <p class="text-[10px] font-black text-gray-400 uppercase tracking-[0.15em] mb-4">
+              ROL
             </p>
 
-            <!-- Permissions -->
-            <div class="flex flex-wrap gap-1 mb-6 min-h-[24px]">
+            <div class="flex flex-wrap gap-1 mb-4 min-h-[18px]">
               <Tag
                 v-if="!rol.permisos?.length"
                 severity="secondary"
                 value="Sin Permisos"
-                class="!text-[10px]"
+                class="!text-[8px] !px-1.5 !py-0"
               />
               <Tag
                 v-for="p in rol.permisos?.slice(0, 3)"
                 :key="p.id"
                 :value="p.nombre"
                 severity="info"
-                class="!text-[9px] !px-2 !py-0.5"
+                class="!text-[8px] !px-1.5 !py-0"
               />
-              <span v-if="rol.permisos?.length > 3" class="text-[10px] font-black text-gray-400 uppercase ml-1">
-                +{{ rol.permisos.length - 3 }} MÁS
+              <span v-if="rol.permisos?.length > 3" class="text-[9px] font-black text-gray-400 ml-1 self-center">
+                +{{ rol.permisos.length - 3 }}
               </span>
             </div>
 
-            <!-- Footer -->
-            <div class="mt-auto flex items-center justify-end gap-1.5 pt-4 border-t border-gray-50 dark:border-white/5">
-              <button
-                @click.stop="viewRol(rol)"
-                class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-gray-100 dark:bg-[#222] text-gray-700 dark:text-gray-300 text-xs font-black hover:bg-gray-200 dark:hover:bg-[#333] transition-colors border border-gray-200 dark:border-[#2a2a2a]"
-              >
-                <Eye class="w-3.5 h-3.5 shrink-0" />
-                <span>Ver</span>
+            <div class="flex flex-col gap-2 mb-4 p-3 bg-gray-50/50 dark:bg-white/5 rounded-xl border border-gray-100 dark:border-white/5">
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2 text-[9px] font-black text-gray-400 uppercase tracking-wider">
+                  <Calendar class="w-3 h-3" /> Registro
+                </div>
+                <span class="text-[10px] font-bold text-gray-600 dark:text-gray-300">{{ rol.creadoEn }}</span>
+              </div>
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2 text-[9px] font-black text-gray-400 uppercase tracking-wider">
+                  <Clock class="w-3 h-3" /> Actualizado
+                </div>
+                <span class="text-[10px] font-bold text-gray-600 dark:text-gray-300">{{ rol.actualizadoEn }}</span>
+              </div>
+              <div v-if="rol.actualizadoPorUser" class="flex items-center justify-between">
+                <div class="flex items-center gap-2 text-[9px] font-black text-gray-400 uppercase tracking-wider">
+                  <Shield class="w-3 h-3" /> Responsable
+                </div>
+                <span class="text-[10px] font-bold text-gray-600 dark:text-gray-300">{{ rol.actualizadoPorUser?.nombreUsuario || "—" }}</span>
+              </div>
+            </div>
+
+            <div class="mt-auto flex items-center justify-between pt-3 border-t border-gray-50 dark:border-white/5">
+              <button @click.stop="confirmToggleStatus(rol)" class="flex items-center gap-1.5 cursor-pointer">
+                <ToggleSwitch :modelValue="rol.estado" :readonly="true" class="scale-75 pointer-events-none" />
+                <span :class="['text-xs font-black uppercase transition-colors', rol.estado ? 'text-[#1D9E75]' : 'text-gray-400']">{{ rol.estado ? "Activo" : "Inactivo" }}</span>
               </button>
-              <button
-                @click.stop="editRol(rol)"
-                class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-gray-900 dark:bg-white text-white dark:text-gray-900 text-xs font-black hover:opacity-80 transition-opacity border border-transparent"
-              >
-                <Edit2 class="w-3.5 h-3.5 shrink-0" />
-                <span>Editar</span>
-              </button>
+              <div class="flex items-center gap-1.5">
+                <button @click.stop="viewRol(rol)" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-gray-100 dark:bg-[#222] text-gray-700 dark:text-gray-300 text-xs font-black hover:bg-gray-200 dark:hover:bg-[#333] transition-colors border border-gray-200 dark:border-[#2a2a2a]">
+                  <Eye class="w-3.5 h-3.5 shrink-0" />
+                  <span>Ver</span>
+                </button>
+                <button @click.stop="editRol(rol)" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-gray-900 dark:bg-white text-white dark:text-gray-900 text-xs font-black hover:opacity-80 transition-opacity border border-transparent">
+                  <Edit2 class="w-3.5 h-3.5 shrink-0" />
+                  <span>Editar</span>
+                </button>
+              </div>
             </div>
           </div>
         </div>

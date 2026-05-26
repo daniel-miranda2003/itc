@@ -47,7 +47,7 @@ export class ProgramaController {
   static async create(req: Request, res: Response, next: NextFunction) {
     try {
       const data = createProgramaDto.parse(req.body);
-      const result = await ProgramaService.create(data);
+      const result = await ProgramaService.create(data, req.user?.id);
       ok(res, result, "Programa creado exitosamente");
     } catch (error: any) {
       if (
@@ -65,7 +65,7 @@ export class ProgramaController {
     try {
       const id = req.params.id as string;
       const data = updateProgramaDto.parse(req.body);
-      const result = await ProgramaService.update(id, data);
+      const result = await ProgramaService.update(id, data, req.user?.id);
       ok(res, result, "Programa actualizado exitosamente");
     } catch (error: any) {
       badRequest(res, error.message);

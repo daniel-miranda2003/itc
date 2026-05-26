@@ -18,6 +18,12 @@ const serializeDocente = (docente: any) => ({
     : null,
   creadoEn: formatDateTime(docente.creadoEn),
   actualizadoEn: formatDateTime(docente.actualizadoEn),
+  creadoPorUser: docente.creadoPorUser
+    ? { id: docente.creadoPorUser.id, nombreUsuario: docente.creadoPorUser.nombreUsuario }
+    : null,
+  actualizadoPorUser: docente.actualizadoPorUser
+    ? { id: docente.actualizadoPorUser.id, nombreUsuario: docente.actualizadoPorUser.nombreUsuario }
+    : null,
 });
 
 export class DocenteService {
@@ -55,6 +61,10 @@ export class DocenteService {
         orderBy: sortField
           ? { [sortField]: sortOrder === 1 ? "asc" : "desc" }
           : { creadoEn: "desc" },
+        include: {
+          creadoPorUser: { select: { id: true, nombreUsuario: true } },
+          actualizadoPorUser: { select: { id: true, nombreUsuario: true } },
+        },
       }),
     ]);
 
@@ -93,6 +103,10 @@ export class DocenteService {
       orderBy: params?.sortField
         ? { [params.sortField]: params.sortOrder === 1 ? "asc" : "desc" }
         : { nombre: "asc" },
+      include: {
+        creadoPorUser: { select: { id: true, nombreUsuario: true } },
+        actualizadoPorUser: { select: { id: true, nombreUsuario: true } },
+      },
     });
 
     return docentes.map(serializeDocente);

@@ -5,6 +5,7 @@ import { ok, badRequest } from "@/utils/response";
 import { env } from "@/config/env";
 import jwt from "jsonwebtoken";
 import { serializeUsuario } from "@/modules/usuarios/usuario.service";
+import { serializeAuthUser, isDocente } from "@/modules/auth/auth.serializer";
 
 export class AuthController {
   static async login(
@@ -21,7 +22,11 @@ export class AuthController {
         sameSite: env.COOKIE_SAME_SITE,
         maxAge: env.COOKIE_MAX_AGE, path: "/",
       });
-      ok(res, serializeUsuario(result.usuario), "Inicio de sesión exitoso");
+      ok(
+        res,
+        serializeAuthUser(result.usuario),
+        "Inicio de sesión exitoso",
+      );
     } catch (error: any) {
       if (
         error.message === "Credenciales incorrectas" ||
@@ -57,7 +62,7 @@ export class AuthController {
         badRequest(res, "No autorizado");
         return;
       }
-      ok(res, serializeUsuario(req.user), "Perfil obtenido");
+      ok(res, serializeAuthUser(req.user), "Perfil obtenido");
     } catch (error) {
       next(error);
     }
@@ -90,7 +95,7 @@ export class AuthController {
         return;
       }
 
-      const result = await AuthService.refresh(decoded.id, decoded.rol);
+      const result = await AuthService.refresh(decoded.id, decoded.rol, decoded.tipo);
       res.cookie("jwt", result.token, {
         httpOnly: true,
         secure: env.COOKIE_SECURE,

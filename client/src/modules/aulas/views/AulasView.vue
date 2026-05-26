@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { estadoChips } from "@/shared/constants/table";
 import { ref, onMounted, computed } from "vue";
 import DataTable from "primevue/datatable";
 import Column from "primevue/column";
@@ -18,9 +19,14 @@ import {
   Users,
   Eye,
   Edit2,
+  Calendar,
+  Clock,
+  Shield,
 } from "lucide-vue-next";
+import ToggleSwitch from "primevue/toggleswitch";
 import SummaryBar from "@/shared/components/table/SummaryBar.vue";
 import SearchField from "@/shared/components/table/SearchField.vue";
+import FilterChips from "@/shared/components/table/FilterChips.vue";
 import StatusPill from "@/shared/components/table/StatusPill.vue";
 import RowActions from "@/shared/components/table/RowActions.vue";
 import EntityCell from "@/shared/components/table/EntityCell.vue";
@@ -32,6 +38,7 @@ import { aulaService } from "@/modules/aulas/services/aulaService";
 import type { Aula, AulaForm } from "@/modules/aulas/types";
 
 const toast = useToast();
+const estadoChipItems = estadoChips();
 const { items, loading, lazyParams, fetchItems, onFilter, onSort } = useAulas();
 const selectedItems = ref<Aula[]>([]);
 const isTableView = ref(true);
@@ -297,6 +304,13 @@ const executeToggleStatus = async () => {
             @update:model-value="cardPage = 0"
           />
         </div>
+        <div class="table-toolbar-row">
+          <FilterChips
+            v-model="lazyParams.filters.estado"
+            :chips="estadoChipItems"
+            @change="onFilter"
+          />
+        </div>
       </div>
 
       <div v-if="loading" class="p-6 table-datatable-wrapper">
@@ -423,7 +437,7 @@ const executeToggleStatus = async () => {
             <Column header="RESPONSABLE" class="hidden 2xl:table-cell">
               <template #body="slotProps">
                 <span class="text-[10px] font-black text-gray-400 uppercase">{{
-                  slotProps.data.creadoPor?.split("-")[0] || "SISTEMA"
+                  slotProps.data.creadoPorUser?.nombreUsuario || "SISTEMA"
                 }}</span>
               </template>
             </Column>
@@ -483,18 +497,36 @@ const executeToggleStatus = async () => {
               />
 
               <!-- Meta info -->
-              <div class="flex items-center gap-4 mb-4">
-                <div
-                  v-if="item.ubicacion"
-                  class="flex items-center gap-1 text-xs text-gray-400"
-                >
-                  <MapPin class="w-3 h-3" />{{ item.ubicacion }}
+              <div class="flex flex-col gap-2 mb-4 p-3 bg-gray-50/50 dark:bg-white/5 rounded-xl border border-gray-100 dark:border-white/5">
+                <div class="flex items-center justify-between">
+                  <div class="flex items-center gap-2 text-[9px] font-black text-gray-400 uppercase tracking-wider">
+                    <Calendar class="w-3 h-3" /> Registro
+                  </div>
+                  <span class="text-[10px] font-bold text-gray-600 dark:text-gray-300">{{ item.creadoEn }}</span>
                 </div>
-                <div
-                  v-if="item.capacidad"
-                  class="flex items-center gap-1 text-xs text-gray-400"
-                >
-                  <Users class="w-3 h-3" />{{ item.capacidad }} personas
+                <div class="flex items-center justify-between">
+                  <div class="flex items-center gap-2 text-[9px] font-black text-gray-400 uppercase tracking-wider">
+                    <Clock class="w-3 h-3" /> Actualizado
+                  </div>
+                  <span class="text-[10px] font-bold text-gray-600 dark:text-gray-300">{{ item.actualizadoEn }}</span>
+                </div>
+                <div v-if="item.actualizadoPorUser" class="flex items-center justify-between">
+                  <div class="flex items-center gap-2 text-[9px] font-black text-gray-400 uppercase tracking-wider">
+                    <Shield class="w-3 h-3" /> Responsable
+                  </div>
+                  <span class="text-[10px] font-bold text-gray-600 dark:text-gray-300">{{ item.actualizadoPorUser?.nombreUsuario || "—" }}</span>
+                </div>
+                <div v-if="item.ubicacion" class="flex items-center justify-between">
+                  <div class="flex items-center gap-2 text-[9px] font-black text-gray-400 uppercase tracking-wider">
+                    <MapPin class="w-3 h-3" /> Ubicación
+                  </div>
+                  <span class="text-[10px] font-bold text-gray-600 dark:text-gray-300">{{ item.ubicacion }}</span>
+                </div>
+                <div v-if="item.capacidad" class="flex items-center justify-between">
+                  <div class="flex items-center gap-2 text-[9px] font-black text-gray-400 uppercase tracking-wider">
+                    <Users class="w-3 h-3" /> Capacidad
+                  </div>
+                  <span class="text-[10px] font-bold text-gray-600 dark:text-gray-300">{{ item.capacidad }} personas</span>
                 </div>
               </div>
 

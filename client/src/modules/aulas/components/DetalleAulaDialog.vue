@@ -82,8 +82,8 @@ const dialogVisible = computed({
 
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 p-6">
         <div class="flex items-start gap-3 p-4 bg-gray-50 dark:bg-[#1a1a1a] rounded-2xl border border-gray-100 dark:border-[#222]">
-          <div class="w-9 h-9 rounded-xl bg-blue-500/10 flex items-center justify-center shrink-0">
-            <Code class="w-4 h-4 text-blue-500" />
+          <div class="w-9 h-9 rounded-xl bg-primary-500/10 flex items-center justify-center shrink-0">
+            <Code class="w-4 h-4 text-primary-500" />
           </div>
           <div>
             <p class="text-[10px] font-black uppercase text-gray-400 mb-0.5">Código</p>
@@ -92,8 +92,8 @@ const dialogVisible = computed({
         </div>
 
         <div class="flex items-start gap-3 p-4 bg-gray-50 dark:bg-[#1a1a1a] rounded-2xl border border-gray-100 dark:border-[#222]">
-          <div class="w-9 h-9 rounded-xl bg-purple-500/10 flex items-center justify-center shrink-0">
-            <Users class="w-4 h-4 text-purple-500" />
+          <div class="w-9 h-9 rounded-xl bg-primary-500/10 flex items-center justify-center shrink-0">
+            <Users class="w-4 h-4 text-primary-500" />
           </div>
           <div>
             <p class="text-[10px] font-black uppercase text-gray-400 mb-0.5">Capacidad máxima</p>
@@ -104,8 +104,8 @@ const dialogVisible = computed({
         </div>
 
         <div class="col-span-full flex items-start gap-3 p-4 bg-gray-50 dark:bg-[#1a1a1a] rounded-2xl border border-gray-100 dark:border-[#222]">
-          <div class="w-9 h-9 rounded-xl bg-teal-500/10 flex items-center justify-center shrink-0">
-            <MapPin class="w-4 h-4 text-teal-500" />
+          <div class="w-9 h-9 rounded-xl bg-primary-500/10 flex items-center justify-center shrink-0">
+            <MapPin class="w-4 h-4 text-primary-500" />
           </div>
           <div>
             <p class="text-[10px] font-black uppercase text-gray-400 mb-0.5">Ubicación</p>

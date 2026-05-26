@@ -7,6 +7,12 @@ const serializePrograma = (p: any) => ({
   ...p,
   creadoEn: formatDateTime(p.creadoEn),
   actualizadoEn: formatDateTime(p.actualizadoEn),
+  creadoPorUser: p.creadoPorUser
+    ? { id: p.creadoPorUser.id, nombreUsuario: p.creadoPorUser.nombreUsuario }
+    : null,
+  actualizadoPorUser: p.actualizadoPorUser
+    ? { id: p.actualizadoPorUser.id, nombreUsuario: p.actualizadoPorUser.nombreUsuario }
+    : null,
 });
 
 export class ProgramaService {
@@ -41,6 +47,10 @@ export class ProgramaService {
         orderBy: sortField
           ? { [sortField]: sortOrder === 1 ? "asc" : "desc" }
           : { creadoEn: "desc" },
+        include: {
+          creadoPorUser: { select: { id: true, nombreUsuario: true } },
+          actualizadoPorUser: { select: { id: true, nombreUsuario: true } },
+        },
       }),
     ]);
 
@@ -74,6 +84,10 @@ export class ProgramaService {
       orderBy: params?.sortField
         ? { [params.sortField]: params.sortOrder === 1 ? "asc" : "desc" }
         : { nombre: "asc" },
+      include: {
+        creadoPorUser: { select: { id: true, nombreUsuario: true } },
+        actualizadoPorUser: { select: { id: true, nombreUsuario: true } },
+      },
     });
     return programas.map(serializePrograma);
   }

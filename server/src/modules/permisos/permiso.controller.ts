@@ -14,43 +14,32 @@ export class PermisoController {
     next: NextFunction,
   ): Promise<void> {
     try {
-      const page = parseInt(req.query.page as string) || 1;
-      const limit = parseInt(req.query.limit as string) || 10;
+      const page = parseInt(req.query.page as string);
+      const limit = parseInt(req.query.limit as string);
       const search = req.query.search?.toString();
       const sortField = req.query.sortField?.toString();
       const sortOrder = req.query.sortOrder === "1" ? 1 : -1;
       const estado = req.query.estado?.toString();
-      const result = await PermisoService.list({
-        page,
-        limit,
-        search,
-        sortField,
-        sortOrder,
-        estado,
-      });
-      ok(res, result, "Permisos obtenidos");
-    } catch (error) {
-      next(error);
-    }
-  }
 
-  static async getAll(
-    req: Request,
-    res: Response,
-    next: NextFunction,
-  ): Promise<void> {
-    try {
-      const search = req.query.search?.toString();
-      const sortField = req.query.sortField?.toString();
-      const sortOrder = req.query.sortOrder === "1" ? 1 : -1;
-      const estado = req.query.estado?.toString();
-      const permisos = await PermisoService.getAll({
-        search,
-        sortField,
-        sortOrder,
-        estado,
-      });
-      ok(res, permisos, "Permisos obtenidos exitosamente");
+      if (!isNaN(page) && !isNaN(limit)) {
+        const result = await PermisoService.list({
+          page,
+          limit,
+          search,
+          sortField,
+          sortOrder,
+          estado,
+        });
+        ok(res, result, "Permisos obtenidos");
+      } else {
+        const permisos = await PermisoService.getAll({
+          search,
+          sortField,
+          sortOrder,
+          estado,
+        });
+        ok(res, permisos, "Permisos obtenidos exitosamente");
+      }
     } catch (error) {
       next(error);
     }
@@ -63,7 +52,7 @@ export class PermisoController {
   ): Promise<void> {
     try {
       const data = createPermisoDto.parse(req.body);
-      const permiso = await PermisoService.create(data);
+      const permiso = await PermisoService.create(data, req.user?.id);
       created(res, permiso, "Permiso creado exitosamente");
     } catch (error: any) {
       if (error.message === "El permiso ya existe") {
@@ -82,7 +71,7 @@ export class PermisoController {
     try {
       const id = req.params.id as string;
       const data = updatePermisoDto.parse(req.body);
-      const permiso = await PermisoService.update(id, data);
+      const permiso = await PermisoService.update(id, data, req.user?.id);
       ok(res, permiso, "Permiso actualizado exitosamente");
     } catch (error: any) {
       if (

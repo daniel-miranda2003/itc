@@ -41,7 +41,7 @@ export const modalidadService = {
   bulkDisable: async (
     ids: string[],
   ): Promise<ApiResponse<{ modified: number }>> => {
-    const response = await apiClient.post("/modalidades/bulk-disable", { ids });
+    const response = await apiClient.patch("/modalidades", { ids });
     return response.data;
   },
 };

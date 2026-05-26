@@ -2,6 +2,8 @@ export interface UserProfile {
   id: string;
   correo: string;
   nombreUsuario: string;
+  imagen?: string | null;
+  tipo: "usuario" | "docente";
   rol: {
     id: string;
     nombre: string;

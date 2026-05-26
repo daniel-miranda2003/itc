@@ -7,7 +7,7 @@ const router = Router();
 router.use(passport.authenticate("jwt", { session: false }));
 router.get("/", ProgramaController.getAll);
 router.post("/", ProgramaController.create);
+router.patch("/", ProgramaController.bulkDisable);
 router.patch("/:id", ProgramaController.update);
-router.post("/bulk-disable", ProgramaController.bulkDisable);
 
 export default router;

@@ -1,3 +1,18 @@
-import { periodos_academicos } from "@prisma/client";
+export class PeriodoAcademico {
+  id!: string;
+  nombre!: string;
+  fechaInicio!: Date;
+  fechaFin!: Date;
+  estado!: boolean;
+  creadoPor?: string | null;
+  actualizadoPor?: string | null;
+  creadoEn!: Date;
+  actualizadoEn!: Date;
+  esActual!: boolean;
 
-export type PeriodoAcademico = periodos_academicos;
+  constructor(data?: Partial<PeriodoAcademico>) {
+    if (data) {
+      Object.assign(this, data);
+    }
+  }
+}

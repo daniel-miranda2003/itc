@@ -47,6 +47,6 @@ export const permisoService = {
   },
 
   async bulkDisable(ids: string[]) {
-    return api.post("/permisos/bulk-disable", { ids });
+    return api.patch("/permisos", { ids });
   },
 };

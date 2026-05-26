@@ -4,13 +4,13 @@ import { AuthController } from "@/modules/auth/auth.controller";
 
 const router = Router();
 
-router.post("/login", AuthController.login);
-router.post("/logout", AuthController.logout);
+router.post("/iniciar-sesion", AuthController.login);
+router.post("/cerrar-sesion", AuthController.logout);
 router.get(
-  "/profile",
+  "/perfil",
   passport.authenticate("jwt", { session: false }),
   AuthController.profile,
 );
-router.post("/refresh", AuthController.refresh);
+router.post("/actualizar-token", AuthController.refresh);
 
 export default router;

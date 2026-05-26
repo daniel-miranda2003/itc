@@ -82,7 +82,7 @@ const totalEstudiantes = computed(() => {
             class="w-12 h-12 rounded-2xl bg-gradient-to-br from-indigo-500/10 to-purple-500/10 dark:from-indigo-500/20 dark:to-purple-500/20 border border-indigo-200/50 dark:border-indigo-700/30 flex items-center justify-center shrink-0"
           >
             <GraduationCap
-              class="w-6 h-6 text-indigo-600 dark:text-indigo-400"
+              class="w-6 h-6 text-primary-600 dark:text-primary-400"
             />
           </div>
           <div>

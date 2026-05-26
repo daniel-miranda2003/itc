@@ -1,9 +1,26 @@
-import { docentes } from "@prisma/client";
+export class Docente {
+  id!: string;
+  apellido!: string;
+  segundoApellido?: string | null;
+  nombre!: string;
+  ci!: string;
+  fechaNacimiento?: Date | null;
+  lugarNacimiento?: string | null;
+  telefono!: string;
+  genero!: string;
+  especialidad?: string | null;
+  correo?: string | null;
+  contrasena?: string | null;
+  estado!: boolean;
+  creadoPor?: string | null;
+  actualizadoPor?: string | null;
+  creadoEn!: Date;
+  actualizadoEn!: Date;
+  gradoAcademico?: string | null;
 
-export type Docente = docentes;
-
-export interface DocenteWithOptionalPassword extends Partial<Docente> {
-  contrasena?: string;
+  constructor(data?: Partial<Docente>) {
+    if (data) {
+      Object.assign(this, data);
+    }
+  }
 }
-
-export interface DocenteResponse extends Omit<Docente, "contrasena"> {}

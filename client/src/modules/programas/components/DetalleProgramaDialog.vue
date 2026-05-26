@@ -64,8 +64,8 @@ const dialogVisible = computed({
     <div v-if="programa" class="overflow-auto max-h-[60vh]">
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 p-6">
         <div class="flex items-start gap-3 p-4 bg-gray-50 dark:bg-[#1a1a1a] rounded-2xl border border-gray-100 dark:border-[#222]">
-          <div class="w-9 h-9 rounded-xl bg-violet-500/10 flex items-center justify-center shrink-0">
-            <Code class="w-4 h-4 text-violet-500" />
+          <div class="w-9 h-9 rounded-xl bg-primary-500/10 flex items-center justify-center shrink-0">
+            <Code class="w-4 h-4 text-primary-500" />
           </div>
           <div>
             <p class="text-[10px] font-black uppercase text-gray-400 mb-0.5">Código</p>
@@ -86,8 +86,8 @@ const dialogVisible = computed({
         </div>
 
         <div class="col-span-full flex items-start gap-3 p-4 bg-gray-50 dark:bg-[#1a1a1a] rounded-2xl border border-gray-100 dark:border-[#222]">
-          <div class="w-9 h-9 rounded-xl bg-amber-500/10 flex items-center justify-center shrink-0">
-            <Hash class="w-4 h-4 text-amber-500" />
+          <div class="w-9 h-9 rounded-xl bg-primary-500/10 flex items-center justify-center shrink-0">
+            <Hash class="w-4 h-4 text-primary-500" />
           </div>
           <div>
             <p class="text-[10px] font-black uppercase text-gray-400 mb-0.5">Nombre completo</p>

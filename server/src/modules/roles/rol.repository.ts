@@ -1,11 +1,13 @@
 import { db } from "@/config/db";
 import { Prisma } from "@prisma/client";
+import { Rol } from "@/modules/roles/rol.entity";
 
 export class RolRepository {
   private static readonly prisma = db;
 
   static async findMany(params: Prisma.rolesFindManyArgs) {
-    return this.prisma.roles.findMany(params);
+    const data = await this.prisma.roles.findMany(params);
+    return data.map((item: any) => new Rol(item));
   }
 
   static async count(where?: Prisma.rolesWhereInput) {
@@ -13,38 +15,46 @@ export class RolRepository {
   }
 
   static async findById(id: string) {
-    return this.prisma.roles.findUnique({
+    const data = await this.prisma.roles.findUnique({
       where: { id },
       include: {
-        permisos: true
-      }
+        permisos: true,
+      },
     });
+    return data ? new Rol(data) : null;
   }
 
   static async findByNombre(nombre: string) {
-    return this.prisma.roles.findFirst({
+    const data = await this.prisma.roles.findFirst({
       where: { nombre },
     });
+    return data ? new Rol(data) : null;
   }
 
   static async create(data: Prisma.rolesCreateInput) {
-    return this.prisma.roles.create({ data });
+    const result = await this.prisma.roles.create({ data });
+    return new Rol(result);
   }
 
   static async update(id: string, data: Prisma.rolesUpdateInput) {
-    return this.prisma.roles.update({
+    const result = await this.prisma.roles.update({
       where: { id },
       data,
     });
+    return new Rol(result);
   }
 
   static async delete(id: string) {
-    return this.prisma.roles.delete({
+    const result = await this.prisma.roles.delete({
       where: { id },
     });
+    return new Rol(result);
   }
 
-  static async updateMany(ids: string[], data: Prisma.rolesUpdateManyArgs["data"]) {
+  static async updateMany(
+    ids: string[],
+    data: Prisma.rolesUpdateManyArgs["data"],
+  ) {
     return this.prisma.roles.updateMany({
       where: { id: { in: ids } },
       data,
@@ -56,9 +66,9 @@ export class RolRepository {
       where: { id: rolId },
       data: {
         permisos: {
-          set: permisoIds.map(id => ({ id }))
-        }
-      }
+          set: permisoIds.map((id) => ({ id })),
+        },
+      },
     });
   }
 }

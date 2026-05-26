@@ -1,4 +1,4 @@
-import { createRouter, createWebHistory } from "vue-router";
+﻿import { createRouter, createWebHistory } from "vue-router";
 import LoginView from "@/modules/auth/views/LoginView.vue";
 import { useAuthStore } from "@/modules/auth/stores/authStore";
 
@@ -19,7 +19,7 @@ const router = createRouter({
     {
       path: "/inicio",
       component: () => import("@/shared/layouts/MainLayout.vue"),
-      meta: { requiresAuth: true },
+      meta: { requiresAuth: true, adminOnly: true },
       children: [
         {
           path: "",
@@ -109,6 +109,85 @@ const router = createRouter({
           component: () =>
             import("@/modules/cursos/views/FormularioCursoView.vue"),
         },
+        {
+          path: "/estudiantes",
+          name: "estudiantes",
+          component: () =>
+            import("@/modules/estudiantes/views/EstudiantesView.vue"),
+        },
+        {
+          path: "/estudiantes/:id",
+          name: "estudiantes-detalle",
+          component: () =>
+            import("@/modules/estudiantes/views/DetalleEstudianteView.vue"),
+        },
+        {
+          path: "/estudiantes/editar/:id",
+          name: "estudiantes-editar",
+          component: () =>
+            import("@/modules/estudiantes/views/FormularioEstudianteView.vue"),
+        },
+        {
+          path: "/matricula",
+          name: "matricula",
+          component: () => import("@/modules/matricula/views/MatriculaView.vue"),
+        },
+      ],
+    },
+    {
+      path: "/docente-panel",
+      component: () =>
+        import("@/modules/docente-panel/layouts/DocentePanelLayout.vue"),
+      meta: { requiresAuth: true, docenteOnly: true },
+      children: [
+        {
+          path: "inicio",
+          name: "docente-inicio",
+          component: () =>
+            import("@/modules/docente-panel/views/DocenteInicioView.vue"),
+        },
+        {
+          path: "cursos",
+          name: "docente-cursos",
+          meta: { title: "Mis Cursos" },
+          component: () =>
+            import("@/modules/docente-panel/views/MisCursosView.vue"),
+        },
+        {
+          path: "cursos/:id",
+          name: "docente-curso-detalle",
+          meta: { title: "Detalle del Curso" },
+          component: () =>
+            import("@/modules/docente-panel/views/ParaleloDetalleView.vue"),
+        },
+        {
+          path: "horario",
+          name: "docente-horario",
+          meta: { title: "Mi Horario" },
+          component: () =>
+            import("@/modules/docente-panel/views/MiHorarioView.vue"),
+        },
+        {
+          path: "asistencias",
+          name: "docente-asistencias",
+          meta: { title: "Asistencias" },
+          component: () =>
+            import("@/modules/docente-panel/views/PlaceholderView.vue"),
+        },
+        {
+          path: "calificaciones",
+          name: "docente-calificaciones",
+          meta: { title: "Calificaciones" },
+          component: () =>
+            import("@/modules/docente-panel/views/PlaceholderView.vue"),
+        },
+        {
+          path: "perfil",
+          name: "docente-perfil",
+          meta: { title: "Mi Perfil" },
+          component: () =>
+            import("@/modules/docente-panel/views/PlaceholderView.vue"),
+        },
       ],
     },
   ],
@@ -117,6 +196,8 @@ const router = createRouter({
 router.beforeEach(async (to) => {
   const requiresAuth = to.matched.some((record) => record.meta.requiresAuth);
   const guestOnly = to.matched.some((record) => record.meta.guestOnly);
+  const adminOnly = to.matched.some((record) => record.meta.adminOnly);
+  const docenteOnly = to.matched.some((record) => record.meta.docenteOnly);
   const authStore = useAuthStore();
 
   if (
@@ -132,8 +213,17 @@ router.beforeEach(async (to) => {
     if (!authStore.isAuthenticated) {
       return { name: "login" };
     }
+    if (adminOnly && authStore.currentUser?.tipo === "docente") {
+      return { name: "docente-inicio" };
+    }
+    if (docenteOnly && authStore.currentUser?.tipo !== "docente") {
+      return { name: "inicio" };
+    }
   } else if (guestOnly) {
     if (authStore.isAuthenticated) {
+      if (authStore.currentUser?.tipo === "docente") {
+        return { name: "docente-inicio" };
+      }
       return { name: "inicio" };
     }
   }

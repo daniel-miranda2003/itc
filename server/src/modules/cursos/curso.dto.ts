@@ -24,6 +24,27 @@ export const createHorarioDto = z
     path: ["horaFin"],
   });
 
+export const updateHorarioDto = z
+  .object({
+    id: z.string().uuid().optional(),
+    aulaId: z.string().uuid("Aula inválida"),
+    diaSemana: z.enum([
+      "LUNES",
+      "MARTES",
+      "MIERCOLES",
+      "JUEVES",
+      "VIERNES",
+      "SABADO",
+      "DOMINGO",
+    ]),
+    horaInicio: timeString,
+    horaFin: timeString,
+  })
+  .refine((data) => data.horaFin > data.horaInicio, {
+    message: "La hora de fin debe ser posterior a la de inicio",
+    path: ["horaFin"],
+  });
+
 export const createPoliticaDto = z.object({
   puntajeMinAprobacion: z.coerce.number().min(0).max(100),
   asistenciaMinPct: z.coerce.number().min(0).max(100),
@@ -90,9 +111,9 @@ export const updateParaleloDto = z.object({
   nombre: z.string().min(1).max(100).optional(),
   turno: z.string().min(1).max(50).optional(),
   capacidadMaxima: z.coerce.number().min(1).max(1000).optional(),
-  docenteId: z.string().uuid("Docente inválido").optional(),
+  docenteId: z.string().uuid("Docente inválido").optional().nullable(),
   estado: z.boolean().optional(),
-  horarios: z.array(createHorarioDto).optional(),
+  horarios: z.array(updateHorarioDto).optional(),
 });
 
 export const updateCursoDto = z

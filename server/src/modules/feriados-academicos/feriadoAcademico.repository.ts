@@ -1,11 +1,13 @@
 import { db } from "@/config/db";
 import { Prisma } from "@prisma/client";
+import { FeriadoAcademico } from "@/modules/feriados-academicos/feriadoAcademico.entity";
 
 export class FeriadoAcademicoRepository {
   private static readonly prisma = db;
 
   static async findMany(params: Prisma.feriados_academicosFindManyArgs) {
-    return this.prisma.feriados_academicos.findMany(params);
+    const data = await this.prisma.feriados_academicos.findMany(params);
+    return data.map((item: any) => new FeriadoAcademico(item));
   }
 
   static async count(where?: Prisma.feriados_academicosWhereInput) {
@@ -13,26 +15,30 @@ export class FeriadoAcademicoRepository {
   }
 
   static async findById(id: string) {
-    return this.prisma.feriados_academicos.findUnique({
+    const data = await this.prisma.feriados_academicos.findUnique({
       where: { id },
     });
+    return data ? new FeriadoAcademico(data) : null;
   }
 
   static async create(data: Prisma.feriados_academicosCreateInput) {
-    return this.prisma.feriados_academicos.create({ data });
+    const result = await this.prisma.feriados_academicos.create({ data });
+    return new FeriadoAcademico(result);
   }
 
   static async update(id: string, data: Prisma.feriados_academicosUpdateInput) {
-    return this.prisma.feriados_academicos.update({
+    const result = await this.prisma.feriados_academicos.update({
       where: { id },
       data,
     });
+    return new FeriadoAcademico(result);
   }
 
   static async delete(id: string) {
-    return this.prisma.feriados_academicos.delete({
+    const result = await this.prisma.feriados_academicos.delete({
       where: { id },
     });
+    return new FeriadoAcademico(result);
   }
 
   static async updateMany(

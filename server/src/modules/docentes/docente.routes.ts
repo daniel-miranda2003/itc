@@ -8,8 +8,8 @@ router.use(passport.authenticate("jwt", { session: false }));
 router.get("/", DocenteController.getAll);
 router.get("/:id", DocenteController.getById);
 router.post("/", DocenteController.create);
+router.patch("/", DocenteController.bulkDisable);
 router.patch("/:id", DocenteController.update);
 router.delete("/:id", DocenteController.delete);
-router.post("/bulk-disable", DocenteController.bulkDisable);
 
 export default router;

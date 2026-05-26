@@ -29,7 +29,7 @@ export class AulaController {
   static async create(req: Request, res: Response, next: NextFunction) {
     try {
       const data = createAulaDto.parse(req.body);
-      const result = await AulaService.create(data);
+      const result = await AulaService.create(data, req.user?.id);
       ok(res, result, "Aula creada exitosamente");
     } catch (error: any) {
       if (error.message === "Ya existe un aula con ese código") {
@@ -44,7 +44,7 @@ export class AulaController {
     try {
       const id = req.params.id as string;
       const data = updateAulaDto.parse(req.body);
-      const result = await AulaService.update(id, data);
+      const result = await AulaService.update(id, data, req.user?.id);
       ok(res, result, "Aula actualizada exitosamente");
     } catch (error: any) {
       badRequest(res, error.message);

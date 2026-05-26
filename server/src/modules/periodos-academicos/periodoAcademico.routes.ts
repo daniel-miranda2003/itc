@@ -7,8 +7,8 @@ const router = Router();
 router.use(passport.authenticate("jwt", { session: false }));
 router.get("/", PeriodoAcademicoController.getAll);
 router.post("/", PeriodoAcademicoController.create);
+router.patch("/", PeriodoAcademicoController.bulkDisable);
 router.patch("/:id", PeriodoAcademicoController.update);
-router.post("/bulk-disable", PeriodoAcademicoController.bulkDisable);
-router.patch("/:id/set-actual", PeriodoAcademicoController.setActual);
+router.patch("/:id/establecer-actual", PeriodoAcademicoController.setActual);
 
 export default router;

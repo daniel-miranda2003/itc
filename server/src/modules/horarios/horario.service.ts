@@ -1,5 +1,5 @@
 import { db } from "@/config/db";
-import { HorarioBody } from "@/modules/cursos/horario.dto";
+import { HorarioBody } from "@/modules/horarios/horario.dto";
 import { formatDate, formatDateTime } from "@/utils/date";
 
 const DIA_ORDEN: Record<string, number> = {
@@ -255,7 +255,7 @@ export class HorarioService {
     horarioId?: string;
     cursoId?: string;
   }) {
-    const { diaSemana, horaInicio, horaFin, horarioId } = params;
+    const { diaSemana, horaInicio, horaFin, horarioId, cursoId } = params;
 
     const todasAulas = await db.aulas.findMany({
       where: { estado: true },
@@ -286,6 +286,7 @@ export class HorarioService {
         AND ${horaInicio}  < hc."horaFin"
         AND ${horaFin}     > hc."horaInicio"
         AND (${horarioId ?? null}::uuid IS NULL OR hc.id <> ${horarioId ?? null}::uuid)
+        AND (${cursoId ?? null}::uuid IS NULL OR p."cursoId" <> ${cursoId ?? null}::uuid)
       LIMIT 200
     `;
     const ocupadasMap = new Map<string, AulaOcupada>();

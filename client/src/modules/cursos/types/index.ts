@@ -10,6 +10,8 @@ export interface Curso {
   estado: boolean;
   creadoEn: string;
   actualizadoEn: string;
+  creadoPorUser?: { id: string; nombreUsuario: string };
+  actualizadoPorUser?: { id: string; nombreUsuario: string };
   modalidad: { id: string; nombre: string };
   programa: { id: string; nombre: string };
   periodo: { id: string; nombre: string };

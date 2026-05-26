@@ -8,8 +8,8 @@ const router = Router();
 router.use(passport.authenticate("jwt", { session: false }));
 router.get("/", PermisoController.list);
 router.post("/", PermisoController.create);
+router.patch("/", PermisoController.bulkDisable);
 router.put("/:id", PermisoController.update);
 router.delete("/:id", PermisoController.delete);
-router.post("/bulk-disable", PermisoController.bulkDisable);
 
 export default router;

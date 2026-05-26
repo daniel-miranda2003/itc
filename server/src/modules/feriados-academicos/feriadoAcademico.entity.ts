@@ -1,3 +1,17 @@
-import { feriados_academicos } from "@prisma/client";
+export class FeriadoAcademico {
+  id!: string;
+  nombre!: string;
+  creadoPor?: string | null;
+  actualizadoPor?: string | null;
+  creadoEn!: Date;
+  actualizadoEn!: Date;
+  estado!: boolean;
+  dia!: number;
+  mes!: number;
 
-export type FeriadoAcademico = feriados_academicos;
+  constructor(data?: Partial<FeriadoAcademico>) {
+    if (data) {
+      Object.assign(this, data);
+    }
+  }
+}

@@ -41,10 +41,7 @@ export const feriadoAcademicoService = {
   bulkDisable: async (
     ids: string[],
   ): Promise<ApiResponse<{ modified: number }>> => {
-    const response = await apiClient.post(
-      "/feriados-academicos/bulk-disable",
-      { ids },
-    );
+    const response = await apiClient.patch("/feriados-academicos", { ids });
     return response.data;
   },
 };

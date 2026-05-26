@@ -75,14 +75,14 @@ const permisosPorModulo = computed(() => {
       <div class="grid grid-cols-2 border-b border-gray-100 dark:border-white/5">
         <div class="flex flex-col items-center py-5 border-r border-gray-100 dark:border-white/5">
           <div class="flex items-center gap-2 mb-1">
-            <Lock class="w-4 h-4 text-indigo-500" />
+            <Lock class="w-4 h-4 text-primary-500" />
             <span class="text-2xl font-black text-gray-900 dark:text-white">{{ rol.permisos?.length ?? 0 }}</span>
           </div>
           <span class="text-[10px] font-black uppercase tracking-widest text-gray-400">Permisos</span>
         </div>
         <div class="flex flex-col items-center py-5">
           <div class="flex items-center gap-2 mb-1">
-            <Users class="w-4 h-4 text-emerald-500" />
+            <Users class="w-4 h-4 text-primary-500" />
             <span class="text-2xl font-black text-gray-900 dark:text-white">{{ rol._count?.usuarios ?? 0 }}</span>
           </div>
           <span class="text-[10px] font-black uppercase tracking-widest text-gray-400">Usuarios</span>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { estadoChips } from "@/shared/constants/table";
 import { ref, onMounted, computed } from "vue";
 import { useRouter } from "vue-router";
 import { useCursos } from "@/modules/cursos/composables/useCursos";
@@ -23,9 +24,11 @@ import {
   DollarSign,
   Eye,
   Edit2,
+  Shield,
 } from "lucide-vue-next";
 import SummaryBar from "@/shared/components/table/SummaryBar.vue";
 import SearchField from "@/shared/components/table/SearchField.vue";
+import FilterChips from "@/shared/components/table/FilterChips.vue";
 import StatusPill from "@/shared/components/table/StatusPill.vue";
 import RowActions from "@/shared/components/table/RowActions.vue";
 import EntityCell from "@/shared/components/table/EntityCell.vue";
@@ -33,6 +36,7 @@ import RowsPerPage from "@/shared/components/table/RowsPerPage.vue";
 
 const router = useRouter();
 const toast = useToast();
+const estadoChipItems = estadoChips();
 const {
   cursos,
   loading,
@@ -267,6 +271,13 @@ const executeDelete = async () => {
           />
           <RowsPerPage v-model="rowsPerPage" label="Filas" @update:model-value="cardPage = 0" />
         </div>
+        <div class="table-toolbar-row">
+          <FilterChips
+            v-model="lazyParams.filters.estado"
+            :chips="estadoChipItems"
+            @change="onFilter"
+          />
+        </div>
       </div>
 
       <div v-if="loading" class="p-6 table-datatable-wrapper">
@@ -394,7 +405,7 @@ const executeDelete = async () => {
             >
               <template #body="slotProps">
                 <span class="text-[10px] font-black text-gray-400 uppercase">{{
-                  slotProps.data.creadoPor?.split("-")[0] || "SISTEMA"
+                  slotProps.data.creadoPorUser?.nombreUsuario || "SISTEMA"
                 }}</span>
               </template>
             </Column>
@@ -455,6 +466,45 @@ const executeDelete = async () => {
             <div
               class="flex flex-col gap-2 mb-4 p-3 bg-gray-50/50 dark:bg-white/5 rounded-xl border border-gray-100 dark:border-white/5"
             >
+              <div class="flex items-center justify-between">
+                <div
+                  class="flex items-center gap-2 text-[9px] font-black text-gray-400 uppercase tracking-wider"
+                >
+                  <Calendar class="w-3 h-3" /> Registro
+                </div>
+                <span
+                  class="text-[10px] font-bold text-gray-600 dark:text-gray-300"
+                >
+                  {{ curso.creadoEn }}
+                </span>
+              </div>
+              <div class="flex items-center justify-between">
+                <div
+                  class="flex items-center gap-2 text-[9px] font-black text-gray-400 uppercase tracking-wider"
+                >
+                  <Clock class="w-3 h-3" /> Actualizado
+                </div>
+                <span
+                  class="text-[10px] font-bold text-gray-600 dark:text-gray-300"
+                >
+                  {{ curso.actualizadoEn }}
+                </span>
+              </div>
+              <div
+                v-if="curso.actualizadoPorUser"
+                class="flex items-center justify-between"
+              >
+                <div
+                  class="flex items-center gap-2 text-[9px] font-black text-gray-400 uppercase tracking-wider"
+                >
+                  <Shield class="w-3 h-3" /> Responsable
+                </div>
+                <span
+                  class="text-[10px] font-bold text-gray-600 dark:text-gray-300"
+                >
+                  {{ curso.actualizadoPorUser?.nombreUsuario || "—" }}
+                </span>
+              </div>
               <div class="flex items-center justify-between">
                 <div
                   class="flex items-center gap-1.5 text-[10px] font-black text-gray-400 uppercase tracking-wider"

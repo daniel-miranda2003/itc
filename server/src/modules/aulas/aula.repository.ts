@@ -1,11 +1,13 @@
 import { db } from "@/config/db";
 import { Prisma } from "@prisma/client";
+import { Aula } from "@/modules/aulas/aula.entity";
 
 export class AulaRepository {
   private static readonly prisma = db;
 
   static async findMany(params: Prisma.aulasFindManyArgs) {
-    return this.prisma.aulas.findMany(params);
+    const data = await this.prisma.aulas.findMany(params);
+    return data.map((item: any) => new Aula(item));
   }
 
   static async count(where?: Prisma.aulasWhereInput) {
@@ -13,32 +15,37 @@ export class AulaRepository {
   }
 
   static async findById(id: string) {
-    return this.prisma.aulas.findFirst({
+    const data = await this.prisma.aulas.findFirst({
       where: { id },
     });
+    return data ? new Aula(data) : null;
   }
 
   static async findByCodigo(codigo: string) {
-    return this.prisma.aulas.findFirst({
+    const data = await this.prisma.aulas.findFirst({
       where: { codigo },
     });
+    return data ? new Aula(data) : null;
   }
 
   static async create(data: Prisma.aulasCreateInput) {
-    return this.prisma.aulas.create({ data });
+    const result = await this.prisma.aulas.create({ data });
+    return new Aula(result);
   }
 
   static async update(id: string, data: Prisma.aulasUpdateInput) {
-    return this.prisma.aulas.update({
+    const result = await this.prisma.aulas.update({
       where: { id },
       data,
     });
+    return new Aula(result);
   }
 
   static async delete(id: string) {
-    return this.prisma.aulas.delete({
+    const result = await this.prisma.aulas.delete({
       where: { id },
     });
+    return new Aula(result);
   }
 
   static async updateMany(

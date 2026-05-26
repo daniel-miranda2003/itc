@@ -566,14 +566,6 @@ const getConflictosItem = (h: Horario) => {
       </p>
     </div>
 
-    <div
-      v-else-if="horarios.length === 0"
-      class="p-8 text-center border-2 border-dashed border-gray-200 dark:border-[#333] rounded-2xl"
-    >
-      <Clock class="w-8 h-8 text-gray-300 mx-auto mb-2" />
-      <p class="text-sm text-gray-400 font-bold">Sin horarios asignados</p>
-    </div>
-
     <div v-else class="space-y-2">
       <div
         v-for="h in horarios"

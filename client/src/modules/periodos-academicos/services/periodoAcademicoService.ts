@@ -41,7 +41,7 @@ export const periodoAcademicoService = {
   bulkDisable: async (
     ids: string[],
   ): Promise<ApiResponse<{ modified: number }>> => {
-    const response = await apiClient.post("/periodos-academicos/bulk-disable", {
+    const response = await apiClient.patch("/periodos-academicos", {
       ids,
     });
     return response.data;
@@ -49,7 +49,7 @@ export const periodoAcademicoService = {
 
   setActual: async (id: string): Promise<ApiResponse<null>> => {
     const response = await apiClient.patch(
-      `/periodos-academicos/${id}/set-actual`,
+      `/periodos-academicos/${id}/establecer-actual`,
     );
     return response.data;
   },

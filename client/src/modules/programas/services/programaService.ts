@@ -36,7 +36,7 @@ export const programaService = {
   bulkDisable: async (
     ids: string[],
   ): Promise<ApiResponse<{ modified: number }>> => {
-    const response = await apiClient.post("/programas/bulk-disable", { ids });
+    const response = await apiClient.patch("/programas", { ids });
     return response.data;
   },
 };

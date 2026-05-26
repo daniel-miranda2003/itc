@@ -45,12 +45,12 @@ export const userService = {
   bulkDisable: async (
     ids: string[],
   ): Promise<ApiResponse<{ modified: number }>> => {
-    const response = await apiClient.post("/usuarios/bulk-disable", { ids });
+    const response = await apiClient.patch("/usuarios", { ids });
     return response.data;
   },
 
   getRoles: async (): Promise<ApiResponse<Rol[]>> => {
-    const response = await apiClient.get("/roles/all-roles");
+    const response = await apiClient.get("/roles");
     return response.data;
   },
 };

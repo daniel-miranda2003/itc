@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { estadoChips } from "@/shared/constants/table";
 import { ref, onMounted, computed } from "vue";
 import { useRouter } from "vue-router";
 import { useDocentes } from "@/modules/docentes/composables/useDocentes";
@@ -22,9 +23,12 @@ import {
   Calendar,
   Eye,
   Edit2,
+  Clock,
+  Shield,
 } from "lucide-vue-next";
 import SummaryBar from "@/shared/components/table/SummaryBar.vue";
 import SearchField from "@/shared/components/table/SearchField.vue";
+import FilterChips from "@/shared/components/table/FilterChips.vue";
 import StatusPill from "@/shared/components/table/StatusPill.vue";
 import RowActions from "@/shared/components/table/RowActions.vue";
 import EntityCell from "@/shared/components/table/EntityCell.vue";
@@ -32,6 +36,7 @@ import RowsPerPage from "@/shared/components/table/RowsPerPage.vue";
 
 const router = useRouter();
 const toast = useToast();
+const estadoChipItems = estadoChips();
 const {
   docentes,
   loading,
@@ -268,6 +273,13 @@ const executeToggleStatus = async () => {
           />
           <RowsPerPage v-model="rowsPerPage" label="Filas" @update:model-value="cardPage = 0" />
         </div>
+        <div class="table-toolbar-row">
+          <FilterChips
+            v-model="lazyParams.filters.estado"
+            :chips="estadoChipItems"
+            @change="onFilter"
+          />
+        </div>
       </div>
       <div v-if="loading" class="p-6 table-datatable-wrapper">
         <DataTable :value="Array(5).fill({})" class="table-datatable">
@@ -395,7 +407,7 @@ const executeToggleStatus = async () => {
             >
               <template #body="slotProps">
                 <span class="text-[10px] font-black text-gray-400 uppercase">{{
-                  slotProps.data.creadoPor?.split("-")[0] || "SISTEMA"
+                  slotProps.data.creadoPorUser?.nombreUsuario || "SISTEMA"
                 }}</span>
               </template>
             </Column>
@@ -461,12 +473,39 @@ const executeToggleStatus = async () => {
                   <div
                     class="flex items-center gap-2 text-[9px] font-black text-gray-400 uppercase tracking-wider"
                   >
-                    <Calendar class="w-3 h-3" /> Creado
+                    <Calendar class="w-3 h-3" /> Registro
                   </div>
                   <span
                     class="text-[10px] font-bold text-gray-600 dark:text-gray-300"
                   >
                     {{ docente.creadoEn }}
+                  </span>
+                </div>
+                <div class="flex items-center justify-between">
+                  <div
+                    class="flex items-center gap-2 text-[9px] font-black text-gray-400 uppercase tracking-wider"
+                  >
+                    <Clock class="w-3 h-3" /> Actualizado
+                  </div>
+                  <span
+                    class="text-[10px] font-bold text-gray-600 dark:text-gray-300"
+                  >
+                    {{ docente.actualizadoEn }}
+                  </span>
+                </div>
+                <div
+                  v-if="docente.actualizadoPorUser"
+                  class="flex items-center justify-between"
+                >
+                  <div
+                    class="flex items-center gap-2 text-[9px] font-black text-gray-400 uppercase tracking-wider"
+                  >
+                    <Shield class="w-3 h-3" /> Responsable
+                  </div>
+                  <span
+                    class="text-[10px] font-bold text-gray-600 dark:text-gray-300"
+                  >
+                    {{ docente.actualizadoPorUser?.nombreUsuario || "—" }}
                   </span>
                 </div>
                 <div

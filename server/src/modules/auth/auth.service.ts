@@ -8,58 +8,95 @@ export class AuthService {
   static async login(data: LoginDto) {
     const usuario = await db.usuarios.findUnique({
       where: { correo: data.correo },
-      include: { roles: true },
+      include: {
+        roles: {
+          include: {
+            permisos: {
+              select: {
+                nombre: true,
+                modulo: true,
+              },
+            },
+          },
+        },
+      },
     });
 
-    if (!usuario) {
+    if (usuario) {
+      if (!usuario.estado) {
+        throw new Error("Usuario inactivo");
+      }
+
+      const isMatch = await bcrypt.compare(data.contrasena, usuario.contrasena);
+      if (!isMatch) {
+        throw new Error("Credenciales incorrectas");
+      }
+
+      const token = jwt.sign(
+        { id: usuario.id, tipo: "usuario", rol: usuario.roles?.nombre },
+        env.JWT_SECRET as Secret,
+        { expiresIn: env.JWT_EXPIRES_IN } as SignOptions,
+      );
+
+      return {
+        usuario: {
+          id: usuario.id,
+          correo: usuario.correo,
+          nombreUsuario: usuario.nombreUsuario,
+          rol: usuario.roles,
+          tipo: "usuario" as const,
+          imagen: usuario.imagen,
+        },
+        token,
+      };
+    }
+
+    const docente = await db.docentes.findUnique({
+      where: { correo: data.correo },
+    });
+
+    if (!docente) {
       throw new Error("Credenciales incorrectas");
     }
 
-    if (!usuario.estado) {
+    if (!docente.estado) {
       throw new Error("Usuario inactivo");
     }
 
-    const isMatch = await bcrypt.compare(data.contrasena, usuario.contrasena);
+    const isMatch = await bcrypt.compare(
+      data.contrasena,
+      docente.contrasena || "",
+    );
     if (!isMatch) {
       throw new Error("Credenciales incorrectas");
     }
 
-    const tokenPayload = {
-      id: usuario.id,
-      rol: usuario.roles?.nombre,
-    };
-
     const token = jwt.sign(
-      tokenPayload,
+      { id: docente.id, tipo: "docente", rol: "DOCENTE" },
       env.JWT_SECRET as Secret,
-      {
-        expiresIn: env.JWT_EXPIRES_IN,
-      } as SignOptions,
+      { expiresIn: env.JWT_EXPIRES_IN } as SignOptions,
     );
 
     return {
       usuario: {
-        id: usuario.id,
-        correo: usuario.correo,
-        nombreUsuario: usuario.nombreUsuario,
-        rol: usuario.roles?.nombre,
+        id: docente.id,
+        correo: docente.correo,
+        nombreUsuario: `${docente.nombre} ${docente.apellido}`,
+        rol: { nombre: "DOCENTE" },
+        tipo: "docente" as const,
+        nombre: docente.nombre,
+        apellido: docente.apellido,
+        imagen: null,
       },
       token,
     };
   }
 
-  static async refresh(userId: string, rol: string) {
-    const tokenPayload = {
-      id: userId,
-      rol: rol,
-    };
-
+  static async refresh(userId: string, rol: string, tipo?: string) {
     const token = jwt.sign(
-      tokenPayload,
+      { id: userId, rol, tipo: tipo || "usuario" },
       env.JWT_SECRET as Secret,
-      {
-        expiresIn: env.JWT_EXPIRES_IN,
-      } as SignOptions,
+      { expiresIn: env.JWT_EXPIRES_IN } as SignOptions,
     );
 
     return { token };

@@ -1,11 +1,13 @@
 import { db } from "@/config/db";
 import { Prisma } from "@prisma/client";
+import { Programa } from "@/modules/programas/programa.entity";
 
 export class ProgramaRepository {
   private static readonly prisma = db;
 
   static async findMany(params: Prisma.programasFindManyArgs) {
-    return this.prisma.programas.findMany(params);
+    const data = await this.prisma.programas.findMany(params);
+    return data.map((item: any) => new Programa(item));
   }
 
   static async count(where?: Prisma.programasWhereInput) {
@@ -13,38 +15,44 @@ export class ProgramaRepository {
   }
 
   static async findById(id: string) {
-    return this.prisma.programas.findFirst({
+    const data = await this.prisma.programas.findFirst({
       where: { id },
     });
+    return data ? new Programa(data) : null;
   }
 
   static async findByCodigo(codigo: string) {
-    return this.prisma.programas.findFirst({
+    const data = await this.prisma.programas.findFirst({
       where: { codigo },
     });
+    return data ? new Programa(data) : null;
   }
 
   static async findByNombre(nombre: string) {
-    return this.prisma.programas.findFirst({
+    const data = await this.prisma.programas.findFirst({
       where: { nombre },
     });
+    return data ? new Programa(data) : null;
   }
 
   static async create(data: Prisma.programasCreateInput) {
-    return this.prisma.programas.create({ data });
+    const result = await this.prisma.programas.create({ data });
+    return new Programa(result);
   }
 
   static async update(id: string, data: Prisma.programasUpdateInput) {
-    return this.prisma.programas.update({
+    const result = await this.prisma.programas.update({
       where: { id },
       data,
     });
+    return new Programa(result);
   }
 
   static async delete(id: string) {
-    return this.prisma.programas.delete({
+    const result = await this.prisma.programas.delete({
       where: { id },
     });
+    return new Programa(result);
   }
 
   static async updateMany(

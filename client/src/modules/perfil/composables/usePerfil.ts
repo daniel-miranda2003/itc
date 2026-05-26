@@ -33,8 +33,11 @@ export function usePerfilModule() {
   });
 
   const fetchProfile = async () => {
-    if (!authStore.isAuthenticated) {
+    loading.value = true;
+    try {
       await authStore.fetchProfile();
+    } finally {
+      loading.value = false;
     }
   };
 
@@ -65,6 +68,31 @@ export function usePerfilModule() {
       return true;
     } catch (error: any) {
       const detail = error.response?.data?.message || "Error al actualizar perfil";
+      toast.add({
+        severity: "error",
+        summary: "Error",
+        detail,
+        life: 3000,
+      });
+      return false;
+    }
+  };
+
+  const updateProfileImage = async (file: File) => {
+    try {
+      const formData = new FormData();
+      formData.append("imagen", file);
+      const response = await perfilService.uploadImage(formData);
+      authStore.setUser(response.data);
+      toast.add({
+        severity: "success",
+        summary: "Éxito",
+        detail: "Foto de perfil actualizada correctamente",
+        life: 3000,
+      });
+      return true;
+    } catch (error: any) {
+      const detail = error.response?.data?.message || "Error al actualizar foto de perfil";
       toast.add({
         severity: "error",
         summary: "Error",
@@ -125,6 +153,7 @@ export function usePerfilModule() {
     fetchProfile,
     fetchDevices,
     updateProfile,
+    updateProfileImage,
     changePassword,
     getBrowserIcon,
     getOSIcon,

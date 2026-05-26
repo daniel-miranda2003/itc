@@ -25,12 +25,33 @@ const opts: StrategyOptions = {
 passport.use(
   new JwtStrategy(opts, async (jwtPayload, done) => {
     try {
+      if (jwtPayload.tipo === "docente") {
+        const docente = await db.docentes.findUnique({
+          where: { id: jwtPayload.id },
+        });
+        if (docente) {
+          return done(null, { ...docente, tipo: "docente" } as any);
+        }
+        return done(null, false);
+      }
+
       const user = await db.usuarios.findUnique({
         where: { id: jwtPayload.id },
-        include: { roles: true },
+        include: { 
+          roles: { 
+            include: { 
+              permisos: { 
+                select: { 
+                  nombre: true, 
+                  modulo: true 
+                } 
+              } 
+            } 
+          } 
+        },
       });
       if (user) {
-        return done(null, user);
+        return done(null, { ...user, tipo: "usuario" } as any);
       }
       return done(null, false);
     } catch (error) {

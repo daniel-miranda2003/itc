@@ -1,10 +1,12 @@
+import path from "path";
+import fs from "fs";
 import { Request, Response, NextFunction } from "express";
 import { ok, badRequest, unauthorized } from "@/utils/response";
 import { serializeUsuario } from "@/modules/usuarios/usuario.service";
-import { UsuarioRepository } from "@/modules/usuarios/usuario.repository";
-import { UAParser } from "ua-parser-js";
-import bcrypt from "bcryptjs";
-import { formatDateTime } from "@/utils/date";
+import { serializeAuthUser, isDocente } from "@/modules/auth/auth.serializer";
+import { PerfilService } from "./perfil.service";
+import { updateProfileDto, cambiarPasswordDto } from "./perfil.dto";
+import { uploadProfileImage } from "@/utils/upload";
 
 export class PerfilController {
   static async getProfile(
@@ -13,11 +15,17 @@ export class PerfilController {
     next: NextFunction,
   ): Promise<void> {
     try {
-      if (!req.user) {
+      const user = req.user as any;
+      if (!user) {
         unauthorized(res);
         return;
       }
-      ok(res, serializeUsuario(req.user), "Perfil obtenido");
+      if (isDocente(user)) {
+        ok(res, serializeAuthUser(user), "Perfil obtenido");
+        return;
+      }
+      const fullProfile = await PerfilService.getProfile(user.id);
+      ok(res, serializeUsuario(fullProfile), "Perfil obtenido");
     } catch (error) {
       next(error);
     }
@@ -34,39 +42,30 @@ export class PerfilController {
         unauthorized(res);
         return;
       }
-      const { nombreUsuario, correo } = req.body;
-      if (correo && correo !== user.correo) {
-        const existing = await UsuarioRepository.findByEmail(correo);
-        if (existing) {
-          badRequest(res, "El correo ya está en uso");
-          return;
-        }
+      if (isDocente(user)) {
+        badRequest(res, "Los docentes no pueden editar su perfil desde aquí");
+        return;
       }
-      if (nombreUsuario && nombreUsuario !== user.nombreUsuario) {
-        const existing = await UsuarioRepository.findByUsername(nombreUsuario);
-        if (existing) {
-          badRequest(res, "El nombre de usuario ya está en uso");
-          return;
-        }
-      }
-      const updated = await UsuarioRepository.update(user.id, {
-        nombreUsuario: nombreUsuario || user.nombreUsuario,
-        correo: correo || user.correo,
-        actualizadoEn: new Date(),
-      });
-
-      const fullUser = await UsuarioRepository.findMany({
-        where: { id: updated.id },
-        include: { roles: { select: { id: true, nombre: true } } },
-      });
-
+      const data = updateProfileDto.parse(req.body);
+      const updatedUser = await PerfilService.updateProfile(
+        user.id,
+        data,
+        user,
+      );
       ok(
         res,
-        serializeUsuario(fullUser[0]),
+        serializeUsuario(updatedUser),
         "Perfil actualizado correctamente",
       );
-    } catch (error) {
-      next(error);
+    } catch (error: any) {
+      if (
+        error.message === "El correo ya está en uso" ||
+        error.message === "El nombre de usuario ya está en uso"
+      ) {
+        badRequest(res, error.message);
+      } else {
+        next(error);
+      }
     }
   }
 
@@ -77,19 +76,10 @@ export class PerfilController {
   ): Promise<void> {
     try {
       const ua = req.headers["user-agent"];
-      const parser = new UAParser(ua);
-      const result = parser.getResult();
+      const ip = req.ip || req.socket.remoteAddress || "127.0.0.1";
+      const devices = await PerfilService.getDevices(ua, ip);
 
-      const dispositivoActual = {
-        id: "current",
-        navegador: `${result.browser.name || "Desconocido"} ${result.browser.version || ""}`,
-        sistemaOperativo: `${result.os.name || "Desconocido"} ${result.os.version || ""}`,
-        ip: req.ip || req.socket.remoteAddress || "127.0.0.1",
-        actual: true,
-        ultimoAcceso: formatDateTime(new Date()),
-      };
-
-      ok(res, [dispositivoActual], "Dispositivos obtenidos");
+      ok(res, devices, "Dispositivos obtenidos");
     } catch (error) {
       next(error);
     }
@@ -106,29 +96,81 @@ export class PerfilController {
         unauthorized(res);
         return;
       }
-
-      const { currentPassword, newPassword } = req.body;
-
-      if (!currentPassword || !newPassword) {
-        badRequest(res, "Datos insuficientes");
+      if (isDocente(user)) {
+        badRequest(res, "Los docentes no pueden cambiar su contraseña desde aquí");
         return;
       }
 
-      const isMatch = await bcrypt.compare(currentPassword, user.contrasena);
-      if (!isMatch) {
-        badRequest(res, "La contraseña actual es incorrecta");
-        return;
-      }
-
-      const salt = await bcrypt.genSalt(10);
-      const hashed = await bcrypt.hash(newPassword, salt);
-
-      await UsuarioRepository.update(user.id, {
-        contrasena: hashed,
-        actualizadoEn: new Date(),
-      });
+      const data = cambiarPasswordDto.parse(req.body);
+      await PerfilService.cambiarPassword(user.id, data, user);
 
       ok(res, null, "Contraseña cambiada exitosamente");
+    } catch (error: any) {
+      if (error.message === "La contraseña actual es incorrecta") {
+        badRequest(res, error.message);
+      } else {
+        next(error);
+      }
+    }
+  }
+
+  static handleImageUpload(
+    req: Request,
+    res: Response,
+    next: NextFunction,
+  ): void {
+    uploadProfileImage(req, res, (err) => {
+      if (err) {
+        return res.status(400).json({
+          success: false,
+          message: err instanceof Error ? err.message : "Error al subir imagen",
+        });
+      }
+      next();
+    });
+  }
+
+  static async updateImage(
+    req: Request,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> {
+    try {
+      const user = req.user as any;
+      if (!user) {
+        unauthorized(res);
+        return;
+      }
+      if (isDocente(user)) {
+        badRequest(res, "Los docentes no pueden cambiar su imagen desde aquí");
+        return;
+      }
+
+      if (!(req as any).file) {
+        badRequest(res, "Debe seleccionar una imagen");
+        return;
+      }
+
+      const file = (req as any).file;
+      const relativePath = file.path
+        .replace(process.cwd() + path.sep, "")
+        .replace(/\\/g, "/");
+
+      const oldImage = await PerfilService.getImage(user.id);
+
+      const updatedUser = await PerfilService.updateImage(
+        user.id,
+        relativePath,
+      );
+
+      if (oldImage) {
+        const oldPath = path.join(process.cwd(), oldImage);
+        if (fs.existsSync(oldPath)) {
+          fs.unlinkSync(oldPath);
+        }
+      }
+
+      ok(res, serializeUsuario(updatedUser), "Imagen actualizada correctamente");
     } catch (error) {
       next(error);
     }

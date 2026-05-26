@@ -80,6 +80,8 @@ export class CursoService {
         modalidades: { select: { id: true, nombre: true } },
         programas: { select: { id: true, nombre: true } },
         periodos_academicos: { select: { id: true, nombre: true } },
+        creadoPorUser: { select: { id: true, nombreUsuario: true } },
+        actualizadoPorUser: { select: { id: true, nombreUsuario: true } },
         paralelos: {
           where: docenteId ? { docenteId } : undefined,
           include: {
@@ -142,9 +144,12 @@ export class CursoService {
         modalidades: { select: { id: true, nombre: true } },
         programas: { select: { id: true, nombre: true } },
         periodos_academicos: { select: { id: true, nombre: true } },
+        creadoPorUser: { select: { id: true, nombreUsuario: true } },
+        actualizadoPorUser: { select: { id: true, nombreUsuario: true } },
         paralelos: {
           include: {
             docentes: { select: { id: true, nombre: true, apellido: true } },
+            _count: { select: { matriculas: true } },
             horarios_curso: {
               include: {
                 aulas: {
@@ -379,8 +384,18 @@ export class CursoService {
         );
       }
       if (data.paralelos) {
+        const existingParalelos = await CursoRepository.findManyParalelos(
+          { where: { cursoId: id }, include: { horarios_curso: true } },
+          tx,
+        );
+        const existingParalelosMap = new Map(
+          existingParalelos.map((p: any) => [p.id, p]),
+        );
+        const incomingParaleloIds = new Set<string>();
+
         for (const paraleloData of data.paralelos) {
           if (paraleloData.id) {
+            incomingParaleloIds.add(paraleloData.id);
             await CursoRepository.updateParalelo(
               {
                 where: { id: paraleloData.id },
@@ -398,7 +413,7 @@ export class CursoService {
                     capacidadMaxima: paraleloData.capacidadMaxima,
                   }),
                   ...(paraleloData.docenteId !== undefined && {
-                    docenteId: paraleloData.docenteId,
+                    docenteId: paraleloData.docenteId ?? undefined,
                   }),
                   ...(paraleloData.estado !== undefined && {
                     estado: paraleloData.estado,
@@ -407,6 +422,116 @@ export class CursoService {
                   actualizadoEn: new Date(),
                 },
               },
+              tx,
+            );
+
+            if (paraleloData.horarios) {
+              const existingHorarios = existingParalelosMap.get(paraleloData.id)
+                ?.horarios_curso as any[];
+              const existingHorariosMap = new Map(
+                (existingHorarios || []).map((h: any) => [h.id, h]),
+              );
+              const incomingHorarioIds = new Set<string>();
+
+              for (const horarioData of paraleloData.horarios) {
+                if (horarioData.id && existingHorariosMap.has(horarioData.id)) {
+                  incomingHorarioIds.add(horarioData.id);
+                  await CursoRepository.updateHorario(
+                    {
+                      where: { id: horarioData.id },
+                      data: {
+                        aulaId: horarioData.aulaId,
+                        diaSemana: horarioData.diaSemana,
+                        horaInicio: horarioData.horaInicio,
+                        horaFin: horarioData.horaFin,
+                        actualizadoEn: new Date(),
+                      },
+                    },
+                    tx,
+                  );
+                } else {
+                  await CursoRepository.createHorario(
+                    {
+                      data: {
+                        paraleloId: paraleloData.id,
+                        aulaId: horarioData.aulaId,
+                        diaSemana: horarioData.diaSemana,
+                        horaInicio: horarioData.horaInicio,
+                        horaFin: horarioData.horaFin,
+                        actualizadoEn: new Date(),
+                      },
+                    },
+                    tx,
+                  );
+                }
+              }
+
+              for (const existingId of existingHorariosMap.keys()) {
+                if (!incomingHorarioIds.has(existingId)) {
+                  await CursoRepository.deleteHorario(
+                    { where: { id: existingId } },
+                    tx,
+                  );
+                }
+              }
+            }
+          } else {
+            const paraleloCreado = await CursoRepository.createParalelo(
+              {
+                data: {
+                  codigo: paraleloData.codigo || "",
+                  nombre: (paraleloData.nombre || "").toUpperCase(),
+                  turno: (paraleloData.turno || "MANANA") as any,
+                  capacidadMaxima: paraleloData.capacidadMaxima || 30,
+                  docenteId: paraleloData.docenteId || "",
+                  cursoId: id,
+                  creadoPor: userId,
+                  actualizadoEn: new Date(),
+                },
+                include: {
+                  horarios_curso: {
+                    include: {
+                      aulas: {
+                        select: {
+                          id: true,
+                          codigo: true,
+                          nombre: true,
+                          capacidad: true,
+                        },
+                      },
+                    },
+                    orderBy: [{ diaSemana: "asc" }, { horaInicio: "asc" }],
+                  },
+                },
+              },
+              tx,
+            );
+
+            if (paraleloData.horarios && paraleloData.horarios.length > 0) {
+              const paraleloId = (paraleloCreado as any).id;
+              for (const horarioData of paraleloData.horarios) {
+                await CursoRepository.createHorario(
+                  {
+                    data: {
+                      paraleloId,
+                      aulaId: horarioData.aulaId,
+                      diaSemana: horarioData.diaSemana,
+                      horaInicio: horarioData.horaInicio,
+                      horaFin: horarioData.horaFin,
+                      actualizadoEn: new Date(),
+                    },
+                  },
+                  tx,
+                );
+              }
+            }
+          }
+        }
+
+        for (const existingId of existingParalelosMap.keys()) {
+          if (!incomingParaleloIds.has(existingId)) {
+            await CursoRepository.deleteParalelo(
+              { where: { id: existingId } },
               tx,
             );
           }
@@ -476,11 +601,18 @@ export class CursoService {
       programa: (c as any).programas,
       periodo: (c as any).periodos_academicos,
       docente: (c as any).docentes || (c.paralelos?.[0] as any)?.docentes,
+      creadoPorUser: c.creadoPorUser
+        ? { id: c.creadoPorUser.id, nombreUsuario: c.creadoPorUser.nombreUsuario }
+        : null,
+      actualizadoPorUser: c.actualizadoPorUser
+        ? { id: c.actualizadoPorUser.id, nombreUsuario: c.actualizadoPorUser.nombreUsuario }
+        : null,
       paralelos: c.paralelos?.map((p: any) => ({
         ...p,
         creadoEn: formatDateTime(p.creadoEn),
         actualizadoEn: formatDateTime(p.actualizadoEn),
         docente: p.docentes,
+        matriculasCount: p._count?.matriculas || 0,
         horarios: p.horarios_curso?.map((h: any) => ({
           ...h,
           creadoEn: formatDateTime(h.creadoEn),

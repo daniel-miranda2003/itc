@@ -29,7 +29,7 @@ export class PeriodoAcademicoController {
   static async create(req: Request, res: Response, next: NextFunction) {
     try {
       const data = createPeriodoAcademicoDto.parse(req.body);
-      const result = await PeriodoAcademicoService.create(data);
+      const result = await PeriodoAcademicoService.create(data, req.user?.id);
       ok(res, result, "Periodo acadÃ©mico creado exitosamente");
     } catch (error: any) {
       if (error.message === "El periodo acadÃ©mico ya existe") {
@@ -44,7 +44,7 @@ export class PeriodoAcademicoController {
     try {
       const id = req.params.id as string;
       const data = updatePeriodoAcademicoDto.parse(req.body);
-      const result = await PeriodoAcademicoService.update(id, data);
+      const result = await PeriodoAcademicoService.update(id, data, req.user?.id);
       ok(res, result, "Periodo acadÃ©mico actualizado exitosamente");
     } catch (error: any) {
       badRequest(res, error.message);

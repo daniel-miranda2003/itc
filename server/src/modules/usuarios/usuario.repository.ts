@@ -1,11 +1,13 @@
 import { db } from "@/config/db";
 import { Prisma } from "@prisma/client";
+import { Usuario } from "@/modules/usuarios/usuario.entity";
 
 export class UsuarioRepository {
   private static readonly prisma = db;
 
   static async findMany(params: Prisma.usuariosFindManyArgs) {
-    return this.prisma.usuarios.findMany(params);
+    const data = await this.prisma.usuarios.findMany(params);
+    return data.map((item: any) => new Usuario(item));
   }
 
   static async count(where?: Prisma.usuariosWhereInput) {
@@ -13,38 +15,44 @@ export class UsuarioRepository {
   }
 
   static async findById(id: string) {
-    return this.prisma.usuarios.findFirst({
+    const data = await this.prisma.usuarios.findFirst({
       where: { id },
     });
+    return data ? new Usuario(data) : null;
   }
 
   static async findByUsername(nombreUsuario: string) {
-    return this.prisma.usuarios.findFirst({
+    const data = await this.prisma.usuarios.findFirst({
       where: { nombreUsuario },
     });
+    return data ? new Usuario(data) : null;
   }
 
   static async findByEmail(correo: string) {
-    return this.prisma.usuarios.findFirst({
+    const data = await this.prisma.usuarios.findFirst({
       where: { correo },
     });
+    return data ? new Usuario(data) : null;
   }
 
   static async create(data: Prisma.usuariosCreateInput) {
-    return this.prisma.usuarios.create({ data });
+    const result = await this.prisma.usuarios.create({ data });
+    return new Usuario(result);
   }
 
   static async update(id: string, data: Prisma.usuariosUpdateInput) {
-    return this.prisma.usuarios.update({
+    const result = await this.prisma.usuarios.update({
       where: { id },
       data,
     });
+    return new Usuario(result);
   }
 
   static async delete(id: string) {
-    return this.prisma.usuarios.delete({
+    const result = await this.prisma.usuarios.delete({
       where: { id },
     });
+    return new Usuario(result);
   }
 
   static async updateMany(

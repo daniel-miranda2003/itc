@@ -7,6 +7,12 @@ const serializeAula = (aula: any) => ({
   ...aula,
   creadoEn: formatDateTime(aula.creadoEn),
   actualizadoEn: formatDateTime(aula.actualizadoEn),
+  creadoPorUser: aula.creadoPorUser
+    ? { id: aula.creadoPorUser.id, nombreUsuario: aula.creadoPorUser.nombreUsuario }
+    : null,
+  actualizadoPorUser: aula.actualizadoPorUser
+    ? { id: aula.actualizadoPorUser.id, nombreUsuario: aula.actualizadoPorUser.nombreUsuario }
+    : null,
 });
 
 export class AulaService {
@@ -42,6 +48,10 @@ export class AulaService {
         orderBy: sortField
           ? { [sortField]: sortOrder === 1 ? "asc" : "desc" }
           : { creadoEn: "desc" },
+        include: {
+          creadoPorUser: { select: { id: true, nombreUsuario: true } },
+          actualizadoPorUser: { select: { id: true, nombreUsuario: true } },
+        },
       }),
     ]);
 
@@ -78,6 +88,10 @@ export class AulaService {
       orderBy: params?.sortField
         ? { [params.sortField]: params.sortOrder === 1 ? "asc" : "desc" }
         : { nombre: "asc" },
+      include: {
+        creadoPorUser: { select: { id: true, nombreUsuario: true } },
+        actualizadoPorUser: { select: { id: true, nombreUsuario: true } },
+      },
     });
 
     return aulas.map(serializeAula);

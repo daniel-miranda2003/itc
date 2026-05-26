@@ -36,7 +36,7 @@ export const aulaService = {
   bulkDisable: async (
     ids: string[],
   ): Promise<ApiResponse<{ modified: number }>> => {
-    const response = await apiClient.post("/aulas/bulk-disable", { ids });
+    const response = await apiClient.patch("/aulas", { ids });
     return response.data;
   },
 };

@@ -1,11 +1,13 @@
 import { db } from "@/config/db";
 import { Prisma } from "@prisma/client";
+import { PeriodoAcademico } from "@/modules/periodos-academicos/periodoAcademico.entity";
 
 export class PeriodoAcademicoRepository {
   private static readonly prisma = db;
 
   static async findMany(params: Prisma.periodos_academicosFindManyArgs) {
-    return this.prisma.periodos_academicos.findMany(params);
+    const data = await this.prisma.periodos_academicos.findMany(params);
+    return data.map((item: any) => new PeriodoAcademico(item));
   }
 
   static async count(where?: Prisma.periodos_academicosWhereInput) {
@@ -13,35 +15,43 @@ export class PeriodoAcademicoRepository {
   }
 
   static async findById(id: string) {
-    return this.prisma.periodos_academicos.findUnique({
+    const data = await this.prisma.periodos_academicos.findUnique({
       where: { id },
     });
+    return data ? new PeriodoAcademico(data) : null;
   }
 
   static async findByNombre(nombre: string) {
-    return this.prisma.periodos_academicos.findFirst({
+    const data = await this.prisma.periodos_academicos.findFirst({
       where: { nombre },
     });
+    return data ? new PeriodoAcademico(data) : null;
   }
 
   static async create(data: Prisma.periodos_academicosCreateInput) {
-    return this.prisma.periodos_academicos.create({ data });
+    const result = await this.prisma.periodos_academicos.create({ data });
+    return new PeriodoAcademico(result);
   }
 
   static async update(id: string, data: Prisma.periodos_academicosUpdateInput) {
-    return this.prisma.periodos_academicos.update({
+    const result = await this.prisma.periodos_academicos.update({
       where: { id },
       data,
     });
+    return new PeriodoAcademico(result);
   }
 
   static async delete(id: string) {
-    return this.prisma.periodos_academicos.delete({
+    const result = await this.prisma.periodos_academicos.delete({
       where: { id },
     });
+    return new PeriodoAcademico(result);
   }
 
-  static async updateMany(ids: string[], data: Prisma.periodos_academicosUpdateManyArgs["data"]) {
+  static async updateMany(
+    ids: string[],
+    data: Prisma.periodos_academicosUpdateManyArgs["data"],
+  ) {
     return this.prisma.periodos_academicos.updateMany({
       where: { id: { in: ids } },
       data,
@@ -50,7 +60,7 @@ export class PeriodoAcademicoRepository {
 
   static async setAllNotActual() {
     return this.prisma.periodos_academicos.updateMany({
-      data: { esActual: false }
+      data: { esActual: false },
     });
   }
 }

@@ -33,6 +33,6 @@ export const rolService = {
   },
 
   async bulkDisable(ids: string[]) {
-    return api.post("/roles/bulk-disable", { ids });
+    return api.patch(`/roles`, { ids });
   },
 };

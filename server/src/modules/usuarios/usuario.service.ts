@@ -13,6 +13,12 @@ export const serializeUsuario = (u: any) => ({
   roles: undefined,
   creadoEn: formatDateTime(u.creadoEn),
   actualizadoEn: formatDateTime(u.actualizadoEn),
+  creadoPorUser: u.creadoPorUser
+    ? { id: u.creadoPorUser.id, nombreUsuario: u.creadoPorUser.nombreUsuario }
+    : undefined,
+  actualizadoPorUser: u.actualizadoPorUser
+    ? { id: u.actualizadoPorUser.id, nombreUsuario: u.actualizadoPorUser.nombreUsuario }
+    : undefined,
 });
 
 export class UsuarioService {

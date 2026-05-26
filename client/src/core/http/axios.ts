@@ -44,7 +44,7 @@ apiClient.interceptors.response.use(
       isRefreshing = true;
 
       try {
-        const refreshResponse = await apiClient.post("/auth/refresh");
+        const refreshResponse = await apiClient.post("/auth/actualizar-token");
         if (refreshResponse.data.success) {
           processQueue(null);
           return apiClient(originalRequest);

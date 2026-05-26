@@ -51,7 +51,7 @@ export const cursoService = {
   bulkDisable: async (
     ids: string[],
   ): Promise<ApiResponse<{ modified: number }>> => {
-    const response = await apiClient.post("/cursos/bulk-disable", { ids });
+    const response = await apiClient.patch("/cursos", { ids });
     return response.data;
   },
 

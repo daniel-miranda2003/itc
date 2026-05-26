@@ -14,6 +14,12 @@ const serializePeriodo = (p: any) => ({
   fechaFinRaw: p.fechaFin ? new Date(p.fechaFin).toISOString() : null,
   creadoEn: formatDateTime(p.creadoEn),
   actualizadoEn: formatDateTime(p.actualizadoEn),
+  creadoPorUser: p.creadoPorUser
+    ? { id: p.creadoPorUser.id, nombreUsuario: p.creadoPorUser.nombreUsuario }
+    : null,
+  actualizadoPorUser: p.actualizadoPorUser
+    ? { id: p.actualizadoPorUser.id, nombreUsuario: p.actualizadoPorUser.nombreUsuario }
+    : null,
 });
 
 export class PeriodoAcademicoService {
@@ -45,6 +51,10 @@ export class PeriodoAcademicoService {
         orderBy: sortField
           ? { [sortField]: sortOrder === 1 ? "asc" : "desc" }
           : { creadoEn: "desc" },
+        include: {
+          creadoPorUser: { select: { id: true, nombreUsuario: true } },
+          actualizadoPorUser: { select: { id: true, nombreUsuario: true } },
+        },
       }),
     ]);
 
@@ -75,6 +85,10 @@ export class PeriodoAcademicoService {
       orderBy: params?.sortField
         ? { [params.sortField]: params.sortOrder === 1 ? "asc" : "desc" }
         : { nombre: "asc" },
+      include: {
+        creadoPorUser: { select: { id: true, nombreUsuario: true } },
+        actualizadoPorUser: { select: { id: true, nombreUsuario: true } },
+      },
     });
     return periodos.map(serializePeriodo);
   }

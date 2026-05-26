@@ -12,6 +12,8 @@ export interface Usuario {
   creadoEn: string;
   actualizadoEn: string;
   creadoPor?: string;
+  creadoPorUser?: { id: string; nombreUsuario: string };
+  actualizadoPorUser?: { id: string; nombreUsuario: string };
 }
 
 export interface UsuarioForm {

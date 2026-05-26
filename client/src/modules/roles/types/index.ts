@@ -10,6 +10,14 @@ export interface Rol {
   _count?: {
     usuarios: number;
   };
+  creadoPorUser?: {
+    id: string;
+    nombreUsuario: string;
+  } | null;
+  actualizadoPorUser?: {
+    id: string;
+    nombreUsuario: string;
+  } | null;
 }
 
 export interface RolForm {

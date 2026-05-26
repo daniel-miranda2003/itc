@@ -7,23 +7,25 @@ datasource db {
 }
 
 model actividades {
-  id             String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  titulo         String           @db.VarChar(100)
-  descripcion    String?
-  tipo           TipoActividad    @default(OTRO)
-  pesoPct        Decimal?         @db.Decimal(5, 2)
-  fechaEntrega   DateTime?        @db.Timestamptz(6)
-  publicada      Boolean          @default(false)
-  estado         Boolean          @default(true)
-  docenteId      String           @db.Uuid
-  creadoPor      String?          @db.Uuid
-  actualizadoPor String?          @db.Uuid
-  creadoEn       DateTime         @default(now()) @db.Timestamptz(6)
-  actualizadoEn  DateTime         @db.Timestamptz(6)
-  paraleloId     String           @db.Uuid
-  docentes       docentes         @relation(fields: [docenteId], references: [id])
-  paralelos      paralelos        @relation(fields: [paraleloId], references: [id])
-  calificaciones calificaciones[]
+  id                                              String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  titulo                                          String           @db.VarChar(100)
+  descripcion                                     String?
+  tipo                                            TipoActividad    @default(OTRO)
+  pesoPct                                         Decimal?         @db.Decimal(5, 2)
+  fechaEntrega                                    DateTime?        @db.Timestamptz(6)
+  publicada                                       Boolean          @default(false)
+  estado                                          Boolean          @default(true)
+  docenteId                                       String           @db.Uuid
+  creadoPor                                       String?          @db.Uuid
+  actualizadoPor                                  String?          @db.Uuid
+  creadoEn                                        DateTime         @default(now()) @db.Timestamptz(6)
+  actualizadoEn                                   DateTime         @db.Timestamptz(6)
+  paraleloId                                      String           @db.Uuid
+  docentes                                        docentes         @relation(fields: [docenteId], references: [id])
+  paralelos                                       paralelos        @relation(fields: [paraleloId], references: [id])
+  calificaciones                                  calificaciones[]
+  creadoPorUser                                   usuarios?        @relation("actividades_creadoPorTousuarios", fields: [creadoPor], references: [id])
+  actualizadoPorUser                              usuarios?        @relation("actividades_actualizadoPorTousuarios", fields: [actualizadoPor], references: [id])
 
   @@index([creadoEn])
   @@index([docenteId])
@@ -77,17 +79,19 @@ model asistencias {
 }
 
 model aulas {
-  id             String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  codigo         String           @unique @db.VarChar(30)
-  nombre         String           @db.VarChar(100)
-  ubicacion      String?          @db.VarChar(120)
-  capacidad      Int?
-  estado         Boolean          @default(true)
-  creadoPor      String?          @db.Uuid
-  actualizadoPor String?          @db.Uuid
-  creadoEn       DateTime         @default(now()) @db.Timestamptz(6)
-  actualizadoEn  DateTime         @db.Timestamptz(6)
-  horarios_curso horarios_curso[]
+  id                    String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  codigo                String     @unique @db.VarChar(30)
+  nombre                String     @db.VarChar(100)
+  ubicacion             String?    @db.VarChar(120)
+  capacidad             Int?
+  estado                Boolean    @default(true)
+  creadoPor             String?    @db.Uuid
+  actualizadoPor        String?    @db.Uuid
+  creadoEn              DateTime   @default(now()) @db.Timestamptz(6)
+  actualizadoEn         DateTime   @db.Timestamptz(6)
+  horarios_curso        horarios_curso[]
+  creadoPorUser         usuarios? @relation("aulas_creadoPorTousuarios", fields: [creadoPor], references: [id])
+  actualizadoPorUser    usuarios? @relation("aulas_actualizadoPorTousuarios", fields: [actualizadoPor], references: [id])
 
   @@index([creadoEn])
   @@index([estado])
@@ -95,19 +99,21 @@ model aulas {
 }
 
 model calificaciones {
-  id                String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  actividadId       String      @db.Uuid
-  estudianteId      String      @db.Uuid
-  puntaje           Decimal     @db.Decimal(5, 2)
-  retroalimentacion String?
-  publicada         Boolean     @default(false)
-  estado            Boolean     @default(true)
-  creadoPor         String?     @db.Uuid
-  actualizadoPor    String?     @db.Uuid
-  creadoEn          DateTime    @default(now()) @db.Timestamptz(6)
-  actualizadoEn     DateTime    @db.Timestamptz(6)
-  actividades       actividades @relation(fields: [actividadId], references: [id])
-  estudiantes       estudiantes @relation(fields: [estudianteId], references: [id])
+  id                                              String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  actividadId                                     String      @db.Uuid
+  estudianteId                                    String      @db.Uuid
+  puntaje                                         Decimal     @db.Decimal(5, 2)
+  retroalimentacion                               String?
+  publicada                                       Boolean     @default(false)
+  estado                                          Boolean     @default(true)
+  creadoPor                                       String?     @db.Uuid
+  actualizadoPor                                  String?     @db.Uuid
+  creadoEn                                        DateTime    @default(now()) @db.Timestamptz(6)
+  actualizadoEn                                   DateTime    @db.Timestamptz(6)
+  actividades                                     actividades @relation(fields: [actividadId], references: [id])
+  estudiantes                                     estudiantes @relation(fields: [estudianteId], references: [id])
+  creadoPorUser                                   usuarios?   @relation("calificaciones_creadoPorTousuarios", fields: [creadoPor], references: [id])
+  actualizadoPorUser                              usuarios?   @relation("calificaciones_actualizadoPorTousuarios", fields: [actualizadoPor], references: [id])
 
   @@unique([actividadId, estudianteId])
   @@index([actividadId, estado])
@@ -129,25 +135,27 @@ model contactos_estudiante {
 }
 
 model cursos {
-  id                     String                  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  nombre                 String                  @db.VarChar(100)
-  descripcion            String?
-  costo                  Decimal                 @default(0) @db.Decimal(10, 2)
-  fechaInicio            DateTime                @db.Timestamptz(6)
-  fechaFin               DateTime?               @db.Timestamptz(6)
-  estado                 Boolean                 @default(true)
-  modalidadId            String                  @db.Uuid
-  programaId             String                  @db.Uuid
-  periodoId              String                  @db.Uuid
-  creadoPor              String?                 @db.Uuid
-  actualizadoPor         String?                 @db.Uuid
-  creadoEn               DateTime                @default(now()) @db.Timestamptz(6)
-  actualizadoEn          DateTime                @db.Timestamptz(6)
-  modalidades            modalidades             @relation(fields: [modalidadId], references: [id])
-  periodos_academicos    periodos_academicos     @relation(fields: [periodoId], references: [id])
-  programas              programas               @relation(fields: [programaId], references: [id])
-  paralelos              paralelos[]
-  politicas_calificacion politicas_calificacion?
+  id                                              String                  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  nombre                                          String                  @db.VarChar(100)
+  descripcion                                     String?
+  costo                                           Decimal                 @default(0) @db.Decimal(10, 2)
+  fechaInicio                                     DateTime                @db.Timestamptz(6)
+  fechaFin                                        DateTime?               @db.Timestamptz(6)
+  estado                                          Boolean                 @default(true)
+  modalidadId                                     String                  @db.Uuid
+  programaId                                      String                  @db.Uuid
+  periodoId                                       String                  @db.Uuid
+  creadoPor                                       String?                 @db.Uuid
+  actualizadoPor                                  String?                 @db.Uuid
+  creadoEn                                        DateTime                @default(now()) @db.Timestamptz(6)
+  actualizadoEn                                   DateTime                @db.Timestamptz(6)
+  modalidades                                     modalidades             @relation(fields: [modalidadId], references: [id])
+  periodos_academicos                             periodos_academicos     @relation(fields: [periodoId], references: [id])
+  programas                                       programas               @relation(fields: [programaId], references: [id])
+  paralelos                                       paralelos[]
+  politicas_calificacion                          politicas_calificacion?
+  creadoPorUser                                   usuarios?               @relation("cursos_creadoPorTousuarios", fields: [creadoPor], references: [id])
+  actualizadoPorUser                              usuarios?               @relation("cursos_actualizadoPorTousuarios", fields: [actualizadoPor], references: [id])
 
   @@unique([nombre, periodoId])
   @@index([creadoEn])
@@ -175,26 +183,28 @@ model destinatarios_notificacion {
 }
 
 model docentes {
-  id              String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  apellido        String        @db.VarChar(100)
-  segundoApellido String?       @db.VarChar(100)
-  nombre          String        @db.VarChar(100)
-  ci              String        @unique @db.VarChar(15)
-  fechaNacimiento DateTime?     @db.Date
-  lugarNacimiento String?       @db.VarChar(200)
-  telefono        String        @db.VarChar(10)
-  genero          Genero
-  especialidad    String?       @db.VarChar(255)
-  correo          String?       @unique @db.VarChar(120)
-  contrasena      String?       @db.VarChar(255)
-  estado          Boolean       @default(true)
-  creadoPor       String?       @db.Uuid
-  actualizadoPor  String?       @db.Uuid
-  creadoEn        DateTime      @default(now()) @db.Timestamptz(6)
-  actualizadoEn   DateTime      @db.Timestamptz(6)
-  gradoAcademico  String?       @db.VarChar(100)
-  actividades     actividades[]
-  paralelos       paralelos[]
+  id                                              String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  apellido                                        String        @db.VarChar(100)
+  segundoApellido                                 String?       @db.VarChar(100)
+  nombre                                          String        @db.VarChar(100)
+  ci                                              String        @unique @db.VarChar(15)
+  fechaNacimiento                                 DateTime?     @db.Date
+  lugarNacimiento                                 String?       @db.VarChar(200)
+  telefono                                        String        @db.VarChar(10)
+  genero                                          Genero
+  especialidad                                    String?       @db.VarChar(255)
+  correo                                          String?       @unique @db.VarChar(120)
+  contrasena                                      String?       @db.VarChar(255)
+  estado                                          Boolean       @default(true)
+  creadoPor                                       String?       @db.Uuid
+  actualizadoPor                                  String?       @db.Uuid
+  creadoEn                                        DateTime      @default(now()) @db.Timestamptz(6)
+  actualizadoEn                                   DateTime      @db.Timestamptz(6)
+  gradoAcademico                                  String?       @db.VarChar(100)
+  actividades                                     actividades[]
+  paralelos                                       paralelos[]
+  creadoPorUser                                   usuarios?     @relation("docentes_creadoPorTousuarios", fields: [creadoPor], references: [id])
+  actualizadoPorUser                              usuarios?     @relation("docentes_actualizadoPorTousuarios", fields: [actualizadoPor], references: [id])
 
   @@index([apellido, nombre])
   @@index([ci])
@@ -204,32 +214,34 @@ model docentes {
 }
 
 model estudiantes {
-  id                   String                 @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  apellido             String                 @db.VarChar(100)
-  segundoApellido      String                 @db.VarChar(100)
-  nombre               String                 @db.VarChar(100)
-  ci                   String?                @unique @db.VarChar(15)
-  correo               String?                @unique @db.VarChar(120)
-  telefono             String                 @db.VarChar(10)
-  genero               Genero
-  fechaNacimiento      DateTime?              @db.Date
-  lugarNacimiento      String?                @db.VarChar(200)
-  imagen               String?                @db.VarChar(255)
-  codigoQr             String                 @unique @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  estado               Boolean                @default(true)
-  appHabilitada        Boolean                @default(true)
-  appContrasenaHash    String?                @db.VarChar(255)
-  appUsuario           String?                @unique @db.VarChar(60)
-  appTokenFcm          String?                @db.VarChar(255)
-  creadoPor            String?                @db.Uuid
-  actualizadoPor       String?                @db.Uuid
-  creadoEn             DateTime               @default(now()) @db.Timestamptz(6)
-  actualizadoEn        DateTime               @db.Timestamptz(6)
-  alertas_desercion    alertas_desercion[]
-  asistencias          asistencias[]
-  calificaciones       calificaciones[]
-  contactos_estudiante contactos_estudiante[]
-  matriculas           matriculas[]
+  id                                              String                 @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  apellido                                        String                 @db.VarChar(100)
+  segundoApellido                                 String                 @db.VarChar(100)
+  nombre                                          String                 @db.VarChar(100)
+  ci                                              String?                @unique @db.VarChar(15)
+  correo                                          String?                @unique @db.VarChar(120)
+  telefono                                        String                 @db.VarChar(10)
+  genero                                          Genero
+  fechaNacimiento                                 DateTime?              @db.Date
+  lugarNacimiento                                 String?                @db.VarChar(200)
+  imagen                                          String?                @db.VarChar(255)
+  codigoQr                                        String                 @unique @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  estado                                          Boolean                @default(true)
+  appHabilitada                                   Boolean                @default(true)
+  appContrasenaHash                               String?                @db.VarChar(255)
+  appUsuario                                      String?                @unique @db.VarChar(60)
+  appTokenFcm                                     String?                @db.VarChar(255)
+  creadoPor                                       String?                @db.Uuid
+  actualizadoPor                                  String?                @db.Uuid
+  creadoEn                                        DateTime               @default(now()) @db.Timestamptz(6)
+  actualizadoEn                                   DateTime               @db.Timestamptz(6)
+  alertas_desercion                               alertas_desercion[]
+  asistencias                                     asistencias[]
+  calificaciones                                  calificaciones[]
+  contactos_estudiante                            contactos_estudiante[]
+  matriculas                                      matriculas[]
+  creadoPorUser                                   usuarios?              @relation("estudiantes_creadoPorTousuarios", fields: [creadoPor], references: [id])
+  actualizadoPorUser                              usuarios?              @relation("estudiantes_actualizadoPorTousuarios", fields: [actualizadoPor], references: [id])
 
   @@index([apellido, nombre])
   @@index([ci])
@@ -264,13 +276,17 @@ model eventos_auditoria {
 }
 
 model feriados_academicos {
-  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  nombre        String   @db.VarChar(120)
-  creadoEn      DateTime @default(now()) @db.Timestamptz(6)
-  actualizadoEn DateTime @db.Timestamptz(6)
-  estado        Boolean  @default(true)
-  dia           Int
-  mes           Int
+  id                String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  nombre            String     @db.VarChar(120)
+  creadoPor         String?    @db.Uuid
+  actualizadoPor    String?    @db.Uuid
+  creadoEn          DateTime   @default(now()) @db.Timestamptz(6)
+  actualizadoEn     DateTime   @db.Timestamptz(6)
+  estado            Boolean    @default(true)
+  dia               Int
+  mes               Int
+  creadoPorUser     usuarios?  @relation("feriados_academicos_creadoPorTousuarios", fields: [creadoPor], references: [id])
+  actualizadoPorUser usuarios? @relation("feriados_academicos_actualizadoPorTousuarios", fields: [actualizadoPor], references: [id])
 
   @@unique([mes, dia])
   @@index([estado])
@@ -295,18 +311,20 @@ model horarios_curso {
 }
 
 model matriculas {
-  id             String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  estudianteId   String      @db.Uuid
-  fechaMatricula DateTime    @db.Timestamptz(6)
-  tipoPago       TipoPago
-  estado         Boolean     @default(true)
-  creadoPor      String?     @db.Uuid
-  actualizadoPor String?     @db.Uuid
-  creadoEn       DateTime    @default(now()) @db.Timestamptz(6)
-  actualizadoEn  DateTime    @db.Timestamptz(6)
-  paraleloId     String      @db.Uuid
-  estudiantes    estudiantes @relation(fields: [estudianteId], references: [id])
-  paralelos      paralelos   @relation(fields: [paraleloId], references: [id])
+  id                                              String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  estudianteId                                    String      @db.Uuid
+  fechaMatricula                                  DateTime    @db.Timestamptz(6)
+  tipoPago                                        TipoPago
+  estado                                          Boolean     @default(true)
+  creadoPor                                       String?     @db.Uuid
+  actualizadoPor                                  String?     @db.Uuid
+  creadoEn                                        DateTime    @default(now()) @db.Timestamptz(6)
+  actualizadoEn                                   DateTime    @db.Timestamptz(6)
+  paraleloId                                      String      @db.Uuid
+  estudiantes                                     estudiantes @relation(fields: [estudianteId], references: [id])
+  paralelos                                       paralelos   @relation(fields: [paraleloId], references: [id])
+  creadoPorUser                                   usuarios?   @relation("matriculas_creadoPorTousuarios", fields: [creadoPor], references: [id])
+  actualizadoPorUser                              usuarios?   @relation("matriculas_actualizadoPorTousuarios", fields: [actualizadoPor], references: [id])
 
   @@unique([estudianteId, paraleloId])
   @@index([estudianteId, estado])
@@ -314,15 +332,17 @@ model matriculas {
 }
 
 model modalidades {
-  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  nombre         String   @unique @db.VarChar(50)
-  duracionMeses  Int
-  estado         Boolean  @default(true)
-  creadoPor      String?  @db.Uuid
-  actualizadoPor String?  @db.Uuid
-  creadoEn       DateTime @default(now()) @db.Timestamptz(6)
-  actualizadoEn  DateTime @db.Timestamptz(6)
-  cursos         cursos[]
+  id                                              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  nombre                                          String   @unique @db.VarChar(50)
+  duracionMeses                                   Int
+  estado                                          Boolean  @default(true)
+  creadoPor                                       String?  @db.Uuid
+  actualizadoPor                                  String?  @db.Uuid
+  creadoEn                                        DateTime @default(now()) @db.Timestamptz(6)
+  actualizadoEn                                   DateTime @db.Timestamptz(6)
+  cursos                                          cursos[]
+  creadoPorUser                                   usuarios? @relation("modalidades_creadoPorTousuarios", fields: [creadoPor], references: [id])
+  actualizadoPorUser                              usuarios? @relation("modalidades_actualizadoPorTousuarios", fields: [actualizadoPor], references: [id])
 
   @@index([creadoEn])
   @@index([estado])
@@ -356,25 +376,27 @@ model notificaciones {
 }
 
 model paralelos {
-  id                String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  codigo            String              @db.VarChar(10)
-  nombre            String              @db.VarChar(100)
-  turno             Turno
-  capacidadMaxima   Int?
-  estado            Boolean             @default(true)
-  creadoPor         String?             @db.Uuid
-  actualizadoPor    String?             @db.Uuid
-  creadoEn          DateTime            @default(now()) @db.Timestamptz(6)
-  actualizadoEn     DateTime            @db.Timestamptz(6)
-  cursoId           String              @db.Uuid
-  docenteId         String              @db.Uuid
-  actividades       actividades[]
-  alertas_desercion alertas_desercion[]
-  asistencias       asistencias[]
-  horarios_curso    horarios_curso[]
-  matriculas        matriculas[]
-  cursos            cursos              @relation(fields: [cursoId], references: [id], onDelete: Cascade)
-  docentes          docentes            @relation(fields: [docenteId], references: [id])
+  id                                              String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  codigo                                          String              @db.VarChar(10)
+  nombre                                          String              @db.VarChar(100)
+  turno                                           Turno
+  capacidadMaxima                                 Int?
+  estado                                          Boolean             @default(true)
+  creadoPor                                       String?             @db.Uuid
+  actualizadoPor                                  String?             @db.Uuid
+  creadoEn                                        DateTime            @default(now()) @db.Timestamptz(6)
+  actualizadoEn                                   DateTime            @db.Timestamptz(6)
+  cursoId                                         String              @db.Uuid
+  docenteId                                       String              @db.Uuid
+  actividades                                     actividades[]
+  alertas_desercion                               alertas_desercion[]
+  asistencias                                     asistencias[]
+  horarios_curso                                  horarios_curso[]
+  matriculas                                      matriculas[]
+  cursos                                          cursos              @relation(fields: [cursoId], references: [id], onDelete: Cascade)
+  docentes                                        docentes            @relation(fields: [docenteId], references: [id])
+  creadoPorUser                                   usuarios?           @relation("paralelos_creadoPorTousuarios", fields: [creadoPor], references: [id])
+  actualizadoPorUser                              usuarios?           @relation("paralelos_actualizadoPorTousuarios", fields: [actualizadoPor], references: [id])
 
   @@unique([cursoId, codigo])
   @@index([cursoId])
@@ -384,17 +406,19 @@ model paralelos {
 }
 
 model periodos_academicos {
-  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  nombre         String   @unique @db.VarChar(80)
-  fechaInicio    DateTime @db.Timestamptz(6)
-  fechaFin       DateTime @db.Timestamptz(6)
-  estado         Boolean  @default(true)
-  creadoPor      String?  @db.Uuid
-  actualizadoPor String?  @db.Uuid
-  creadoEn       DateTime @default(now()) @db.Timestamptz(6)
-  actualizadoEn  DateTime @db.Timestamptz(6)
-  esActual       Boolean  @default(false)
-  cursos         cursos[]
+  id                                              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  nombre                                          String   @unique @db.VarChar(80)
+  fechaInicio                                     DateTime @db.Timestamptz(6)
+  fechaFin                                        DateTime @db.Timestamptz(6)
+  estado                                          Boolean  @default(true)
+  creadoPor                                       String?  @db.Uuid
+  actualizadoPor                                  String?  @db.Uuid
+  creadoEn                                        DateTime @default(now()) @db.Timestamptz(6)
+  actualizadoEn                                   DateTime @db.Timestamptz(6)
+  esActual                                        Boolean  @default(false)
+  cursos                                          cursos[]
+  creadoPorUser                                   usuarios? @relation("periodos_academicos_creadoPorTousuarios", fields: [creadoPor], references: [id])
+  actualizadoPorUser                              usuarios? @relation("periodos_academicos_actualizadoPorTousuarios", fields: [actualizadoPor], references: [id])
 
   @@index([creadoEn])
   @@index([esActual])
@@ -404,14 +428,18 @@ model periodos_academicos {
 }
 
 model permisos {
-  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  nombre        String   @unique @db.VarChar(100)
-  descripcion   String?  @db.VarChar(255)
-  modulo        String?  @db.VarChar(100)
-  estado        Boolean  @default(true)
-  creadoEn      DateTime @default(now()) @db.Timestamptz(6)
-  actualizadoEn DateTime @db.Timestamptz(6)
-  roles         roles[]  @relation("PermisoToRol")
+  id                  String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  nombre              String     @unique @db.VarChar(100)
+  descripcion         String?    @db.VarChar(255)
+  modulo              String?    @db.VarChar(100)
+  estado              Boolean    @default(true)
+  creadoPor           String?    @db.Uuid
+  actualizadoPor      String?    @db.Uuid
+  creadoEn            DateTime   @default(now()) @db.Timestamptz(6)
+  actualizadoEn       DateTime   @db.Timestamptz(6)
+  roles               roles[]    @relation("PermisoToRol")
+  creadoPorUser       usuarios?  @relation("permisos_creadoPorTousuarios", fields: [creadoPor], references: [id])
+  actualizadoPorUser  usuarios?  @relation("permisos_actualizadoPorTousuarios", fields: [actualizadoPor], references: [id])
 }
 
 model politicas_calificacion {
@@ -444,15 +472,17 @@ model predicciones_riesgo {
 }
 
 model programas {
-  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  codigo         String    @unique @db.VarChar(30)
-  nombre         String    @unique @db.VarChar(120)
-  estado         Boolean   @default(true)
-  creadoPor      String?   @db.Uuid
-  actualizadoPor String?   @db.Uuid
-  creadoEn       DateTime  @default(now()) @db.Timestamptz(6)
-  actualizadoEn  DateTime  @db.Timestamptz(6)
-  cursos         cursos[]
+  id                                              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  codigo                                          String   @unique @db.VarChar(30)
+  nombre                                          String   @unique @db.VarChar(120)
+  estado                                          Boolean  @default(true)
+  creadoPor                                       String?  @db.Uuid
+  actualizadoPor                                  String?  @db.Uuid
+  creadoEn                                        DateTime @default(now()) @db.Timestamptz(6)
+  actualizadoEn                                   DateTime @db.Timestamptz(6)
+  cursos                                          cursos[]
+  creadoPorUser                                   usuarios? @relation("programas_creadoPorTousuarios", fields: [creadoPor], references: [id])
+  actualizadoPorUser                              usuarios? @relation("programas_actualizadoPorTousuarios", fields: [actualizadoPor], references: [id])
 
   @@index([creadoEn])
   @@index([estado])
@@ -479,9 +509,9 @@ model sesiones_login {
   actualizadoPor                                   String?   @db.Uuid
   creadoEn                                         DateTime  @default(now()) @db.Timestamptz(6)
   actualizadoEn                                    DateTime  @db.Timestamptz(6)
-  usuarios_sesiones_login_actualizadoPorTousuarios usuarios? @relation("sesiones_login_actualizadoPorTousuarios", fields: [actualizadoPor], references: [id])
-  usuarios_sesiones_login_creadoPorTousuarios      usuarios? @relation("sesiones_login_creadoPorTousuarios", fields: [creadoPor], references: [id])
-  usuarios_sesiones_login_usuarioIdTousuarios      usuarios  @relation("sesiones_login_usuarioIdTousuarios", fields: [usuarioId], references: [id], onDelete: Cascade)
+  creadoPorUser                                    usuarios? @relation("sesiones_login_creadoPorTousuarios", fields: [creadoPor], references: [id])
+  actualizadoPorUser                               usuarios? @relation("sesiones_login_actualizadoPorTousuarios", fields: [actualizadoPor], references: [id])
+  usuario                                          usuarios  @relation("sesiones_login_usuarioIdTousuarios", fields: [usuarioId], references: [id], onDelete: Cascade)
 
   @@index([finalizadaEn])
   @@index([iniciadaEn])
@@ -506,6 +536,7 @@ model usuarios {
   creadoEn                                                     DateTime                     @default(now()) @db.Timestamptz(6)
   actualizadoEn                                                DateTime                     @db.Timestamptz(6)
   nombreUsuario                                                String                       @default("Usuario") @db.VarChar(120)
+  imagen                                                       String?                       @db.VarChar(255)
   destinatarios_notificacion                                   destinatarios_notificacion[]
   eventos_auditoria_eventos_auditoria_actualizadoPorTousuarios eventos_auditoria[]          @relation("eventos_auditoria_actualizadoPorTousuarios")
   eventos_auditoria_eventos_auditoria_creadoPorTousuarios      eventos_auditoria[]          @relation("eventos_auditoria_creadoPorTousuarios")
@@ -514,6 +545,32 @@ model usuarios {
   sesiones_login_sesiones_login_creadoPorTousuarios            sesiones_login[]             @relation("sesiones_login_creadoPorTousuarios")
   sesiones_login_sesiones_login_usuarioIdTousuarios            sesiones_login[]             @relation("sesiones_login_usuarioIdTousuarios")
   roles                                                        roles                        @relation(fields: [rolId], references: [id])
+  creadoPorUserAulas                              aulas[]                      @relation("aulas_creadoPorTousuarios")
+  actualizadoPorUserAulas                         aulas[]                      @relation("aulas_actualizadoPorTousuarios")
+  creadoPorUserCursos                             cursos[]                     @relation("cursos_creadoPorTousuarios")
+  actualizadoPorUserCursos                        cursos[]                     @relation("cursos_actualizadoPorTousuarios")
+  creadoPorUserDocentes                           docentes[]                   @relation("docentes_creadoPorTousuarios")
+  actualizadoPorUserDocentes                      docentes[]                   @relation("docentes_actualizadoPorTousuarios")
+  creadoPorUserEstudiantes                        estudiantes[]                @relation("estudiantes_creadoPorTousuarios")
+  actualizadoPorUserEstudiantes                   estudiantes[]                @relation("estudiantes_actualizadoPorTousuarios")
+  creadoPorUserMatriculas                         matriculas[]                 @relation("matriculas_creadoPorTousuarios")
+  actualizadoPorUserMatriculas                    matriculas[]                 @relation("matriculas_actualizadoPorTousuarios")
+  creadoPorUserModalidades                        modalidades[]                @relation("modalidades_creadoPorTousuarios")
+  actualizadoPorUserModalidades                   modalidades[]                @relation("modalidades_actualizadoPorTousuarios")
+  creadoPorUserParalelos                          paralelos[]                  @relation("paralelos_creadoPorTousuarios")
+  actualizadoPorUserParalelos                     paralelos[]                  @relation("paralelos_actualizadoPorTousuarios")
+  creadoPorUserPeriodosAcademicos                 periodos_academicos[]        @relation("periodos_academicos_creadoPorTousuarios")
+  actualizadoPorUserPeriodosAcademicos            periodos_academicos[]        @relation("periodos_academicos_actualizadoPorTousuarios")
+  creadoPorUserProgramas                          programas[]                  @relation("programas_creadoPorTousuarios")
+  actualizadoPorUserProgramas                     programas[]                  @relation("programas_actualizadoPorTousuarios")
+  creadoPorUserCalificaciones                     calificaciones[]             @relation("calificaciones_creadoPorTousuarios")
+  actualizadoPorUserCalificaciones                calificaciones[]             @relation("calificaciones_actualizadoPorTousuarios")
+  creadoPorUserActividades                        actividades[]                @relation("actividades_creadoPorTousuarios")
+  actualizadoPorUserActividades                   actividades[]                @relation("actividades_actualizadoPorTousuarios")
+  creadoPorUserFeriadosAcademicos                 feriados_academicos[]        @relation("feriados_academicos_creadoPorTousuarios")
+  actualizadoPorUserFeriadosAcademicos            feriados_academicos[]        @relation("feriados_academicos_actualizadoPorTousuarios")
+  creadoPorUserPermisos                           permisos[]                   @relation("permisos_creadoPorTousuarios")
+  actualizadoPorUserPermisos                      permisos[]                   @relation("permisos_actualizadoPorTousuarios")
 
   @@index([actualizadoPor])
   @@index([creadoEn])

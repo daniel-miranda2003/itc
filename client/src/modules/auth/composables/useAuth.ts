@@ -17,29 +17,23 @@ export function useAuth() {
     try {
       isLoading.value = true;
       errorMessage.value = "";
-      const success = await authService.login(email.value, password.value);
-      if (success) {
-        const authStore = useAuthStore();
-        await authStore.fetchProfile();
-        toast.add({
-          severity: "success",
-          summary: "Éxito",
-          detail: "Inicio de sesión exitoso",
-          life: 3000,
-        });
-        router.push("/inicio");
+      const userData = await authService.login(email.value, password.value);
+      const authStore = useAuthStore();
+      authStore.setUser(userData);
+      toast.add({
+        severity: "success",
+        summary: "Éxito",
+        detail: "Inicio de sesión exitoso",
+        life: 3000,
+      });
+      if (userData.tipo === "docente") {
+        router.push("/docente-panel/inicio");
       } else {
-        errorMessage.value = "Credenciales inválidas";
-        toast.add({
-          severity: "error",
-          summary: "Error",
-          detail: "Credenciales inválidas",
-          life: 3000,
-        });
+        router.push("/inicio");
       }
     } catch (error: any) {
       const msg =
-        error.response?.data?.message || "Ocurrió un error al iniciar sesión";
+        error.response?.data?.message || error.message || "Ocurrió un error al iniciar sesión";
       errorMessage.value = msg;
       toast.add({
         severity: "error",

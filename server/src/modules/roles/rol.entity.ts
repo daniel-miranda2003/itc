@@ -1,3 +1,13 @@
-import { roles } from "@prisma/client";
+export class Rol {
+  id!: string;
+  nombre!: string;
+  estado!: boolean;
+  creadoEn!: Date;
+  actualizadoEn!: Date;
 
-export type Rol = roles;
+  constructor(data?: Partial<Rol>) {
+    if (data) {
+      Object.assign(this, data);
+    }
+  }
+}

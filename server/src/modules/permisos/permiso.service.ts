@@ -7,6 +7,12 @@ const serializePermiso = (p: any) => ({
   ...p,
   creadoEn: formatDateTime(p.creadoEn),
   actualizadoEn: formatDateTime(p.actualizadoEn),
+  creadoPorUser: p.creadoPorUser
+    ? { id: p.creadoPorUser.id, nombreUsuario: p.creadoPorUser.nombreUsuario }
+    : null,
+  actualizadoPorUser: p.actualizadoPorUser
+    ? { id: p.actualizadoPorUser.id, nombreUsuario: p.actualizadoPorUser.nombreUsuario }
+    : null,
 });
 
 export class PermisoService {
@@ -41,6 +47,10 @@ export class PermisoService {
         orderBy: sortField
           ? { [sortField]: sortOrder === 1 ? "asc" : "desc" }
           : { creadoEn: "desc" },
+        include: {
+          creadoPorUser: { select: { id: true, nombreUsuario: true } },
+          actualizadoPorUser: { select: { id: true, nombreUsuario: true } },
+        },
       }),
     ]);
 
@@ -75,6 +85,10 @@ export class PermisoService {
       orderBy: params?.sortField
         ? { [params.sortField]: params.sortOrder === 1 ? "asc" : "desc" }
         : { nombre: "asc" },
+      include: {
+        creadoPorUser: { select: { id: true, nombreUsuario: true } },
+        actualizadoPorUser: { select: { id: true, nombreUsuario: true } },
+      },
     });
 
     return permisos.map(serializePermiso);
@@ -86,19 +100,21 @@ export class PermisoService {
     return serializePermiso(permiso);
   }
 
-  static async create(data: CreatePermisoDto) {
+  static async create(data: CreatePermisoDto, userId?: string) {
     const existing = await PermisoRepository.findByNombre(data.nombre);
     if (existing) throw new Error("El permiso ya existe");
 
     const permiso = await PermisoRepository.create({
       nombre: data.nombre.toUpperCase(),
       descripcion: data.descripcion,
+      creadoPor: userId,
+      actualizadoPor: userId,
       actualizadoEn: new Date(),
     });
     return serializePermiso(permiso);
   }
 
-  static async update(id: string, data: UpdatePermisoDto) {
+  static async update(id: string, data: UpdatePermisoDto, userId?: string) {
     await this.getById(id);
 
     if (data.nombre) {
@@ -109,6 +125,7 @@ export class PermisoService {
     const permiso = await PermisoRepository.update(id, {
       nombre: data.nombre?.toUpperCase(),
       descripcion: data.descripcion,
+      actualizadoPor: userId,
       actualizadoEn: new Date(),
     });
     return serializePermiso(permiso);

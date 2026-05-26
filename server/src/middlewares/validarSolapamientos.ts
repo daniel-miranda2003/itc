@@ -36,21 +36,35 @@ export const validarSolapamientos = async (
   }
 
   try {
-    for (const b of bloquesInternos) {
-      const conflictoAula = (await db.horarios_curso.findFirst({
+    let existingHorarioIds: string[] = [];
+    if (cursoId) {
+      const existingHorarios = await db.horarios_curso.findMany({
         where: {
-          aulaId: b.aulaId,
-          diaSemana: b.diaSemana as any,
-          horaInicio: { lt: b.horaFin },
-          horaFin: { gt: b.horaInicio },
-          paralelos: {
-            cursoId: cursoId ? { not: cursoId as string } : undefined,
-            cursos: {
-              periodoId: periodoId,
-              estado: true,
-            },
+          paralelos: { cursoId: cursoId as string },
+        },
+        select: { id: true },
+      });
+      existingHorarioIds = existingHorarios.map((h) => h.id);
+    }
+
+    for (const b of bloquesInternos) {
+      const whereAula: any = {
+        aulaId: b.aulaId,
+        diaSemana: b.diaSemana,
+        horaInicio: { lt: b.horaFin },
+        horaFin: { gt: b.horaInicio },
+        NOT: existingHorarioIds.length > 0 ? existingHorarioIds.map((id) => ({ id })) : undefined,
+        paralelos: {
+          cursoId: cursoId ? { not: cursoId } : undefined,
+          cursos: {
+            periodoId,
+            estado: true,
           },
         },
+      };
+
+      const conflictoAula = (await db.horarios_curso.findFirst({
+        where: whereAula,
         include: {
           paralelos: {
             include: {
@@ -75,20 +89,23 @@ export const validarSolapamientos = async (
         });
       }
       if (b.docenteId) {
-        const conflictoDocente = (await db.horarios_curso.findFirst({
-          where: {
-            diaSemana: b.diaSemana as any,
-            horaInicio: { lt: b.horaFin },
-            horaFin: { gt: b.horaInicio },
-            paralelos: {
-              docenteId: b.docenteId,
-              cursoId: cursoId ? { not: cursoId as string } : undefined,
-              cursos: {
-                periodoId: periodoId,
-                estado: true,
-              },
+        const whereDocente: any = {
+          diaSemana: b.diaSemana,
+          horaInicio: { lt: b.horaFin },
+          horaFin: { gt: b.horaInicio },
+          NOT: existingHorarioIds.length > 0 ? existingHorarioIds.map((id) => ({ id })) : undefined,
+          paralelos: {
+            docenteId: b.docenteId,
+            cursoId: cursoId ? { not: cursoId } : undefined,
+            cursos: {
+              periodoId,
+              estado: true,
             },
           },
+        };
+
+        const conflictoDocente = (await db.horarios_curso.findFirst({
+          where: whereDocente,
           include: {
             paralelos: {
               include: {

@@ -1,24 +1,26 @@
-import {
-  cursos,
-  paralelos,
-  horarios_curso,
-  politicas_calificacion,
-} from "@prisma/client";
+export class Curso {
+  id!: string;
+  nombre!: string;
+  descripcion?: string | null;
+  costo!: any;
+  fechaInicio!: Date;
+  fechaFin?: Date | null;
+  estado!: boolean;
+  modalidadId!: string;
+  programaId!: string;
+  periodoId!: string;
+  creadoPor?: string | null;
+  actualizadoPor?: string | null;
+  creadoEn!: Date;
+  actualizadoEn!: Date;
+  modalidades!: any;
+  periodos_academicos!: any;
+  programas!: any;
+  politicas_calificacion?: any | null;
 
-export type Curso = cursos;
-export type Paralelo = paralelos;
-export type Horario = horarios_curso;
-export type PoliticaCalificacion = politicas_calificacion;
-
-export interface CursoCompleto extends Curso {
-  modalidad?: { id: string; nombre: string };
-  programa?: { id: string; nombre: string };
-  periodo?: { id: string; nombre: string };
-  paralelos?: (Paralelo & {
-    docente?: { id: string; nombre: string; apellido: string };
-    horarios?: (Horario & {
-      aula?: { id: string; codigo: string; nombre: string };
-    })[];
-  })[];
-  politicaCalificacion?: PoliticaCalificacion;
+  constructor(data?: Partial<Curso>) {
+    if (data) {
+      Object.assign(this, data);
+    }
+  }
 }

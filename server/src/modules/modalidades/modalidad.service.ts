@@ -7,6 +7,12 @@ const serializeModalidad = (m: any) => ({
   ...m,
   creadoEn: formatDateTime(m.creadoEn),
   actualizadoEn: formatDateTime(m.actualizadoEn),
+  creadoPorUser: m.creadoPorUser
+    ? { id: m.creadoPorUser.id, nombreUsuario: m.creadoPorUser.nombreUsuario }
+    : null,
+  actualizadoPorUser: m.actualizadoPorUser
+    ? { id: m.actualizadoPorUser.id, nombreUsuario: m.actualizadoPorUser.nombreUsuario }
+    : null,
 });
 
 export class ModalidadService {
@@ -38,6 +44,10 @@ export class ModalidadService {
         orderBy: sortField
           ? { [sortField]: sortOrder === 1 ? "asc" : "desc" }
           : { creadoEn: "desc" },
+        include: {
+          creadoPorUser: { select: { id: true, nombreUsuario: true } },
+          actualizadoPorUser: { select: { id: true, nombreUsuario: true } },
+        },
       }),
     ]);
 
@@ -68,6 +78,10 @@ export class ModalidadService {
       orderBy: params?.sortField
         ? { [params.sortField]: params.sortOrder === 1 ? "asc" : "desc" }
         : { nombre: "asc" },
+      include: {
+        creadoPorUser: { select: { id: true, nombreUsuario: true } },
+        actualizadoPorUser: { select: { id: true, nombreUsuario: true } },
+      },
     });
     return modalidades.map(serializeModalidad);
   }

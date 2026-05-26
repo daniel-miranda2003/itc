@@ -5,6 +5,8 @@ export interface Modalidad {
   estado: boolean;
   creadoEn: string;
   actualizadoEn: string;
+  creadoPorUser?: { id: string; nombreUsuario: string };
+  actualizadoPorUser?: { id: string; nombreUsuario: string };
 }
 
 export interface ModalidadForm {

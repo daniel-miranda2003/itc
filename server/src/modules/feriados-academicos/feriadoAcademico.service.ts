@@ -10,6 +10,12 @@ const serializeFeriado = (f: any) => ({
   ...f,
   creadoEn: formatDateTime(f.creadoEn),
   actualizadoEn: formatDateTime(f.actualizadoEn),
+  creadoPorUser: f.creadoPorUser
+    ? { id: f.creadoPorUser.id, nombreUsuario: f.creadoPorUser.nombreUsuario }
+    : null,
+  actualizadoPorUser: f.actualizadoPorUser
+    ? { id: f.actualizadoPorUser.id, nombreUsuario: f.actualizadoPorUser.nombreUsuario }
+    : null,
 });
 
 export class FeriadoAcademicoService {
@@ -44,6 +50,10 @@ export class FeriadoAcademicoService {
         orderBy: sortField
           ? { [sortField]: sortOrder === 1 ? "asc" : "desc" }
           : { mes: "asc", dia: "asc" },
+        include: {
+          creadoPorUser: { select: { id: true, nombreUsuario: true } },
+          actualizadoPorUser: { select: { id: true, nombreUsuario: true } },
+        },
       }),
     ]);
 
@@ -75,6 +85,10 @@ export class FeriadoAcademicoService {
       orderBy: params?.sortField
         ? { [params.sortField]: params.sortOrder === 1 ? "asc" : "desc" }
         : { mes: "asc", dia: "asc" },
+      include: {
+        creadoPorUser: { select: { id: true, nombreUsuario: true } },
+        actualizadoPorUser: { select: { id: true, nombreUsuario: true } },
+      },
     });
     return feriados.map(serializeFeriado);
   }
@@ -85,20 +99,22 @@ export class FeriadoAcademicoService {
     return serializeFeriado(feriado);
   }
 
-  static async create(data: CreateFeriadoAcademicoDto) {
+  static async create(data: CreateFeriadoAcademicoDto, userId?: string) {
     const feriado = await FeriadoAcademicoRepository.create({
       nombre: data.nombre.toUpperCase(),
       mes: data.mes,
       dia: data.dia,
+      creadoPor: userId,
+      actualizadoPor: userId,
       actualizadoEn: new Date(),
     });
     return serializeFeriado(feriado);
   }
 
-  static async update(id: string, data: UpdateFeriadoAcademicoDto) {
+  static async update(id: string, data: UpdateFeriadoAcademicoDto, userId?: string) {
     await this.getById(id);
 
-    const updateData: Prisma.feriados_academicosUpdateInput = { actualizadoEn: new Date() };
+    const updateData: Prisma.feriados_academicosUpdateInput = { actualizadoPor: userId, actualizadoEn: new Date() };
 
     if (data.nombre !== undefined)
       updateData.nombre = data.nombre.toUpperCase();

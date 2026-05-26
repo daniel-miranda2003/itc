@@ -1,9 +1,9 @@
 import { Request, Response } from "express";
-import { HorarioService } from "@/modules/cursos/horario.service";
+import { HorarioService } from "@/modules/horarios/horario.service";
 import {
   horarioBodyDto,
   disponibilidadQueryDto,
-} from "@/modules/cursos/horario.dto";
+} from "@/modules/horarios/horario.dto";
 
 export class HorarioController {
   static async listar(req: Request, res: Response) {

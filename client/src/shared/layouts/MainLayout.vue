@@ -1,4 +1,4 @@
-<script setup lang="ts">
+﻿<script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted } from "vue";
 import { useDark, useToggle } from "@vueuse/core";
 import { useRouter, useRoute } from "vue-router";
@@ -11,7 +11,6 @@ import Button from "primevue/button";
 import {
   Home,
   Users,
-  Settings,
   LogOut,
   Moon,
   Sun,
@@ -31,6 +30,7 @@ import {
   PartyPopper,
   Library,
   Briefcase,
+  UserPlus,
 } from "lucide-vue-next";
 import Menu from "primevue/menu";
 
@@ -40,7 +40,7 @@ const isDark = useDark();
 const toggleDark = useToggle(isDark);
 const { toggle: toggleFullscreen, isFullscreen } = useFullscreen();
 const isSidebarOpen = ref(true);
-const appTitle = import.meta.env.VITE_APP_NAME || "ITC";
+const appTitle = import.meta.env.VITE_APP_NAME;
 const authStore = useAuthStore();
 const currentUser = computed(() => authStore.currentUser);
 
@@ -59,7 +59,7 @@ const startSessionTimer = () => {
 
 const extendSession = async () => {
   try {
-    const response = await apiClient.post("/auth/refresh");
+    const response = await apiClient.post("/auth/actualizar-token");
     if (response.data.success) {
       showSessionWarning.value = false;
       startSessionTimer();
@@ -81,11 +81,13 @@ const breadcrumbs = computed(() => {
     roles: "Roles",
     permisos: "Permisos",
     docentes: "Docentes",
+    estudiantes: "Estudiantes",
     "periodos-academicos": "Periodos Académicos",
     modalidades: "Modalidades",
     programas: "Programas",
     aulas: "Aulas",
     cursos: "Cursos",
+    matricula: "Matrícula",
     "feriados-academicos": "Feriados Académicos",
     configuracion: "Configuración",
     perfil: "Mi Perfil",
@@ -111,6 +113,11 @@ const breadcrumbs = computed(() => {
       nuevo: "Nuevo Docente",
       editar: "Editar Docente",
       registro: "Registrar Docente",
+    },
+    estudiantes: {
+      nuevo: "Nuevo Estudiante",
+      editar: "Editar Estudiante",
+      registro: "Registrar Estudiante",
     },
     "periodos-academicos": {
       nuevo: "Nuevo Período",
@@ -142,6 +149,7 @@ const breadcrumbs = computed(() => {
       editar: "Editar Feriado",
       registro: "Registrar Feriado",
     },
+    matricula: {},
     configuracion: { perfil: "Mi Perfil" },
     perfil: {},
   };
@@ -160,6 +168,30 @@ const breadcrumbs = computed(() => {
       const actions = routeActions[firstSegment] || {};
       if (actions[action]) {
         crumbs.push({ label: actions[action] });
+      }
+    }
+
+    if (
+      route.name &&
+      typeof route.name === "string" &&
+      route.name.endsWith("-detalle")
+    ) {
+      const detailLabels: Record<string, string> = {
+        estudiantes: "Detalle Estudiante",
+        usuarios: "Detalle Usuario",
+        roles: "Detalle Rol",
+        permisos: "Detalle Permiso",
+        docentes: "Detalle Docente",
+        cursos: "Detalle Curso",
+        aulas: "Detalle Aula",
+        programas: "Detalle Programa",
+        "periodos-academicos": "Detalle Período",
+        "feriados-academicos": "Detalle Feriado",
+        modalidades: "Detalle Modalidad",
+        matricula: "Detalle Matrícula",
+      };
+      if (detailLabels[firstSegment]) {
+        crumbs.push({ label: detailLabels[firstSegment] });
       }
     }
   }
@@ -207,9 +239,18 @@ const menuItems = ref([
         label: "Feriados",
         route: "/feriados-academicos",
       },
+      {
+        icon: User,
+        label: "Estudiantes",
+        route: "/estudiantes",
+      },
+      {
+        icon: UserPlus,
+        label: "Matrícula",
+        route: "/matricula",
+      },
     ],
   },
-  { icon: Settings, label: "Configuración", route: "/configuracion" },
 ]);
 
 const toggleAccordion = (item: any) => {
