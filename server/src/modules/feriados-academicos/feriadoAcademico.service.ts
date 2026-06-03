@@ -14,7 +14,10 @@ const serializeFeriado = (f: any) => ({
     ? { id: f.creadoPorUser.id, nombreUsuario: f.creadoPorUser.nombreUsuario }
     : null,
   actualizadoPorUser: f.actualizadoPorUser
-    ? { id: f.actualizadoPorUser.id, nombreUsuario: f.actualizadoPorUser.nombreUsuario }
+    ? {
+        id: f.actualizadoPorUser.id,
+        nombreUsuario: f.actualizadoPorUser.nombreUsuario,
+      }
     : null,
 });
 
@@ -104,17 +107,24 @@ export class FeriadoAcademicoService {
       nombre: data.nombre.toUpperCase(),
       mes: data.mes,
       dia: data.dia,
-      creadoPor: userId,
-      actualizadoPor: userId,
+      creadoPorUser: { connect: { id: userId } },
+      actualizadoPorUser: { connect: { id: userId } },
       actualizadoEn: new Date(),
     });
     return serializeFeriado(feriado);
   }
 
-  static async update(id: string, data: UpdateFeriadoAcademicoDto, userId?: string) {
+  static async update(
+    id: string,
+    data: UpdateFeriadoAcademicoDto,
+    userId?: string,
+  ) {
     await this.getById(id);
 
-    const updateData: Prisma.feriados_academicosUpdateInput = { actualizadoPor: userId, actualizadoEn: new Date() };
+    const updateData: Prisma.feriados_academicosUpdateInput = {
+      actualizadoPorUser: { connect: { id: userId } },
+      actualizadoEn: new Date(),
+    };
 
     if (data.nombre !== undefined)
       updateData.nombre = data.nombre.toUpperCase();

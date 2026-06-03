@@ -161,6 +161,13 @@ const router = createRouter({
             import("@/modules/docente-panel/views/ParaleloDetalleView.vue"),
         },
         {
+          path: "cursos/:paraleloId/estudiantes/:estudianteId",
+          name: "docente-estudiante-detalle",
+          meta: { title: "Detalle del Estudiante" },
+          component: () =>
+            import("@/modules/docente-panel/views/DetalleEstudianteView.vue"),
+        },
+        {
           path: "horario",
           name: "docente-horario",
           meta: { title: "Mi Horario" },
@@ -172,21 +179,21 @@ const router = createRouter({
           name: "docente-asistencias",
           meta: { title: "Asistencias" },
           component: () =>
-            import("@/modules/docente-panel/views/PlaceholderView.vue"),
+            import("@/modules/docente-panel/views/AsistenciasView.vue"),
         },
         {
           path: "calificaciones",
           name: "docente-calificaciones",
           meta: { title: "Calificaciones" },
           component: () =>
-            import("@/modules/docente-panel/views/PlaceholderView.vue"),
+            import("@/modules/docente-panel/views/CalificacionesView.vue"),
         },
         {
           path: "perfil",
           name: "docente-perfil",
           meta: { title: "Mi Perfil" },
           component: () =>
-            import("@/modules/docente-panel/views/PlaceholderView.vue"),
+            import("@/modules/docente-panel/views/PerfilDocenteView.vue"),
         },
       ],
     },

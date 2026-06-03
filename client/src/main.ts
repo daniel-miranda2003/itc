@@ -4,6 +4,7 @@ import PrimeVue from "primevue/config";
 import Aura from "@primeuix/themes/aura";
 import { definePreset } from "@primeuix/themes";
 import ToastService from "primevue/toastservice";
+import ConfirmationService from "primevue/confirmationservice";
 import Tooltip from "primevue/tooltip";
 import App from "@/App.vue";
 import router from "@/core/router";
@@ -35,6 +36,7 @@ app
   .use(pinia)
   .use(router)
   .use(ToastService)
+  .use(ConfirmationService)
   .use(PrimeVue, {
     ripple: true,
     theme: {

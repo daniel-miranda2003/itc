@@ -58,8 +58,16 @@ export class PeriodoAcademicoRepository {
     });
   }
 
+  static async findActual() {
+    const data = await this.prisma.periodos_academicos.findFirst({
+      where: { esActual: true, estado: true },
+    });
+    return data ? new PeriodoAcademico(data) : null;
+  }
+
   static async setAllNotActual() {
     return this.prisma.periodos_academicos.updateMany({
+      where: {},
       data: { esActual: false },
     });
   }

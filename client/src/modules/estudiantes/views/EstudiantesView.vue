@@ -274,7 +274,7 @@ const executeToggleStatus = async () => {
                   :initial="slotProps.data.apellido"
                   :title="`${slotProps.data.apellido} ${slotProps.data.segundoApellido} ${slotProps.data.nombre}`"
                   :subtitles="[
-                    slotProps.data.ci ? `CI: ${slotProps.data.ci}` : '',
+                    slotProps.data.ci ? `Carnet de Identidad: ${slotProps.data.ci}` : '',
                     slotProps.data.correo || '',
                   ]"
                   :row-index="slotProps.index"
@@ -355,7 +355,7 @@ const executeToggleStatus = async () => {
                 {{ estudiante.correo || "Sin correo" }}
               </p>
               <p class="text-[10px] font-black text-gray-400 uppercase tracking-[0.15em] mb-4">
-                {{ estudiante.ci ? `CI: ${estudiante.ci}` : "SIN CI" }}
+                {{ estudiante.ci ? `Carnet de Identidad: ${estudiante.ci}` : "SIN CARNET" }}
               </p>
 
               <div class="flex flex-col gap-2 mb-4 p-3 bg-gray-50/50 dark:bg-white/5 rounded-xl border border-gray-100 dark:border-white/5">

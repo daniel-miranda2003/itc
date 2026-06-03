@@ -5,7 +5,7 @@ import { ok, badRequest, unauthorized } from "@/utils/response";
 import { serializeUsuario } from "@/modules/usuarios/usuario.service";
 import { serializeAuthUser, isDocente } from "@/modules/auth/auth.serializer";
 import { PerfilService } from "./perfil.service";
-import { updateProfileDto, cambiarPasswordDto } from "./perfil.dto";
+import { updateProfileDto, updateDocenteProfileDto, cambiarPasswordDto } from "./perfil.dto";
 import { uploadProfileImage } from "@/utils/upload";
 
 export class PerfilController {
@@ -43,7 +43,17 @@ export class PerfilController {
         return;
       }
       if (isDocente(user)) {
-        badRequest(res, "Los docentes no pueden editar su perfil desde aquí");
+        const data = updateDocenteProfileDto.parse(req.body);
+        const updated = await PerfilService.updateDocenteProfile(
+          user.id,
+          data,
+          user,
+        );
+        ok(
+          res,
+          serializeAuthUser({ ...user, ...updated }),
+          "Perfil actualizado correctamente",
+        );
         return;
       }
       const data = updateProfileDto.parse(req.body);
@@ -60,7 +70,9 @@ export class PerfilController {
     } catch (error: any) {
       if (
         error.message === "El correo ya está en uso" ||
-        error.message === "El nombre de usuario ya está en uso"
+        error.message === "El nombre de usuario ya está en uso" ||
+        error.message === "Ya existe un docente con esta CI" ||
+        error.message === "Ya existe un docente con este correo"
       ) {
         badRequest(res, error.message);
       } else {
@@ -97,7 +109,9 @@ export class PerfilController {
         return;
       }
       if (isDocente(user)) {
-        badRequest(res, "Los docentes no pueden cambiar su contraseña desde aquí");
+        const data = cambiarPasswordDto.parse(req.body);
+        await PerfilService.cambiarPasswordDocente(user.id, data, user);
+        ok(res, null, "Contraseña cambiada exitosamente");
         return;
       }
 

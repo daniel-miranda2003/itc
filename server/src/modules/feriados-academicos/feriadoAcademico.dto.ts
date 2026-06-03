@@ -1,16 +1,8 @@
 import { z } from "zod";
 
 export const createFeriadoAcademicoDto = z.object({
-  mes: z
-    .number()
-    .int()
-    .min(1, "Mes inválido")
-    .max(12, "Mes inválido"),
-  dia: z
-    .number()
-    .int()
-    .min(1, "Día inválido")
-    .max(31, "Día inválido"),
+  mes: z.number().int().min(1, "Mes inválido").max(12, "Mes inválido"),
+  dia: z.number().int().min(1, "Día inválido").max(31, "Día inválido"),
   nombre: z
     .string()
     .min(1, "El nombre es obligatorio")
@@ -30,6 +22,10 @@ export const bulkDisableDto = z.object({
     .min(1, "Debe seleccionar al menos un registro"),
 });
 
-export type CreateFeriadoAcademicoDto = z.infer<typeof createFeriadoAcademicoDto>;
-export type UpdateFeriadoAcademicoDto = z.infer<typeof updateFeriadoAcademicoDto>;
+export type CreateFeriadoAcademicoDto = z.infer<
+  typeof createFeriadoAcademicoDto
+>;
+export type UpdateFeriadoAcademicoDto = z.infer<
+  typeof updateFeriadoAcademicoDto
+>;
 export type BulkDisableDto = z.infer<typeof bulkDisableDto>;

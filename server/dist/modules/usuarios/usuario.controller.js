@@ -1,6 +1,7 @@
 import { UsuarioService } from "@/modules/usuarios/usuario.service";
 import { createUsuarioDto, updateUsuarioDto, bulkDisableDto, } from "@/modules/usuarios/usuario.dto";
 import { ok, badRequest } from "@/utils/response";
+import { ZodError } from "zod";
 export class UsuarioController {
     static async getAll(req, res, next) {
         try {
@@ -59,6 +60,10 @@ export class UsuarioController {
         }
         catch (error) {
             console.error("Error al crear usuario:", error);
+            if (error instanceof ZodError) {
+                next(error);
+                return;
+            }
             const msg = error instanceof Error ? error.message : "Error interno";
             badRequest(res, msg);
         }
@@ -73,6 +78,10 @@ export class UsuarioController {
         }
         catch (error) {
             console.error("Error al actualizar usuario:", error);
+            if (error instanceof ZodError) {
+                next(error);
+                return;
+            }
             let msg = "Error interno al actualizar el usuario. Verifique los datos.";
             if (error instanceof Error) {
                 if (error.message.includes("uuid") ||

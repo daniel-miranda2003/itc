@@ -13,6 +13,17 @@ export interface UserProfile {
       modulo: string;
     }[];
   };
+  nombre?: string;
+  apellido?: string;
+  segundoApellido?: string | null;
+  ci?: string;
+  fechaNacimiento?: string | null;
+  fechaNacimientoRaw?: string | null;
+  lugarNacimiento?: string | null;
+  telefono?: string;
+  genero?: string;
+  especialidad?: string | null;
+  gradoAcademico?: string | null;
   estado: boolean;
   creadoEn: string;
   actualizadoEn: string;
@@ -32,6 +43,16 @@ export interface ChangePasswordRequest {
 }
 
 export interface UpdateProfileRequest {
-  nombreUsuario: string;
-  correo: string;
+  nombreUsuario?: string;
+  correo?: string;
+  nombre?: string;
+  apellido?: string;
+  segundoApellido?: string;
+  ci?: string;
+  fechaNacimiento?: string | null;
+  lugarNacimiento?: string;
+  telefono?: string;
+  genero?: string;
+  especialidad?: string;
+  gradoAcademico?: string;
 }

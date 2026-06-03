@@ -87,7 +87,7 @@ export class ProgramaService {
         const created = await ProgramaRepository.create({
             codigo: data.codigo.toUpperCase(),
             nombre: data.nombre.toUpperCase(),
-            creadoPor: userId,
+            creadoPorUser: { connect: { id: userId } },
             actualizadoEn: new Date(),
         });
         return serializePrograma(created);
@@ -106,7 +106,7 @@ export class ProgramaService {
             if (existing)
                 throw new Error("Ya existe un programa con ese nombre");
         }
-        const updateData = { actualizadoPor: userId, actualizadoEn: new Date() };
+        const updateData = { actualizadoPorUser: { connect: { id: userId } }, actualizadoEn: new Date() };
         if (data.codigo !== undefined)
             updateData.codigo = data.codigo.toUpperCase();
         if (data.nombre !== undefined)

@@ -8,7 +8,10 @@ const serializeModalidad = (m) => ({
         ? { id: m.creadoPorUser.id, nombreUsuario: m.creadoPorUser.nombreUsuario }
         : null,
     actualizadoPorUser: m.actualizadoPorUser
-        ? { id: m.actualizadoPorUser.id, nombreUsuario: m.actualizadoPorUser.nombreUsuario }
+        ? {
+            id: m.actualizadoPorUser.id,
+            nombreUsuario: m.actualizadoPorUser.nombreUsuario,
+        }
         : null,
 });
 export class ModalidadService {
@@ -78,7 +81,7 @@ export class ModalidadService {
         const created = await ModalidadRepository.create({
             nombre: data.nombre.toUpperCase(),
             duracionMeses: data.duracionMeses,
-            creadoPor: userId,
+            creadoPorUser: { connect: { id: userId } },
             actualizadoEn: new Date(),
         });
         return serializeModalidad(created);
@@ -92,7 +95,10 @@ export class ModalidadService {
             if (existing)
                 throw new Error("Ya existe una modalidad con ese nombre");
         }
-        const updateData = { actualizadoPor: userId, actualizadoEn: new Date() };
+        const updateData = {
+            actualizadoPorUser: { connect: { id: userId } },
+            actualizadoEn: new Date(),
+        };
         if (data.nombre !== undefined)
             updateData.nombre = data.nombre.toUpperCase();
         if (data.duracionMeses !== undefined)

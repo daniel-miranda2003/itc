@@ -218,7 +218,7 @@ onMounted(() => {
           Docente Panel
         </button>
         <ChevronLeft class="w-3 h-3 rotate-180" />
-        <span class="text-gray-900 dark:text-white font-semibold">Mi Horario</span>
+        <span class="text-gray-900 dark:text-white font-semibold">Horarios</span>
       </div>
       <div class="flex items-center justify-between">
         <div class="flex items-center gap-4">
@@ -226,7 +226,7 @@ onMounted(() => {
             <Calendar class="w-6 h-6 text-white" />
           </div>
           <div>
-            <h1 class="text-2xl font-black text-gray-900 dark:text-white">Mi Horario</h1>
+            <h1 class="text-2xl font-black text-gray-900 dark:text-white">Horarios</h1>
             <p class="text-sm text-gray-500 dark:text-gray-400">Horario semanal de tus paralelos</p>
           </div>
         </div>

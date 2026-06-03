@@ -14,7 +14,12 @@ export class ModalidadController {
       const sortField = req.query.sortField?.toString();
       const sortOrder = req.query.sortOrder === "1" ? 1 : -1;
       const estado = req.query.estado?.toString();
-      const result = await ModalidadService.getAll({ search, sortField, sortOrder, estado });
+      const result = await ModalidadService.getAll({
+        search,
+        sortField,
+        sortOrder,
+        estado,
+      });
       ok(res, result, "Modalidades obtenidas");
     } catch (error) {
       next(error);

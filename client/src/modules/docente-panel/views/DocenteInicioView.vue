@@ -24,7 +24,7 @@ const shortcuts = [
     color: "from-primary-600 to-primary-700",
   },
   {
-    label: "Mi Horario",
+    label: "Horarios",
     description: "Consulta tu horario semanal",
     icon: Calendar,
     route: "/docente-panel/horario",
@@ -42,7 +42,7 @@ const shortcuts = [
     description: "Administra notas y actividades",
     icon: GraduationCap,
     route: "/docente-panel/calificaciones",
-    color: "from-primary-400 to-primary-500",
+    color: "from-primary-600 to-primary-700",
   },
 ];
 

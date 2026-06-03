@@ -310,7 +310,7 @@ const formatDate = (mes: number, dia: number) =>
         <div class="table-toolbar-row">
           <SearchField
             v-model="lazyParams.filters.global.value"
-            placeholder="Buscar feriado…"
+            placeholder="Buscar por nombre o fecha…"
             @input="onFilter"
           />
           <RowsPerPage v-model="rowsPerPage" label="Filas" @update:model-value="cardPage = 0" />
@@ -554,8 +554,8 @@ const formatDate = (mes: number, dia: number) =>
         <div class="grid grid-cols-2 gap-4">
           <div class="flex flex-col gap-2">
             <label
-              class="text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em] ml-1"
-              >Mes</label
+            class="text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em] ml-1"
+            >Mes <span class="text-red-500">*</span></label
             >
             <Select
               v-model="itemForm.mes"
@@ -569,8 +569,8 @@ const formatDate = (mes: number, dia: number) =>
           </div>
           <div class="flex flex-col gap-2">
             <label
-              class="text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em] ml-1"
-              >Día</label
+            class="text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em] ml-1"
+            >Día <span class="text-red-500">*</span></label
             >
             <InputNumber
               v-model="itemForm.dia"
@@ -590,7 +590,7 @@ const formatDate = (mes: number, dia: number) =>
         <div class="flex flex-col gap-2">
           <label
             class="text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em] ml-1"
-            >Nombre del Feriado</label
+            >Nombre del Feriado <span class="text-red-500">*</span></label
           >
           <InputText
             v-model="itemForm.nombre"
@@ -677,5 +677,9 @@ const formatDate = (mes: number, dia: number) =>
 .dark :deep(.custom-dialog .p-dialog-footer) {
   background: #161616;
   color: white;
+}
+
+:deep(.p-invalid)::placeholder {
+  color: #9ca3af !important;
 }
 </style>

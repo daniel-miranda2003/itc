@@ -118,7 +118,7 @@ const nombreCompleto = computed(() => {
         >
           <span
             class="text-[10px] font-black uppercase tracking-widest text-gray-400 mb-1"
-            >CI</span
+            >Carnet</span
           >
           <span class="text-sm font-black text-gray-900 dark:text-white">{{
             docente.ci

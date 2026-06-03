@@ -104,13 +104,11 @@ const saveRol = async () => {
   submitted.value = true;
   serverErrors.value = {};
 
-  if (!rolForm.value.nombre) {
-    toast.add({
-      severity: "warn",
-      summary: "Validación",
-      detail: "El nombre es obligatorio",
-      life: 3000,
-    });
+  const newErrors: Record<string, string> = {};
+  if (!rolForm.value.nombre) newErrors.nombre = "El nombre del rol es obligatorio";
+
+  if (Object.keys(newErrors).length > 0) {
+    serverErrors.value = newErrors;
     return;
   }
 
@@ -143,6 +141,15 @@ const saveRol = async () => {
     rolDialog.value = false;
     fetchRoles();
   } catch (error: any) {
+    if (error.response?.data?.errors && Array.isArray(error.response.data.errors)) {
+      serverErrors.value = error.response.data.errors.reduce(
+        (acc: Record<string, string>, curr: { path: string; message: string }) => {
+          acc[curr.path] = curr.message;
+          return acc;
+        },
+        {} as Record<string, string>,
+      );
+    }
     toast.add({
       severity: "error",
       summary: "Error",
@@ -303,7 +310,7 @@ const summaryMetrics = computed(() => {
         <div class="table-toolbar-row">
           <SearchField
             v-model="lazyParams.filters.global.value"
-            placeholder="Buscar..."
+            placeholder="Buscar rol…"
             @input="onFilter"
           />
           <RowsPerPage v-model="rowsPerPage" label="Filas" @update:model-value="cardPage = 0" />
@@ -565,13 +572,15 @@ const summaryMetrics = computed(() => {
     >
       <div class="flex flex-col gap-6 py-4">
         <div class="flex flex-col gap-2">
-          <label class="text-[10px] font-black text-gray-400 uppercase tracking-[0.2em] ml-1">Nombre del Rol</label>
+          <label class="text-[10px] font-black text-gray-400 uppercase tracking-[0.2em] ml-1">Nombre del Rol <span class="text-red-500">*</span></label>
           <InputText
             v-model="rolForm.nombre"
             placeholder="Ej: EDITOR"
             :disabled="rolForm.nombre === 'ADMINISTRADOR'"
+            :invalid="submitted && !!serverErrors.nombre"
             class="w-full !py-3.5 !rounded-2xl !bg-gray-50 dark:!bg-[#1a1a1a] !border-none shadow-inner dark:!text-white"
           />
+          <small v-if="submitted && serverErrors.nombre" class="text-red-500 text-[10px] font-black uppercase ml-1">{{ serverErrors.nombre }}</small>
         </div>
 
         <div class="flex flex-col gap-2">
@@ -683,5 +692,9 @@ const summaryMetrics = computed(() => {
 .dark :deep(.custom-dialog .p-dialog-footer) {
   background: #161616;
   color: white;
+}
+
+:deep(.p-invalid)::placeholder {
+  color: #9ca3af !important;
 }
 </style>

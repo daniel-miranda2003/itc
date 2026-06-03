@@ -13,10 +13,16 @@ const serializeDocente = (docente) => ({
     creadoEn: formatDateTime(docente.creadoEn),
     actualizadoEn: formatDateTime(docente.actualizadoEn),
     creadoPorUser: docente.creadoPorUser
-        ? { id: docente.creadoPorUser.id, nombreUsuario: docente.creadoPorUser.nombreUsuario }
+        ? {
+            id: docente.creadoPorUser.id,
+            nombreUsuario: docente.creadoPorUser.nombreUsuario,
+        }
         : null,
     actualizadoPorUser: docente.actualizadoPorUser
-        ? { id: docente.actualizadoPorUser.id, nombreUsuario: docente.actualizadoPorUser.nombreUsuario }
+        ? {
+            id: docente.actualizadoPorUser.id,
+            nombreUsuario: docente.actualizadoPorUser.nombreUsuario,
+        }
         : null,
 });
 export class DocenteService {
@@ -114,7 +120,7 @@ export class DocenteService {
             gradoAcademico: data.gradoAcademico?.toUpperCase(),
             contrasena: hashedPassword,
             estado: true,
-            creadoPor: userId,
+            creadoPorUser: { connect: { id: userId } },
             actualizadoEn: new Date(),
         });
         if (docente.correo) {
@@ -137,7 +143,7 @@ export class DocenteService {
                 throw new Error("Ya existe un docente con este correo electrónico");
         }
         const updateData = {
-            actualizadoPor: userId,
+            actualizadoPorUser: { connect: { id: userId } },
             actualizadoEn: new Date(),
         };
         if (data.ci !== undefined)

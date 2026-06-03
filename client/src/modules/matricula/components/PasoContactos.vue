@@ -74,7 +74,7 @@ const inputClass = (index: number, field: string) => [
             <label
               class="text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em] ml-1"
             >
-              Nombre Completo *
+              Nombre Completo <span class="text-red-500">*</span>
             </label>
             <div class="relative flex items-center group">
               <User
@@ -102,11 +102,8 @@ const inputClass = (index: number, field: string) => [
             <div class="min-h-[18px]">
               <small
                 v-if="getError(`contactos.${index}.nombreCompleto`)"
-                class="text-red-500 text-[11px] font-semibold ml-1 flex items-center gap-1"
+                class="text-red-500 text-[10px] font-black uppercase ml-1"
               >
-                <span
-                  class="inline-block w-1 h-1 rounded-full bg-red-500"
-                ></span>
                 {{ getError(`contactos.${index}.nombreCompleto`) }}
               </small>
             </div>
@@ -116,7 +113,7 @@ const inputClass = (index: number, field: string) => [
             <label
               class="text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em] ml-1"
             >
-              Relación *
+              Relación <span class="text-red-500">*</span>
             </label>
             <div class="flex items-center gap-5 py-2">
               <div
@@ -144,11 +141,8 @@ const inputClass = (index: number, field: string) => [
             <div class="min-h-[18px]">
               <small
                 v-if="getError(`contactos.${index}.relacion`)"
-                class="text-red-500 text-[11px] font-semibold ml-1 flex items-center gap-1"
+                class="text-red-500 text-[10px] font-black uppercase ml-1"
               >
-                <span
-                  class="inline-block w-1 h-1 rounded-full bg-red-500"
-                ></span>
                 {{ getError(`contactos.${index}.relacion`) }}
               </small>
             </div>
@@ -158,7 +152,7 @@ const inputClass = (index: number, field: string) => [
             <label
               class="text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em] ml-1"
             >
-              Teléfono *
+              Teléfono <span class="text-red-500">*</span>
             </label>
             <div class="relative flex items-center group">
               <Phone
@@ -191,11 +185,8 @@ const inputClass = (index: number, field: string) => [
             <div class="min-h-[18px]">
               <small
                 v-if="getError(`contactos.${index}.telefono`)"
-                class="text-red-500 text-[11px] font-semibold ml-1 flex items-center gap-1"
+                class="text-red-500 text-[10px] font-black uppercase ml-1"
               >
-                <span
-                  class="inline-block w-1 h-1 rounded-full bg-red-500"
-                ></span>
                 {{ getError(`contactos.${index}.telefono`) }}
               </small>
             </div>

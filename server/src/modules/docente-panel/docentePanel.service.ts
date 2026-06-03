@@ -1,5 +1,10 @@
 import { DocentePanelRepository } from "@/modules/docente-panel/docentePanel.repository";
-import { ParaleloInfo, HorarioInfo, HorarioAgrupado, EstudianteInfo, ParaleloDetalle } from "@/modules/docente-panel/docentePanel.entity";
+import {
+  ParaleloInfo, HorarioInfo, HorarioAgrupado, EstudianteInfo, ParaleloDetalle,
+  EstudianteResumenInfo, AsistenciaResumen, ActividadConCalificacion,
+} from "@/modules/docente-panel/docentePanel.entity";
+import { PoliticaCalificacionInfo } from "@/modules/docente-panel/docentePanelCalificacion.entity";
+import { db } from "@/config/db";
 
 const DIA_ORDEN: Record<string, number> = {
   LUNES: 1, MARTES: 2, MIERCOLES: 3, JUEVES: 4, VIERNES: 5, SABADO: 6, DOMINGO: 7,
@@ -132,6 +137,133 @@ export class DocentePanelService {
       horarios,
       estudiantes,
       estudiantesCount: estudiantes.length,
+    });
+  }
+
+  static async resumenEstudiante(paraleloId: string, estudianteId: string, docenteId: string): Promise<EstudianteResumenInfo> {
+    const paralelo = await DocentePanelRepository.findParaleloById(paraleloId);
+    if (!paralelo) throw new Error("Paralelo no encontrado");
+    if (paralelo.docenteId !== docenteId) throw new Error("No tienes acceso a este paralelo");
+
+    const estudiante = await db.estudiantes.findUnique({ where: { id: estudianteId } });
+    if (!estudiante) throw new Error("Estudiante no encontrado");
+
+    const politicasRow = await db.politicas_calificacion.findUnique({ where: { cursoId: paralelo.cursoId } });
+
+    const asistencias = await db.asistencias.findMany({
+      where: { paraleloId, estudianteId },
+      orderBy: { fecha: "desc" },
+    });
+
+    const actividades = await db.actividades.findMany({
+      where: { paraleloId, estado: true },
+      orderBy: { creadoEn: "asc" },
+    });
+
+    const calificaciones = await db.calificaciones.findMany({
+      where: {
+        estudianteId,
+        actividadId: { in: actividades.map((a) => a.id) },
+      },
+    });
+
+    const califMap = new Map(calificaciones.map((c) => [c.actividadId, c]));
+
+    const actividadesConCalif = actividades.map(
+      (a) =>
+        new ActividadConCalificacion({
+          actividadId: a.id,
+          titulo: a.titulo,
+          tipo: a.tipo,
+          pesoPct: a.pesoPct ? Number(a.pesoPct) : null,
+          fechaEntrega: a.fechaEntrega?.toISOString() || null,
+          publicada: a.publicada,
+          puntaje: califMap.has(a.id) ? Number(califMap.get(a.id)!.puntaje) : 0,
+          retroalimentacion: califMap.get(a.id)?.retroalimentacion || null,
+        }),
+    );
+
+    const asistenciasResumen = asistencias.map(
+      (r) =>
+        new AsistenciaResumen({
+          id: r.id,
+          fecha: r.fecha.toISOString().split("T")[0],
+          estadoAsistencia: r.estadoAsistencia,
+          entradaEn: r.entradaEn?.toISOString() || null,
+          salidaEn: r.salidaEn?.toISOString() || null,
+          justificacion: r.justificacion,
+        }),
+    );
+
+    const presentes = asistencias.filter((a) => a.estadoAsistencia === "PRESENTE").length;
+    const justificados = asistencias.filter((a) => a.estadoAsistencia === "LICENCIA").length;
+    const ausentes = asistencias.filter((a) => a.estadoAsistencia === "AUSENTE" || a.estadoAsistencia === "TARDE").length;
+    const totalAsistencias = asistencias.length;
+    const pctAsistencia = totalAsistencias > 0 ? Math.round(((presentes + justificados) / totalAsistencias) * 100) : 0;
+
+    const notas = actividadesConCalif.filter((a) => a.puntaje > 0);
+    const promedioGeneral = notas.length > 0
+      ? Math.round((notas.reduce((s, a) => s + a.puntaje, 0) / notas.length) * 10) / 10
+      : 0;
+
+    const puntajeMin = politicasRow ? Number(politicasRow.puntajeMinAprobacion) : 51;
+    const asistenciaMin = politicasRow ? Number(politicasRow.asistenciaMinPct) : 70;
+
+    const pasaNota = promedioGeneral >= puntajeMin;
+    const pasaAsistencia = pctAsistencia >= asistenciaMin;
+
+    let estadoGeneral: string;
+    if (actividadesConCalif.length === 0) {
+      estadoGeneral = "SIN DATOS";
+    } else if (pasaNota && pasaAsistencia) {
+      estadoGeneral = "APROBADO";
+    } else if (!pasaNota && !pasaAsistencia) {
+      estadoGeneral = "REPROBADO";
+    } else {
+      estadoGeneral = "EN RIESGO";
+    }
+
+    const politicas = politicasRow
+      ? new PoliticaCalificacionInfo({
+          puntajeMinAprobacion: Number(politicasRow.puntajeMinAprobacion),
+          asistenciaMinPct: Number(politicasRow.asistenciaMinPct),
+        })
+      : null;
+
+    return new EstudianteResumenInfo({
+      estudiante: new EstudianteInfo({
+        id: estudiante.id,
+        nombre: estudiante.nombre,
+        apellido: estudiante.apellido,
+        segundoApellido: estudiante.segundoApellido,
+        ci: estudiante.ci,
+        correo: estudiante.correo,
+        telefono: estudiante.telefono,
+        imagen: estudiante.imagen,
+        matriculaId: "",
+        fechaMatricula: new Date(),
+      }),
+      asistencias: {
+        registros: asistenciasResumen,
+        presentes,
+        ausentes,
+        justificados,
+        total: totalAsistencias,
+        pctAsistencia,
+      },
+      calificaciones: {
+        actividades: actividadesConCalif,
+        promedio: promedioGeneral,
+        totalActividades: actividades.length,
+      },
+      politicas,
+      kpis: {
+        asistenciaPct: pctAsistencia,
+        promedioGeneral,
+        estadoGeneral,
+        actividadesCompletadas: notas.length,
+        actividadesEnTotal: actividades.length,
+      },
     });
   }
 }

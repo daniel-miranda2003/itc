@@ -120,7 +120,13 @@ const saveUser = async () => {
   submitted.value = true;
   serverErrors.value = {};
 
-  if (!userForm.value.correo || !userForm.value.nombreUsuario || !userForm.value.rolId) {
+  const newErrors: Record<string, string> = {};
+  if (!userForm.value.nombreUsuario) newErrors.nombreUsuario = "El nombre es obligatorio";
+  if (!userForm.value.correo) newErrors.correo = "El correo es obligatorio";
+  if (!userForm.value.rolId) newErrors.rolId = "Debe seleccionar un rol";
+
+  if (Object.keys(newErrors).length > 0) {
+    serverErrors.value = newErrors;
     return;
   }
 
@@ -150,8 +156,14 @@ const saveUser = async () => {
     userDialog.value = false;
     fetchUsers();
   } catch (error: any) {
-    if (error.response?.data?.errors) {
-      serverErrors.value = error.response.data.errors;
+    if (error.response?.data?.errors && Array.isArray(error.response.data.errors)) {
+      serverErrors.value = error.response.data.errors.reduce(
+        (acc: Record<string, string>, curr: { path: string; message: string }) => {
+          acc[curr.path] = curr.message;
+          return acc;
+        },
+        {} as Record<string, string>,
+      );
     }
     toast.add({
       severity: "error",
@@ -291,7 +303,7 @@ const canEdit = (user: Usuario) => {
       <SummaryBar :metrics="summaryMetrics" />
       <div class="table-list-toolbar">
         <div class="table-toolbar-row">
-          <SearchField v-model="lazyParams.filters.global.value" placeholder="Buscar usuarios..." @input="onFilter" />
+          <SearchField v-model="lazyParams.filters.global.value" placeholder="Buscar usuario, correo o rol…" @input="onFilter" />
           <RowsPerPage v-model="rowsPerPage" label="Filas" @update:model-value="cardPage = 0" />
         </div>
         <div class="table-toolbar-row">
@@ -466,17 +478,19 @@ const canEdit = (user: Usuario) => {
     <Dialog v-model:visible="userDialog" :header="editMode ? 'Editar Perfil' : 'Nuevo Usuario'" :modal="true" class="p-fluid !w-[90vw] !max-w-[450px] custom-dialog" :draggable="false" :dismissableMask="false">
       <div class="flex flex-col gap-6 py-4">
         <div class="flex flex-col gap-2">
-          <label class="text-[10px] font-black text-gray-400 uppercase tracking-[0.2em] ml-1">Nombre Completo</label>
-          <InputText v-model="userForm.nombreUsuario" placeholder="Ej: Juan Pérez" :invalid="submitted && !userForm.nombreUsuario" class="w-full !py-3.5 !rounded-2xl !text-sm !bg-gray-50 dark:!bg-[#1a1a1a] !border-none shadow-inner dark:!text-white" />
+          <label class="text-[10px] font-black text-gray-400 uppercase tracking-[0.2em] ml-1">Nombre Completo <span class="text-red-500">*</span></label>
+          <InputText v-model="userForm.nombreUsuario" placeholder="Ej: Juan Pérez" :invalid="submitted && !!serverErrors.nombreUsuario" class="w-full !py-3.5 !rounded-2xl !text-sm !bg-gray-50 dark:!bg-[#1a1a1a] !border-none shadow-inner dark:!text-white" />
+          <small v-if="submitted && serverErrors.nombreUsuario" class="text-red-500 text-[10px] font-black uppercase ml-1">{{ serverErrors.nombreUsuario }}</small>
         </div>
 
         <div class="flex flex-col gap-2">
-          <label class="text-[10px] font-black text-gray-400 uppercase tracking-[0.2em] ml-1">Correo Institucional</label>
-          <InputText v-model="userForm.correo" placeholder="nombre@itc.edu.bo" :invalid="submitted && !userForm.correo" :disabled="editMode" class="w-full !py-3.5 !rounded-2xl !text-sm !bg-gray-50 dark:!bg-[#1a1a1a] !border-none shadow-inner dark:!text-white" />
+          <label class="text-[10px] font-black text-gray-400 uppercase tracking-[0.2em] ml-1">Correo Institucional <span class="text-red-500">*</span></label>
+          <InputText v-model="userForm.correo" placeholder="nombre@itc.edu.bo" :invalid="submitted && !!serverErrors.correo" :disabled="editMode" class="w-full !py-3.5 !rounded-2xl !text-sm !bg-gray-50 dark:!bg-[#1a1a1a] !border-none shadow-inner dark:!text-white" />
+          <small v-if="submitted && serverErrors.correo" class="text-red-500 text-[10px] font-black uppercase ml-1">{{ serverErrors.correo }}</small>
         </div>
 
         <div class="flex flex-col gap-3">
-          <label class="text-[10px] font-black text-gray-400 uppercase tracking-[0.2em] ml-1">Rol de Acceso</label>
+          <label class="text-[10px] font-black text-gray-400 uppercase tracking-[0.2em] ml-1">Rol de Acceso <span class="text-red-500">*</span></label>
           <div class="grid grid-cols-1 gap-2">
             <div
               v-for="rol in roles"
@@ -506,6 +520,7 @@ const canEdit = (user: Usuario) => {
               />
             </div>
           </div>
+          <small v-if="submitted && serverErrors.rolId" class="text-red-500 text-[10px] font-black uppercase ml-1">{{ serverErrors.rolId }}</small>
         </div>
       </div>
       <template #footer>
@@ -552,5 +567,9 @@ const canEdit = (user: Usuario) => {
 .dark :deep(.custom-dialog .p-dialog-footer) {
   background: #161616;
   color: white;
+}
+
+:deep(.p-invalid)::placeholder {
+  color: #9ca3af !important;
 }
 </style>

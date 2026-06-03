@@ -1,5 +1,5 @@
 import { serializeUsuario } from "@/modules/usuarios/usuario.service";
-import { formatDate } from "@/utils/date";
+import { formatDate, formatDateTime } from "@/utils/date";
 
 export interface AuthUser {
   id: string;
@@ -10,6 +10,18 @@ export interface AuthUser {
   imagen?: string | null;
   nombre?: string;
   apellido?: string;
+  segundoApellido?: string | null;
+  ci?: string;
+  fechaNacimiento?: string | null;
+  fechaNacimientoRaw?: string | null;
+  lugarNacimiento?: string | null;
+  telefono?: string;
+  genero?: string;
+  especialidad?: string | null;
+  gradoAcademico?: string | null;
+  estado?: boolean;
+  creadoEn?: string;
+  actualizadoEn?: string;
 }
 
 export function isDocente(user: any): boolean {
@@ -27,6 +39,22 @@ export function serializeAuthUser(user: any): AuthUser {
       imagen: user.imagen || null,
       nombre: user.nombre,
       apellido: user.apellido,
+      segundoApellido: user.segundoApellido || null,
+      ci: user.ci,
+      fechaNacimiento: user.fechaNacimiento
+        ? formatDate(user.fechaNacimiento)
+        : null,
+      fechaNacimientoRaw: user.fechaNacimiento
+        ? new Date(user.fechaNacimiento).toISOString()
+        : null,
+      lugarNacimiento: user.lugarNacimiento || null,
+      telefono: user.telefono,
+      genero: user.genero,
+      especialidad: user.especialidad || null,
+      gradoAcademico: user.gradoAcademico || null,
+      estado: user.estado,
+      creadoEn: formatDateTime(user.creadoEn),
+      actualizadoEn: formatDateTime(user.actualizadoEn),
     };
   }
   const serialized = serializeUsuario(user);

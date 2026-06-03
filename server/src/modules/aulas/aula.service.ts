@@ -111,7 +111,7 @@ export class AulaService {
       nombre: data.nombre.toUpperCase(),
       capacidad: data.capacidad,
       ubicacion: data.ubicacion?.toUpperCase(),
-      creadoPor: userId,
+      creadoPorUser: { connect: { id: userId } },
       actualizadoEn: new Date(),
     });
     return serializeAula(aula);
@@ -126,7 +126,7 @@ export class AulaService {
       if (existing) throw new Error("Ya existe un aula con ese código");
     }
 
-    const updateData: Prisma.aulasUpdateInput = { actualizadoPor: userId };
+    const updateData: Prisma.aulasUpdateInput = { actualizadoPorUser: { connect: { id: userId } } };
     if (data.codigo !== undefined) updateData.codigo = data.codigo.toUpperCase();
     if (data.nombre !== undefined) updateData.nombre = data.nombre.toUpperCase();
     if (data.capacidad !== undefined) updateData.capacidad = data.capacidad;

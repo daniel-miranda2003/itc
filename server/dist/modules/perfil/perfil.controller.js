@@ -4,7 +4,7 @@ import { ok, badRequest, unauthorized } from "@/utils/response";
 import { serializeUsuario } from "@/modules/usuarios/usuario.service";
 import { serializeAuthUser, isDocente } from "@/modules/auth/auth.serializer";
 import { PerfilService } from "./perfil.service";
-import { updateProfileDto, cambiarPasswordDto } from "./perfil.dto";
+import { updateProfileDto, updateDocenteProfileDto, cambiarPasswordDto } from "./perfil.dto";
 import { uploadProfileImage } from "@/utils/upload";
 export class PerfilController {
     static async getProfile(req, res, next) {
@@ -33,7 +33,9 @@ export class PerfilController {
                 return;
             }
             if (isDocente(user)) {
-                badRequest(res, "Los docentes no pueden editar su perfil desde aquí");
+                const data = updateDocenteProfileDto.parse(req.body);
+                const updated = await PerfilService.updateDocenteProfile(user.id, data, user);
+                ok(res, serializeAuthUser({ ...user, ...updated }), "Perfil actualizado correctamente");
                 return;
             }
             const data = updateProfileDto.parse(req.body);
@@ -69,7 +71,9 @@ export class PerfilController {
                 return;
             }
             if (isDocente(user)) {
-                badRequest(res, "Los docentes no pueden cambiar su contraseña desde aquí");
+                const data = cambiarPasswordDto.parse(req.body);
+                await PerfilService.cambiarPasswordDocente(user.id, data, user);
+                ok(res, null, "Contraseña cambiada exitosamente");
                 return;
             }
             const data = cambiarPasswordDto.parse(req.body);

@@ -6,6 +6,7 @@ const router = Router();
 
 router.use(passport.authenticate("jwt", { session: false }));
 router.get("/", PeriodoAcademicoController.getAll);
+router.get("/actual", PeriodoAcademicoController.getActual);
 router.post("/", PeriodoAcademicoController.create);
 router.patch("/", PeriodoAcademicoController.bulkDisable);
 router.patch("/:id", PeriodoAcademicoController.update);

@@ -61,6 +61,63 @@ export class HorarioAgrupado {
   }
 }
 
+export class ActividadConCalificacion {
+  actividadId!: string;
+  titulo!: string;
+  tipo!: string;
+  pesoPct?: number | null;
+  fechaEntrega?: string | null;
+  publicada!: boolean;
+  puntaje!: number;
+  retroalimentacion?: string | null;
+
+  constructor(data?: Partial<ActividadConCalificacion>) {
+    if (data) Object.assign(this, data);
+  }
+}
+
+export class AsistenciaResumen {
+  id!: string;
+  fecha!: string;
+  estadoAsistencia!: string;
+  entradaEn?: string | null;
+  salidaEn?: string | null;
+  justificacion?: string | null;
+
+  constructor(data?: Partial<AsistenciaResumen>) {
+    if (data) Object.assign(this, data);
+  }
+}
+
+export class EstudianteResumenInfo {
+  estudiante!: EstudianteInfo;
+  asistencias!: {
+    registros: AsistenciaResumen[];
+    presentes: number;
+    ausentes: number;
+    justificados: number;
+    total: number;
+    pctAsistencia: number;
+  };
+  calificaciones!: {
+    actividades: ActividadConCalificacion[];
+    promedio: number;
+    totalActividades: number;
+  };
+  politicas!: { puntajeMinAprobacion: number; asistenciaMinPct: number } | null;
+  kpis!: {
+    asistenciaPct: number;
+    promedioGeneral: number;
+    estadoGeneral: string;
+    actividadesCompletadas: number;
+    actividadesEnTotal: number;
+  };
+
+  constructor(data?: Partial<EstudianteResumenInfo>) {
+    if (data) Object.assign(this, data);
+  }
+}
+
 export class ParaleloDetalle {
   paraleloId!: string;
   paraleloNombre!: string;

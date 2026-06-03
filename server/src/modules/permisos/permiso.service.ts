@@ -107,8 +107,8 @@ export class PermisoService {
     const permiso = await PermisoRepository.create({
       nombre: data.nombre.toUpperCase(),
       descripcion: data.descripcion,
-      creadoPor: userId,
-      actualizadoPor: userId,
+      creadoPorUser: { connect: { id: userId } },
+      actualizadoPorUser: { connect: { id: userId } },
       actualizadoEn: new Date(),
     });
     return serializePermiso(permiso);
@@ -125,7 +125,7 @@ export class PermisoService {
     const permiso = await PermisoRepository.update(id, {
       nombre: data.nombre?.toUpperCase(),
       descripcion: data.descripcion,
-      actualizadoPor: userId,
+      actualizadoPorUser: { connect: { id: userId } },
       actualizadoEn: new Date(),
     });
     return serializePermiso(permiso);

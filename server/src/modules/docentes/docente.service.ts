@@ -19,10 +19,16 @@ const serializeDocente = (docente: any) => ({
   creadoEn: formatDateTime(docente.creadoEn),
   actualizadoEn: formatDateTime(docente.actualizadoEn),
   creadoPorUser: docente.creadoPorUser
-    ? { id: docente.creadoPorUser.id, nombreUsuario: docente.creadoPorUser.nombreUsuario }
+    ? {
+        id: docente.creadoPorUser.id,
+        nombreUsuario: docente.creadoPorUser.nombreUsuario,
+      }
     : null,
   actualizadoPorUser: docente.actualizadoPorUser
-    ? { id: docente.actualizadoPorUser.id, nombreUsuario: docente.actualizadoPorUser.nombreUsuario }
+    ? {
+        id: docente.actualizadoPorUser.id,
+        nombreUsuario: docente.actualizadoPorUser.nombreUsuario,
+      }
     : null,
 });
 
@@ -146,7 +152,7 @@ export class DocenteService {
       gradoAcademico: data.gradoAcademico?.toUpperCase(),
       contrasena: hashedPassword,
       estado: true,
-      creadoPor: userId,
+      creadoPorUser: { connect: { id: userId } },
       actualizadoEn: new Date(),
     });
 
@@ -174,7 +180,7 @@ export class DocenteService {
     }
 
     const updateData: Prisma.docentesUpdateInput = {
-      actualizadoPor: userId,
+      actualizadoPorUser: { connect: { id: userId } },
       actualizadoEn: new Date(),
     };
 

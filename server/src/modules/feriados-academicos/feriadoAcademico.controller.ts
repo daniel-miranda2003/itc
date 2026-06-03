@@ -44,7 +44,11 @@ export class FeriadoAcademicoController {
     try {
       const id = req.params.id as string;
       const data = updateFeriadoAcademicoDto.parse(req.body);
-      const result = await FeriadoAcademicoService.update(id, data, req.user?.id);
+      const result = await FeriadoAcademicoService.update(
+        id,
+        data,
+        req.user?.id,
+      );
       ok(res, result, "Feriado académico actualizado exitosamente");
     } catch (error: any) {
       badRequest(res, error.message);

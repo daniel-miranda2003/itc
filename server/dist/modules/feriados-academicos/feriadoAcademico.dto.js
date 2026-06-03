@@ -1,15 +1,7 @@
 import { z } from "zod";
 export const createFeriadoAcademicoDto = z.object({
-    mes: z
-        .number()
-        .int()
-        .min(1, "Mes inválido")
-        .max(12, "Mes inválido"),
-    dia: z
-        .number()
-        .int()
-        .min(1, "Día inválido")
-        .max(31, "Día inválido"),
+    mes: z.number().int().min(1, "Mes inválido").max(12, "Mes inválido"),
+    dia: z.number().int().min(1, "Día inválido").max(31, "Día inválido"),
     nombre: z
         .string()
         .min(1, "El nombre es obligatorio")

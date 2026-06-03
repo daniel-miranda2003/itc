@@ -37,12 +37,24 @@ export class DocentePanelRepository {
     static async findParaleloById(paraleloId) {
         return db.paralelos.findUnique({
             where: { id: paraleloId },
-            select: {
-                id: true,
-                docenteId: true,
-                nombre: true,
-                cursos: { select: { nombre: true } },
+            include: {
+                cursos: {
+                    include: {
+                        modalidades: { select: { nombre: true } },
+                        programas: { select: { nombre: true } },
+                        periodos_academicos: { select: { nombre: true } },
+                    },
+                },
             },
+        });
+    }
+    static async findHorariosByParaleloId(paraleloId) {
+        return db.horarios_curso.findMany({
+            where: { paraleloId },
+            include: {
+                aulas: { select: { id: true, nombre: true, codigo: true } },
+            },
+            orderBy: [{ diaSemana: "asc" }, { horaInicio: "asc" }],
         });
     }
     static async findEstudiantesByParaleloId(paraleloId) {
@@ -57,6 +69,7 @@ export class DocentePanelRepository {
                         segundoApellido: true,
                         ci: true,
                         correo: true,
+                        telefono: true,
                         imagen: true,
                     },
                 },

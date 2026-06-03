@@ -1,32 +1,19 @@
 <script setup lang="ts">
-import { onMounted, ref } from "vue";
+import { onMounted } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { useDocentePanel } from "@/modules/docente-panel/composables/useDocentePanel";
 import Tag from "primevue/tag";
 import Skeleton from "primevue/skeleton";
 import Button from "primevue/button";
-import Dialog from "primevue/dialog";
-import type { EstudianteInfo } from "@/modules/docente-panel/types";
 import {
-  BookOpen,
-  Users,
-  Building2,
-  Calendar,
-  Clock,
-  MapPin,
-  ChevronLeft,
-  Phone,
-  Mail,
-  DollarSign,
-  FileText,
+  BookOpen, Users, Building2, Calendar, Clock, MapPin,
+  ChevronLeft, Phone, Mail, DollarSign, FileText,
 } from "lucide-vue-next";
 
 const route = useRoute();
 const router = useRouter();
 const { detalleParalelo, loading, fetchEstudiantesDeParalelo } = useDocentePanel();
 const paraleloId = route.params.id as string;
-const selectedStudent = ref<EstudianteInfo | null>(null);
-const showStudentDialog = ref(false);
 
 const DIA_LABEL: Record<string, string> = {
   LUNES: "Lunes",
@@ -59,9 +46,8 @@ onMounted(() => {
   if (paraleloId) fetchEstudiantesDeParalelo(paraleloId);
 });
 
-const verEstudiante = (e: EstudianteInfo) => {
-  selectedStudent.value = e;
-  showStudentDialog.value = true;
+const verEstudiante = (e: { id: string }) => {
+  router.push(`/docente-panel/cursos/${paraleloId}/estudiantes/${e.id}`);
 };
 </script>
 
@@ -197,7 +183,7 @@ const verEstudiante = (e: EstudianteInfo) => {
               <thead>
                 <tr class="text-left text-xs font-semibold text-gray-400 dark:text-gray-500 uppercase tracking-wider border-b border-gray-100 dark:border-[#222]">
                   <th class="px-6 py-3">Estudiante</th>
-                  <th class="px-6 py-3 hidden md:table-cell">CI</th>
+                  <th class="px-6 py-3 hidden md:table-cell">Carnet de Identidad</th>
                   <th class="px-6 py-3 hidden lg:table-cell">Contacto</th>
                   <th class="px-6 py-3 hidden xl:table-cell">Matrícula</th>
                   <th class="px-6 py-3"></th>
@@ -252,7 +238,7 @@ const verEstudiante = (e: EstudianteInfo) => {
         <div class="rounded-2xl bg-white dark:bg-[#161616] border border-gray-200 dark:border-[#222] overflow-hidden">
           <div class="px-6 py-4 border-b border-gray-100 dark:border-[#222] flex items-center gap-2">
             <Clock class="w-5 h-5 text-gray-400" />
-            <h2 class="font-bold text-gray-900 dark:text-white">Mi Horario</h2>
+            <h2 class="font-bold text-gray-900 dark:text-white">Horarios</h2>
           </div>
           <div v-if="(detalleParalelo?.horarios?.length ?? 0) === 0" class="text-center py-12">
             <Clock class="w-10 h-10 text-gray-300 dark:text-gray-600 mx-auto mb-2" />
@@ -278,59 +264,5 @@ const verEstudiante = (e: EstudianteInfo) => {
         </div>
       </div>
     </template>
-
-    <!-- Student Detail Dialog -->
-    <Dialog
-      v-model:visible="showStudentDialog"
-      :header="selectedStudent ? `${selectedStudent.apellido} ${selectedStudent.segundoApellido || ''}, ${selectedStudent.nombre}` : 'Estudiante'"
-      :modal="true"
-      :dismissable-mask="true"
-      class="!rounded-2xl !max-w-lg !w-full"
-    >
-      <div v-if="selectedStudent" class="space-y-5">
-        <div class="flex items-center gap-4 pb-4 border-b border-gray-100 dark:border-[#222]">
-          <div class="w-14 h-14 rounded-full bg-[var(--p-primary-900)] dark:bg-white text-white dark:text-[var(--p-primary-900)] flex items-center justify-center font-black text-lg shrink-0">
-            {{ (selectedStudent.nombre?.charAt(0) || "").toUpperCase() }}{{ (selectedStudent.apellido?.charAt(0) || "").toUpperCase() }}
-          </div>
-          <div>
-            <p class="font-bold text-gray-900 dark:text-white text-lg">
-              {{ selectedStudent.nombre }} {{ selectedStudent.apellido }} {{ selectedStudent.segundoApellido }}
-            </p>
-            <p class="text-sm text-gray-500 dark:text-gray-400">{{ selectedStudent.ci ? `CI: ${selectedStudent.ci}` : "Sin CI registrado" }}</p>
-          </div>
-        </div>
-
-        <div class="grid grid-cols-1 gap-4">
-          <div v-if="selectedStudent.correo" class="flex items-center gap-3">
-            <div class="w-9 h-9 rounded-lg bg-primary-50 dark:bg-primary-900/20 flex items-center justify-center">
-              <Mail class="w-4 h-4 text-primary-600 dark:text-primary-400" />
-            </div>
-            <div>
-              <p class="text-xs text-gray-500 dark:text-gray-400">Correo electrónico</p>
-              <p class="text-sm font-semibold text-gray-900 dark:text-white">{{ selectedStudent.correo }}</p>
-            </div>
-          </div>
-          <div v-if="selectedStudent.telefono" class="flex items-center gap-3">
-            <div class="w-9 h-9 rounded-lg bg-primary-100 dark:bg-primary-800/20 flex items-center justify-center">
-              <Phone class="w-4 h-4 text-primary-700 dark:text-primary-300" />
-            </div>
-            <div>
-              <p class="text-xs text-gray-500 dark:text-gray-400">Teléfono</p>
-              <p class="text-sm font-semibold text-gray-900 dark:text-white">{{ selectedStudent.telefono }}</p>
-            </div>
-          </div>
-
-          <div class="flex items-center gap-3">
-            <div class="w-9 h-9 rounded-lg bg-primary-200 dark:bg-primary-700/20 flex items-center justify-center">
-              <Calendar class="w-4 h-4 text-primary-800 dark:text-primary-200" />
-            </div>
-            <div>
-              <p class="text-xs text-gray-500 dark:text-gray-400">Fecha de matrícula</p>
-              <p class="text-sm font-semibold text-gray-900 dark:text-white">{{ new Date(selectedStudent.fechaMatricula).toLocaleDateString("es") }}</p>
-            </div>
-          </div>
-        </div>
-      </div>
-    </Dialog>
   </div>
 </template>

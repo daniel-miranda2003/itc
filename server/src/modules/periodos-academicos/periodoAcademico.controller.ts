@@ -61,6 +61,19 @@ export class PeriodoAcademicoController {
     }
   }
 
+  static async getActual(
+    req: Request,
+    res: Response,
+    next: NextFunction,
+  ) {
+    try {
+      const result = await PeriodoAcademicoService.getActual();
+      ok(res, result, "Periodo actual obtenido");
+    } catch (error) {
+      next(error);
+    }
+  }
+
   static async setActual(
     req: Request<{ id: string }>,
     res: Response,

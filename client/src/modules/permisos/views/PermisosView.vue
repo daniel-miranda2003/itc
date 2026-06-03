@@ -45,6 +45,9 @@ const permisoForm = ref<PermisoForm>({
   modulo: "",
   estado: true,
 });
+const serverErrors = ref<Record<string, string>>({});
+const viewDialog = ref(false);
+const permisoView = ref<Permiso | null>(null);
 const statusDialog = ref(false);
 const permisoToToggle = ref<Permiso | null>(null);
 const selectedPermisos = ref<Permiso[]>([]);
@@ -71,6 +74,7 @@ const openNew = () => {
   };
   editMode.value = false;
   submitted.value = false;
+  serverErrors.value = {};
   permisoDialog.value = true;
 };
 
@@ -83,18 +87,25 @@ const editPermiso = (permiso: Permiso) => {
     estado: permiso.estado,
   };
   editMode.value = true;
+  submitted.value = false;
+  serverErrors.value = {};
   permisoDialog.value = true;
+};
+
+const viewPermiso = (permiso: Permiso) => {
+  permisoView.value = permiso;
+  viewDialog.value = true;
 };
 
 const savePermiso = async () => {
   submitted.value = true;
-  if (!permisoForm.value.nombre) {
-    toast.add({
-      severity: "warn",
-      summary: "Validación",
-      detail: "El nombre es obligatorio",
-      life: 3000,
-    });
+  serverErrors.value = {};
+
+  const newErrors: Record<string, string> = {};
+  if (!permisoForm.value.nombre) newErrors.nombre = "El nombre del permiso es obligatorio";
+
+  if (Object.keys(newErrors).length > 0) {
+    serverErrors.value = newErrors;
     return;
   }
 
@@ -129,6 +140,15 @@ const savePermiso = async () => {
     permisoDialog.value = false;
     fetchPermisos();
   } catch (error: any) {
+    if (error.response?.data?.errors && Array.isArray(error.response.data.errors)) {
+      serverErrors.value = error.response.data.errors.reduce(
+        (acc: Record<string, string>, curr: { path: string; message: string }) => {
+          acc[curr.path] = curr.message;
+          return acc;
+        },
+        {} as Record<string, string>,
+      );
+    }
     toast.add({
       severity: "error",
       summary: "Error",
@@ -293,7 +313,7 @@ const onFilter = () => {
         <div class="table-toolbar-row">
           <SearchField
             v-model="lazyParams.filters.global.value"
-            placeholder="Buscar..."
+            placeholder="Buscar permiso…"
             @input="onFilter"
           />
           <RowsPerPage
@@ -363,16 +383,21 @@ const onFilter = () => {
             </template>
           </Column>
           <Column header="RESPONSABLE" class="hidden 2xl:table-cell">
-            <template #body>
-              <div class="w-16 h-2 bg-gray-100 animate-pulse"></div>
+            <template #body="slotProps">
+              <span class="text-[10px] font-black text-gray-400 uppercase">{{
+                slotProps.data.creadoPorUser?.nombreUsuario || "SISTEMA"
+              }}</span>
             </template>
           </Column>
           <Column header="" headerStyle="width: 7.5rem; text-align: right">
             <template #body="slotProps">
-              <RowActions @edit="editPermiso(slotProps.data)" />
+              <RowActions @view="viewPermiso(slotProps.data)" @edit="editPermiso(slotProps.data)" />
             </template>
           </Column>
         </DataTable>
+      </div>
+      <div
+        v-else-if="permisos.length === 0"
       </div>
       <div
         v-else-if="permisos.length === 0"
@@ -517,7 +542,7 @@ const onFilter = () => {
           </Column>
           <Column header="" headerStyle="width: 7.5rem; text-align: right">
             <template #body="slotProps">
-              <RowActions @edit="editPermiso(slotProps.data)" />
+              <RowActions @view="viewPermiso(slotProps.data)" @edit="editPermiso(slotProps.data)" />
             </template>
           </Column>
         </DataTable>
@@ -590,7 +615,11 @@ const onFilter = () => {
                 <span :class="['text-xs font-black uppercase transition-colors', permiso.estado ? 'text-[#1D9E75]' : 'text-gray-400']">{{ permiso.estado ? "Activo" : "Inactivo" }}</span>
               </button>
               <div class="flex items-center gap-1.5">
-                <button @click.stop="editPermiso(permiso)" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-gray-100 dark:bg-[#222] text-gray-700 dark:text-gray-300 text-xs font-black hover:bg-gray-200 dark:hover:bg-[#333] transition-colors border border-gray-200 dark:border-[#2a2a2a]">
+                <button @click.stop="viewPermiso(permiso)" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-gray-100 dark:bg-[#222] text-gray-700 dark:text-gray-300 text-xs font-black hover:bg-gray-200 dark:hover:bg-[#333] transition-colors border border-gray-200 dark:border-[#2a2a2a]">
+                  <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                  <span>Ver</span>
+                </button>
+                <button @click.stop="editPermiso(permiso)" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-gray-900 dark:bg-white text-white dark:text-gray-900 text-xs font-black hover:opacity-80 transition-opacity border border-transparent">
                   <Edit2 class="w-3.5 h-3.5 shrink-0" />
                   <span>Editar</span>
                 </button>
@@ -619,13 +648,15 @@ const onFilter = () => {
         <div class="flex flex-col gap-2">
           <label
             class="text-[10px] font-black text-gray-400 uppercase tracking-[0.2em] ml-1"
-            >Nombre</label
+            >Nombre <span class="text-red-500">*</span></label
           >
           <InputText
             v-model="permisoForm.nombre"
             placeholder="ej: crear_usuario"
+            :invalid="submitted && !!serverErrors.nombre"
             class="w-full !py-3 !rounded-xl !bg-gray-50 dark:!bg-[#1a1a1a] !border-none dark:!text-white"
           />
+          <small v-if="submitted && serverErrors.nombre" class="text-red-500 text-[10px] font-black uppercase ml-1">{{ serverErrors.nombre }}</small>
         </div>
         <div class="flex flex-col gap-2">
           <label
@@ -665,6 +696,70 @@ const onFilter = () => {
           />
         </div>
       </template>
+    </Dialog>
+    <Dialog
+      v-model:visible="viewDialog"
+      :modal="true"
+      :draggable="false"
+      :closable="false"
+      class="!w-[95vw] !max-w-[640px] custom-dialog"
+      :pt="{ header: { class: '!p-0 !border-0' }, content: { class: '!p-0' } }"
+    >
+      <template #header>
+        <div class="flex items-center justify-between w-full px-6 pt-6 pb-4 border-b border-gray-100 dark:border-white/5">
+          <div class="flex items-center gap-4">
+            <div class="w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 bg-gray-50 dark:bg-[#222] border border-gray-100 dark:border-[#333] text-gray-600 dark:text-gray-300">
+              <Key class="w-6 h-6" />
+            </div>
+            <div>
+              <h2 class="text-lg font-black text-gray-900 dark:text-white leading-none mb-1.5">{{ permisoView?.nombre }}</h2>
+              <Tag :value="permisoView?.estado ? 'ACTIVO' : 'INACTIVO'" :severity="permisoView?.estado ? 'success' : 'secondary'" class="!text-[9px] !font-black" />
+            </div>
+          </div>
+          <div class="flex items-center gap-2">
+            <Button @click="editPermiso(permisoView!); viewDialog = false" label="Editar" size="small"
+              class="!bg-gray-900 dark:!bg-white !text-white dark:!text-gray-900 !border-none !font-black !text-xs !px-4 !py-2 !rounded-xl" />
+            <Button @click="viewDialog = false" variant="text" rounded class="!text-gray-400 !p-2">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+            </Button>
+          </div>
+        </div>
+      </template>
+
+      <div v-if="permisoView" class="overflow-auto max-h-[70vh]">
+        <div class="flex flex-col gap-5 p-6">
+          <div class="flex flex-col gap-1">
+            <span class="text-[10px] font-black uppercase tracking-widest text-gray-400">Nombre</span>
+            <span class="text-base font-black text-gray-900 dark:text-white">{{ permisoView.nombre }}</span>
+          </div>
+          <div class="flex flex-col gap-1">
+            <span class="text-[10px] font-black uppercase tracking-widest text-gray-400">Descripción</span>
+            <span class="text-sm font-medium text-gray-600 dark:text-gray-300">{{ permisoView.descripcion || 'Sin descripción' }}</span>
+          </div>
+          <div class="flex flex-col gap-1">
+            <span class="text-[10px] font-black uppercase tracking-widest text-gray-400">Módulo</span>
+            <span class="text-sm font-bold text-gray-900 dark:text-white">{{ permisoView.modulo || 'General' }}</span>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-6 px-6 py-4 bg-gray-50/50 dark:bg-white/[0.02] border-t border-gray-100 dark:border-white/5">
+          <div class="flex items-center gap-2">
+            <Calendar class="w-3.5 h-3.5 text-gray-400" />
+            <span class="text-[10px] font-black text-gray-400 uppercase">Creado</span>
+            <span class="text-[11px] font-bold text-gray-600 dark:text-gray-300">{{ permisoView.creadoEn }}</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <Clock class="w-3.5 h-3.5 text-gray-400" />
+            <span class="text-[10px] font-black text-gray-400 uppercase">Actualizado</span>
+            <span class="text-[11px] font-bold text-gray-600 dark:text-gray-300">{{ permisoView.actualizadoEn }}</span>
+          </div>
+        </div>
+        <div v-if="permisoView.actualizadoPorUser" class="px-6 py-3 border-t border-gray-100 dark:border-white/5 flex items-center gap-2">
+          <Shield class="w-3.5 h-3.5 text-gray-400" />
+          <span class="text-[10px] font-black text-gray-400 uppercase">Responsable</span>
+          <span class="text-[11px] font-bold text-gray-600 dark:text-gray-300">{{ permisoView.actualizadoPorUser?.nombreUsuario }}</span>
+        </div>
+      </div>
     </Dialog>
     <Dialog
       v-model:visible="statusDialog"
@@ -773,5 +868,9 @@ const onFilter = () => {
 .dark :deep(.p-paginator .p-highlight) {
   background: #262626 !important;
   color: white !important;
+}
+
+:deep(.p-invalid)::placeholder {
+  color: #9ca3af !important;
 }
 </style>

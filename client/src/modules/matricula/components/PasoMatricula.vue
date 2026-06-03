@@ -120,7 +120,7 @@ function formatDateRaw(raw: string | undefined): string {
       <label
         class="text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em] ml-1"
       >
-        Curso *
+        Curso <span class="text-red-500">*</span>
       </label>
       <Select
         v-model="cursoSelected"
@@ -195,9 +195,8 @@ function formatDateRaw(raw: string | undefined): string {
       <div class="min-h-[18px]">
         <small
           v-if="getError('cursoId')"
-          class="text-red-500 text-[11px] font-semibold ml-1 flex items-center gap-1"
+          class="text-red-500 text-[10px] font-black uppercase ml-1"
         >
-          <span class="inline-block w-1 h-1 rounded-full bg-red-500"></span>
           {{ getError("cursoId") }}
         </small>
       </div>
@@ -372,9 +371,8 @@ function formatDateRaw(raw: string | undefined): string {
     <div class="min-h-[18px]">
       <small
         v-if="getError('paraleloId')"
-        class="text-red-500 text-[11px] font-semibold ml-1 flex items-center gap-1"
+        class="text-red-500 text-[10px] font-black uppercase ml-1"
       >
-        <span class="inline-block w-1 h-1 rounded-full bg-red-500"></span>
         {{ getError("paraleloId") }}
       </small>
     </div>

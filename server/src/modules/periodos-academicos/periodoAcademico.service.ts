@@ -106,7 +106,7 @@ export class PeriodoAcademicoService {
       nombre: data.nombre.toUpperCase(),
       fechaInicio: data.fechaInicio,
       fechaFin: data.fechaFin,
-      creadoPor: userId,
+      creadoPorUser: { connect: { id: userId } },
       actualizadoEn: new Date(),
     });
     return serializePeriodo(created);
@@ -121,7 +121,7 @@ export class PeriodoAcademicoService {
       if (existing) throw new Error("Ya existe un periodo con este nombre");
     }
 
-    const updateData: Prisma.periodos_academicosUpdateInput = { actualizadoPor: userId, actualizadoEn: new Date() };
+    const updateData: Prisma.periodos_academicosUpdateInput = { actualizadoPorUser: { connect: { id: userId } }, actualizadoEn: new Date() };
     if (data.nombre !== undefined) updateData.nombre = data.nombre.toUpperCase();
     if (data.fechaInicio !== undefined) updateData.fechaInicio = data.fechaInicio;
     if (data.fechaFin !== undefined) updateData.fechaFin = data.fechaFin;
@@ -142,6 +142,12 @@ export class PeriodoAcademicoService {
   static async bulkDisable(ids: string[]) {
     const result = await PeriodoAcademicoRepository.updateMany(ids, { estado: false });
     return { modified: result.count };
+  }
+
+  static async getActual() {
+    const periodo = await PeriodoAcademicoRepository.findActual();
+    if (!periodo) return null;
+    return serializePeriodo(periodo);
   }
 
   static async setActual(id: string) {

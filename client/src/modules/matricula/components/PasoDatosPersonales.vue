@@ -118,7 +118,7 @@ const showCustomDepartamento = props.form.departamentoNacimiento === "Otro";
     <div class="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-6">
       <div class="flex flex-col gap-2">
         <label class="text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em] ml-1">
-          Primer Apellido *
+          Primer Apellido <span class="text-red-500">*</span>
         </label>
         <div class="relative flex items-center group">
           <User class="absolute left-3 w-4 h-4 text-gray-400 z-10 transition-colors group-focus-within:text-gray-900 dark:group-focus-within:text-white" />
@@ -131,8 +131,7 @@ const showCustomDepartamento = props.form.departamentoNacimiento === "Otro";
           />
         </div>
         <div class="min-h-[18px]">
-          <small v-if="getError('estudiante.apellido')" class="text-red-500 text-[11px] font-semibold ml-1 flex items-center gap-1">
-            <span class="inline-block w-1 h-1 rounded-full bg-red-500"></span>
+          <small v-if="getError('estudiante.apellido')" class="text-red-500 text-[10px] font-black uppercase ml-1">
             {{ getError("estudiante.apellido") }}
           </small>
         </div>
@@ -140,7 +139,7 @@ const showCustomDepartamento = props.form.departamentoNacimiento === "Otro";
 
       <div class="flex flex-col gap-2">
         <label class="text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em] ml-1">
-          Segundo Apellido *
+          Segundo Apellido <span class="text-red-500">*</span>
         </label>
         <div class="relative flex items-center group">
           <User class="absolute left-3 w-4 h-4 text-gray-400 z-10 transition-colors group-focus-within:text-gray-900 dark:group-focus-within:text-white" />
@@ -153,8 +152,7 @@ const showCustomDepartamento = props.form.departamentoNacimiento === "Otro";
           />
         </div>
         <div class="min-h-[18px]">
-          <small v-if="getError('estudiante.segundoApellido')" class="text-red-500 text-[11px] font-semibold ml-1 flex items-center gap-1">
-            <span class="inline-block w-1 h-1 rounded-full bg-red-500"></span>
+          <small v-if="getError('estudiante.segundoApellido')" class="text-red-500 text-[10px] font-black uppercase ml-1">
             {{ getError("estudiante.segundoApellido") }}
           </small>
         </div>
@@ -162,7 +160,7 @@ const showCustomDepartamento = props.form.departamentoNacimiento === "Otro";
 
       <div class="flex flex-col gap-2">
         <label class="text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em] ml-1">
-          Nombres *
+          Nombres <span class="text-red-500">*</span>
         </label>
         <div class="relative flex items-center group">
           <User class="absolute left-3 w-4 h-4 text-gray-400 z-10 transition-colors group-focus-within:text-gray-900 dark:group-focus-within:text-white" />
@@ -175,8 +173,7 @@ const showCustomDepartamento = props.form.departamentoNacimiento === "Otro";
           />
         </div>
         <div class="min-h-[18px]">
-          <small v-if="getError('estudiante.nombre')" class="text-red-500 text-[11px] font-semibold ml-1 flex items-center gap-1">
-            <span class="inline-block w-1 h-1 rounded-full bg-red-500"></span>
+          <small v-if="getError('estudiante.nombre')" class="text-red-500 text-[10px] font-black uppercase ml-1">
             {{ getError("estudiante.nombre") }}
           </small>
         </div>
@@ -184,7 +181,7 @@ const showCustomDepartamento = props.form.departamentoNacimiento === "Otro";
 
       <div class="flex flex-col gap-2">
         <label class="text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em] ml-1">
-          Cédula de Identidad *
+          Cédula de Identidad <span class="text-red-500">*</span>
         </label>
         <div class="relative flex items-center group">
           <User class="absolute left-3 w-4 h-4 text-gray-400 z-10 transition-colors group-focus-within:text-gray-900 dark:group-focus-within:text-white" />
@@ -198,8 +195,7 @@ const showCustomDepartamento = props.form.departamentoNacimiento === "Otro";
           <Loader2 v-if="checkingCi" class="absolute right-3 w-4 h-4 text-gray-400 animate-spin" />
         </div>
         <div class="min-h-[18px]">
-          <small v-if="getError('estudiante.ci')" class="text-red-500 text-[11px] font-semibold ml-1 flex items-center gap-1">
-            <span class="inline-block w-1 h-1 rounded-full bg-red-500"></span>
+          <small v-if="getError('estudiante.ci')" class="text-red-500 text-[10px] font-black uppercase ml-1">
             {{ getError("estudiante.ci") }}
           </small>
         </div>
@@ -207,7 +203,7 @@ const showCustomDepartamento = props.form.departamentoNacimiento === "Otro";
 
       <div class="flex flex-col gap-2">
         <label class="text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em] ml-1">
-          Correo Electrónico *
+          Correo Electrónico <span class="text-red-500">*</span>
         </label>
         <div class="relative flex items-center group">
           <Mail class="absolute left-3 w-4 h-4 text-gray-400 z-10 transition-colors group-focus-within:text-gray-900 dark:group-focus-within:text-white" />
@@ -221,8 +217,7 @@ const showCustomDepartamento = props.form.departamentoNacimiento === "Otro";
           />
         </div>
         <div class="min-h-[18px]">
-          <small v-if="getError('estudiante.correo')" class="text-red-500 text-[11px] font-semibold ml-1 flex items-center gap-1">
-            <span class="inline-block w-1 h-1 rounded-full bg-red-500"></span>
+          <small v-if="getError('estudiante.correo')" class="text-red-500 text-[10px] font-black uppercase ml-1">
             {{ getError("estudiante.correo") }}
           </small>
         </div>
@@ -230,7 +225,7 @@ const showCustomDepartamento = props.form.departamentoNacimiento === "Otro";
 
       <div class="flex flex-col gap-2">
         <label class="text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em] ml-1">
-          Teléfono *
+          Teléfono <span class="text-red-500">*</span>
         </label>
         <div class="relative flex items-center group">
           <Phone class="absolute left-3 w-4 h-4 text-gray-400 z-10 transition-colors group-focus-within:text-gray-900 dark:group-focus-within:text-white" />
@@ -245,8 +240,7 @@ const showCustomDepartamento = props.form.departamentoNacimiento === "Otro";
           />
         </div>
         <div class="min-h-[18px]">
-          <small v-if="getError('estudiante.telefono')" class="text-red-500 text-[11px] font-semibold ml-1 flex items-center gap-1">
-            <span class="inline-block w-1 h-1 rounded-full bg-red-500"></span>
+          <small v-if="getError('estudiante.telefono')" class="text-red-500 text-[10px] font-black uppercase ml-1">
             {{ getError("estudiante.telefono") }}
           </small>
         </div>
@@ -254,7 +248,7 @@ const showCustomDepartamento = props.form.departamentoNacimiento === "Otro";
 
       <div class="flex flex-col gap-2">
         <label class="text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em] ml-1">
-          Fecha de Nacimiento *
+          Fecha de Nacimiento <span class="text-red-500">*</span>
         </label>
         <div class="relative flex items-center group">
           <Calendar class="absolute left-3 w-4 h-4 text-gray-400 z-10 transition-colors group-focus-within:text-gray-900 dark:group-focus-within:text-white" />
@@ -269,8 +263,7 @@ const showCustomDepartamento = props.form.departamentoNacimiento === "Otro";
           />
         </div>
         <div class="min-h-[18px]">
-          <small v-if="getError('estudiante.fechaNacimientoDate')" class="text-red-500 text-[11px] font-semibold ml-1 flex items-center gap-1">
-            <span class="inline-block w-1 h-1 rounded-full bg-red-500"></span>
+          <small v-if="getError('estudiante.fechaNacimientoDate')" class="text-red-500 text-[10px] font-black uppercase ml-1">
             {{ getError("estudiante.fechaNacimientoDate") }}
           </small>
           <small v-else-if="edadEstudiante !== null && edadEstudiante >= 1" class="text-gray-400 dark:text-gray-500 text-[11px] font-semibold ml-1">
@@ -281,7 +274,7 @@ const showCustomDepartamento = props.form.departamentoNacimiento === "Otro";
 
       <div class="flex flex-col gap-2">
         <label class="text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em] ml-1">
-          Género *
+          Género <span class="text-red-500">*</span>
         </label>
         <div class="flex items-center gap-6 py-3">
           <div class="flex items-center gap-2">
@@ -298,8 +291,7 @@ const showCustomDepartamento = props.form.departamentoNacimiento === "Otro";
           </div>
         </div>
         <div class="min-h-[18px] -mt-3">
-          <small v-if="getError('estudiante.genero')" class="text-red-500 text-[11px] font-semibold ml-1 flex items-center gap-1">
-            <span class="inline-block w-1 h-1 rounded-full bg-red-500"></span>
+          <small v-if="getError('estudiante.genero')" class="text-red-500 text-[10px] font-black uppercase ml-1">
             {{ getError("estudiante.genero") }}
           </small>
         </div>
@@ -317,7 +309,7 @@ const showCustomDepartamento = props.form.departamentoNacimiento === "Otro";
     <div class="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-6">
       <div class="flex flex-col gap-2">
         <label class="text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em] ml-1">
-          Departamento *
+          Departamento <span class="text-red-500">*</span>
         </label>
         <div class="relative">
           <MapPin class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 z-10 pointer-events-none" />
@@ -335,8 +327,7 @@ const showCustomDepartamento = props.form.departamentoNacimiento === "Otro";
           />
         </div>
         <div class="min-h-[18px]">
-          <small v-if="getError('estudiante.departamentoNacimiento')" class="text-red-500 text-[11px] font-semibold ml-1 flex items-center gap-1">
-            <span class="inline-block w-1 h-1 rounded-full bg-red-500"></span>
+          <small v-if="getError('estudiante.departamentoNacimiento')" class="text-red-500 text-[10px] font-black uppercase ml-1">
             {{ getError("estudiante.departamentoNacimiento") }}
           </small>
         </div>
@@ -344,7 +335,7 @@ const showCustomDepartamento = props.form.departamentoNacimiento === "Otro";
 
       <div v-if="showCustomDepartamento" class="flex flex-col gap-2">
         <label class="text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em] ml-1">
-          País / Ciudad *
+          País / Ciudad <span class="text-red-500">*</span>
         </label>
         <div class="relative flex items-center group">
           <Globe class="absolute left-3 w-4 h-4 text-gray-400 z-10 transition-colors group-focus-within:text-gray-900 dark:group-focus-within:text-white" />
@@ -358,8 +349,7 @@ const showCustomDepartamento = props.form.departamentoNacimiento === "Otro";
           />
         </div>
         <div class="min-h-[18px]">
-          <small v-if="getError('estudiante.lugarNacimientoCustom')" class="text-red-500 text-[11px] font-semibold ml-1 flex items-center gap-1">
-            <span class="inline-block w-1 h-1 rounded-full bg-red-500"></span>
+          <small v-if="getError('estudiante.lugarNacimientoCustom')" class="text-red-500 text-[10px] font-black uppercase ml-1">
             {{ getError("estudiante.lugarNacimientoCustom") }}
           </small>
         </div>

@@ -362,7 +362,6 @@ const executeToggleStatus = async () => {
                     slotProps.data.telefono
                       ? `Tel. ${slotProps.data.telefono}`
                       : '',
-                    `Registro ${slotProps.data.creadoEn}`,
                   ]"
                   :row-index="slotProps.index"
                 />

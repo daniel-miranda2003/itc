@@ -602,7 +602,7 @@ const executeToggleStatus = async () => {
         <div class="flex flex-col gap-2">
           <label
             class="text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em] ml-1"
-            >Código</label
+            >Código <span class="text-red-500">*</span></label
           >
           <InputText
             v-model="itemForm.codigo"
@@ -619,7 +619,7 @@ const executeToggleStatus = async () => {
         <div class="flex flex-col gap-2">
           <label
             class="text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em] ml-1"
-            >Nombre</label
+            >Nombre <span class="text-red-500">*</span></label
           >
           <InputText
             v-model="itemForm.nombre"
@@ -735,5 +735,9 @@ const executeToggleStatus = async () => {
 .dark :deep(.custom-dialog .p-dialog-footer) {
   background: #161616;
   color: white;
+}
+
+:deep(.p-invalid)::placeholder {
+  color: #9ca3af !important;
 }
 </style>
