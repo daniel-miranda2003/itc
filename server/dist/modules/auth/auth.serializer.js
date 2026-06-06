@@ -1,5 +1,5 @@
-import { serializeUsuario } from "@/modules/usuarios/usuario.service";
-import { formatDate, formatDateTime } from "@/utils/date";
+import { serializeUsuario } from "../../modules/usuarios/usuario.service";
+import { formatDate, formatDateTime } from "../../utils/date";
 export function isDocente(user) {
     return user?.tipo === "docente";
 }
@@ -18,6 +18,9 @@ export function serializeAuthUser(user) {
             ci: user.ci,
             fechaNacimiento: user.fechaNacimiento
                 ? formatDate(user.fechaNacimiento)
+                : null,
+            fechaNacimientoRaw: user.fechaNacimiento
+                ? new Date(user.fechaNacimiento).toISOString()
                 : null,
             lugarNacimiento: user.lugarNacimiento || null,
             telefono: user.telefono,

@@ -1,6 +1,6 @@
 import { Router } from "express";
 import passport from "passport";
-import { FeriadoAcademicoController } from "@/modules/feriados-academicos/feriadoAcademico.controller";
+import { FeriadoAcademicoController } from "../../modules/feriados-academicos/feriadoAcademico.controller";
 const router = Router();
 router.use(passport.authenticate("jwt", { session: false }));
 router.get("/", FeriadoAcademicoController.getAll);

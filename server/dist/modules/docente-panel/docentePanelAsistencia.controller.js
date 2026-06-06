@@ -1,6 +1,6 @@
-import { AsistenciaService } from "@/modules/docente-panel/docentePanelAsistencia.service";
-import { paraleloIdParam, asistenciaQueryDto, asistenciasBatchDto } from "@/modules/docente-panel/docentePanelAsistencia.dto";
-import { ok, badRequest } from "@/utils/response";
+import { AsistenciaService } from "../../modules/docente-panel/docentePanelAsistencia.service";
+import { paraleloIdParam, asistenciaQueryDto, asistenciasBatchDto } from "../../modules/docente-panel/docentePanelAsistencia.dto";
+import { ok, badRequest } from "../../utils/response";
 export class AsistenciaController {
     static async list(req, res, next) {
         try {

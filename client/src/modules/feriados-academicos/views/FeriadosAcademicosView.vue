@@ -325,8 +325,9 @@ const formatDate = (mes: number, dia: number) =>
       </div>
 
       <div v-if="loading" class="p-6 table-datatable-wrapper">
-        <DataTable :value="Array(5).fill({})" class="table-datatable">
-          <Column header="#"
+        <DataTable :value="Array(rowsPerPage).fill({})" class="table-datatable">
+          <Column selectionMode="multiple" headerStyle="width: 3rem" />
+          <Column header="#" headerStyle="width: 3.5rem"
             ><template #body><Skeleton width="1.5rem" /></template
           ></Column>
           <Column header="Feriado"
@@ -335,7 +336,16 @@ const formatDate = (mes: number, dia: number) =>
           <Column header="Estado"
             ><template #body><Skeleton width="72px" /></template
           ></Column>
-          <Column header=""
+          <Column header="Registro" class="hidden lg:table-cell"
+            ><template #body><Skeleton width="100px" /></template
+          ></Column>
+          <Column header="Últ. Actividad" class="hidden xl:table-cell"
+            ><template #body><Skeleton width="120px" /></template
+          ></Column>
+          <Column header="Responsable" class="hidden 2xl:table-cell"
+            ><template #body><Skeleton width="100px" /></template
+          ></Column>
+          <Column header="" headerStyle="width: 7.5rem"
             ><template #body><Skeleton width="100px" /></template
           ></Column>
         </DataTable>

@@ -85,4 +85,14 @@ export class DocentePanelRepository {
       ],
     });
   }
+
+  static async findActividadesByDocenteId(docenteId: string) {
+    return db.actividades.findMany({
+      where: { docenteId, estado: true },
+      include: {
+        paralelos: { select: { nombre: true } },
+      },
+      orderBy: { fechaEntrega: "asc" },
+    });
+  }
 }

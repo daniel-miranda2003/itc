@@ -1,7 +1,11 @@
 import { ref } from "vue";
 import { docentePanelService } from "@/modules/docente-panel/services/docentePanelService";
 import { useToast } from "primevue/usetoast";
-import type { ParaleloInfo, HorarioAgrupado, ParaleloDetalle } from "@/modules/docente-panel/types";
+import type {
+  ParaleloInfo,
+  HorarioAgrupado,
+  ParaleloDetalle,
+} from "@/modules/docente-panel/types";
 
 export function useDocentePanel() {
   const toast = useToast();

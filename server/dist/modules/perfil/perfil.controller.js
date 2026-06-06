@@ -1,11 +1,11 @@
 import path from "path";
 import fs from "fs";
-import { ok, badRequest, unauthorized } from "@/utils/response";
-import { serializeUsuario } from "@/modules/usuarios/usuario.service";
-import { serializeAuthUser, isDocente } from "@/modules/auth/auth.serializer";
+import { ok, badRequest, unauthorized } from "../../utils/response";
+import { serializeUsuario } from "../../modules/usuarios/usuario.service";
+import { serializeAuthUser, isDocente } from "../../modules/auth/auth.serializer";
 import { PerfilService } from "./perfil.service";
 import { updateProfileDto, updateDocenteProfileDto, cambiarPasswordDto } from "./perfil.dto";
-import { uploadProfileImage } from "@/utils/upload";
+import { uploadProfileImage } from "../../utils/upload";
 export class PerfilController {
     static async getProfile(req, res, next) {
         try {
@@ -44,7 +44,9 @@ export class PerfilController {
         }
         catch (error) {
             if (error.message === "El correo ya está en uso" ||
-                error.message === "El nombre de usuario ya está en uso") {
+                error.message === "El nombre de usuario ya está en uso" ||
+                error.message === "Ya existe un docente con esta CI" ||
+                error.message === "Ya existe un docente con este correo") {
                 badRequest(res, error.message);
             }
             else {

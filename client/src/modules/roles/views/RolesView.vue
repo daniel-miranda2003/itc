@@ -6,6 +6,7 @@ import Button from "primevue/button";
 import InputText from "primevue/inputtext";
 import Dialog from "primevue/dialog";
 import Tag from "primevue/tag";
+import Skeleton from "primevue/skeleton";
 import { useToast } from "primevue/usetoast";
 import SummaryBar from "@/shared/components/table/SummaryBar.vue";
 import SearchField from "@/shared/components/table/SearchField.vue";
@@ -325,31 +326,29 @@ const summaryMetrics = computed(() => {
       </div>
 
       <div v-if="loading" class="p-6">
-        <DataTable :value="Array(5).fill({})" class="p-datatable-sm">
+        <DataTable :value="Array(rowsPerPage).fill({})" class="p-datatable-sm">
           <Column selectionMode="multiple" headerStyle="width: 3rem" />
-          <Column header="#" headerStyle="width: 3.5rem">
-            <template #body="{ index }">
-              <span class="table-entity-sub font-medium">{{
-                (index + 1).toString().padStart(2, "0")
-              }}</span>
-            </template>
-          </Column>
-          <Column header="Registro">
-            <template #body>
-              <div class="flex items-center gap-3">
-                <div class="w-8 h-8 rounded bg-gray-100 animate-pulse"></div>
-                <div class="space-y-1">
-                   <div class="w-24 h-3 bg-gray-100 animate-pulse"></div>
-                   <div class="w-16 h-2 bg-gray-50 animate-pulse"></div>
-                </div>
-              </div>
-            </template>
-          </Column>
-          <Column header="Estado">
-            <template #body>
-              <div class="w-16 h-6 bg-gray-100 rounded-full animate-pulse"></div>
-            </template>
-          </Column>
+          <Column header="#" headerStyle="width: 3.5rem"
+            ><template #body><Skeleton width="1.5rem" /></template
+          ></Column>
+          <Column header="Nombre del Rol"
+            ><template #body><Skeleton width="180px" /></template
+          ></Column>
+          <Column header="Estado"
+            ><template #body><Skeleton width="72px" /></template
+          ></Column>
+          <Column header="Registro" class="hidden lg:table-cell"
+            ><template #body><Skeleton width="100px" /></template
+          ></Column>
+          <Column header="Últ. Actividad" class="hidden xl:table-cell"
+            ><template #body><Skeleton width="120px" /></template
+          ></Column>
+          <Column header="Responsable" class="hidden 2xl:table-cell"
+            ><template #body><Skeleton width="100px" /></template
+          ></Column>
+          <Column header="" headerStyle="width: 7.5rem"
+            ><template #body><Skeleton width="100px" /></template
+          ></Column>
         </DataTable>
       </div>
 

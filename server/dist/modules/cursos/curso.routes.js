@@ -1,7 +1,7 @@
 import { Router } from "express";
-import { CursoController } from "@/modules/cursos/curso.controller";
-import { HorarioController } from "@/modules/horarios/horario.controller";
-import { validarSolapamientos } from "@/middlewares/validarSolapamientos";
+import { CursoController } from "../../modules/cursos/curso.controller";
+import { HorarioController } from "../../modules/horarios/horario.controller";
+import { validarSolapamientos } from "../../middlewares/validarSolapamientos";
 import passport from "passport";
 const router = Router();
 router.use(passport.authenticate("jwt", { session: false }));

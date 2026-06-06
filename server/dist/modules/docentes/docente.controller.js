@@ -1,5 +1,5 @@
-import { DocenteService } from "@/modules/docentes/docente.service";
-import { createDocenteDto, updateDocenteDto, bulkDisableDto, } from "@/modules/docentes/docente.dto";
+import { DocenteService } from "../../modules/docentes/docente.service";
+import { createDocenteDto, updateDocenteDto, bulkDisableDto, } from "../../modules/docentes/docente.dto";
 export class DocenteController {
     static async getAll(req, res) {
         try {

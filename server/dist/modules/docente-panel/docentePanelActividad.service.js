@@ -1,6 +1,6 @@
-import { ActividadRepository } from "@/modules/docente-panel/docentePanelActividad.repository";
-import { ActividadInfo } from "@/modules/docente-panel/docentePanelActividad.entity";
-import { formatDateTime } from "@/utils/date";
+import { ActividadRepository } from "../../modules/docente-panel/docentePanelActividad.repository";
+import { ActividadInfo } from "../../modules/docente-panel/docentePanelActividad.entity";
+import { formatDateTime } from "../../utils/date";
 export class ActividadService {
     static async listByParalelo(paraleloId, docenteId) {
         const rows = await ActividadRepository.findMany({
@@ -14,7 +14,7 @@ export class ActividadService {
             descripcion: r.descripcion,
             tipo: r.tipo,
             pesoPct: r.pesoPct ? Number(r.pesoPct) : null,
-            fechaEntrega: r.fechaEntrega ? formatDateTime(r.fechaEntrega) : null,
+            fechaEntrega: r.fechaEntrega ? r.fechaEntrega.toISOString() : null,
             publicada: r.publicada,
             estado: r.estado,
             docenteId: r.docenteId,
@@ -36,7 +36,7 @@ export class ActividadService {
             descripcion: row.descripcion,
             tipo: row.tipo,
             pesoPct: row.pesoPct ? Number(row.pesoPct) : null,
-            fechaEntrega: row.fechaEntrega ? formatDateTime(row.fechaEntrega) : null,
+            fechaEntrega: row.fechaEntrega ? row.fechaEntrega.toISOString() : null,
             publicada: row.publicada,
             estado: row.estado,
             docenteId: row.docenteId,
@@ -63,7 +63,7 @@ export class ActividadService {
             descripcion: row.descripcion,
             tipo: row.tipo,
             pesoPct: row.pesoPct ? Number(row.pesoPct) : null,
-            fechaEntrega: row.fechaEntrega ? formatDateTime(row.fechaEntrega) : null,
+            fechaEntrega: row.fechaEntrega ? row.fechaEntrega.toISOString() : null,
             publicada: row.publicada,
             estado: row.estado,
             docenteId: row.docenteId,
@@ -101,7 +101,7 @@ export class ActividadService {
             descripcion: row.descripcion,
             tipo: row.tipo,
             pesoPct: row.pesoPct ? Number(row.pesoPct) : null,
-            fechaEntrega: row.fechaEntrega ? formatDateTime(row.fechaEntrega) : null,
+            fechaEntrega: row.fechaEntrega ? row.fechaEntrega.toISOString() : null,
             publicada: row.publicada,
             estado: row.estado,
             docenteId: row.docenteId,
@@ -117,7 +117,7 @@ export class ActividadService {
             throw new Error("Actividad no encontrada");
         if (existing.docenteId !== docenteId)
             throw new Error("No tienes acceso a esta actividad");
-        await ActividadRepository.delete(id);
+        await ActividadRepository.update(id, { estado: false, actualizadoEn: new Date() });
         return { deleted: true };
     }
 }

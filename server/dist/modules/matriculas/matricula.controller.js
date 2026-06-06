@@ -1,7 +1,7 @@
 import path from "path";
-import { MatriculaService } from "@/modules/matriculas/matricula.service";
-import { createMatriculaDto, updateMatriculaDto, } from "@/modules/matriculas/matricula.dto";
-import { uploadEstudianteImage } from "@/utils/upload";
+import { MatriculaService } from "../../modules/matriculas/matricula.service";
+import { createMatriculaDto, updateMatriculaDto, } from "../../modules/matriculas/matricula.dto";
+import { uploadEstudianteImage } from "../../utils/upload";
 export class MatriculaController {
     static handleImageUpload = (req, res, next) => {
         uploadEstudianteImage(req, res, (err) => {

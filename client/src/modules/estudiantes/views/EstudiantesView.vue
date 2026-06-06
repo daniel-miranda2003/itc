@@ -145,15 +145,23 @@ const executeToggleStatus = async () => {
 
 <template>
   <div class="space-y-8 animate-in fade-in duration-700">
-    <header class="flex flex-col md:flex-row md:items-center justify-between gap-6">
+    <header
+      class="flex flex-col md:flex-row md:items-center justify-between gap-6"
+    >
       <div>
-        <h1 class="text-3xl font-black text-gray-900 dark:text-white tracking-tight">Gestión de Estudiantes</h1>
+        <h1
+          class="text-3xl font-black text-gray-900 dark:text-white tracking-tight"
+        >
+          Gestión de Estudiantes
+        </h1>
         <p class="text-gray-500 dark:text-gray-400 font-medium mt-1">
           Administración centralizada de estudiantes y su historial académico.
         </p>
       </div>
       <div class="flex items-center gap-3">
-        <div class="flex bg-white dark:bg-[#1a1a1a] border border-gray-200 dark:border-[#333] rounded-xl overflow-hidden shadow-sm">
+        <div
+          class="flex bg-white dark:bg-[#1a1a1a] border border-gray-200 dark:border-[#333] rounded-xl overflow-hidden shadow-sm"
+        >
           <Button
             @click="isTableView = true"
             variant="text"
@@ -194,10 +202,14 @@ const executeToggleStatus = async () => {
       class="p-4 bg-gray-900 dark:bg-white rounded-2xl flex items-center justify-between shadow-2xl animate-in slide-in-from-top duration-500"
     >
       <div class="flex items-center gap-4 text-white dark:text-gray-900">
-        <div class="w-10 h-10 rounded-xl bg-white/10 dark:bg-gray-900/10 flex items-center justify-center font-black">
+        <div
+          class="w-10 h-10 rounded-xl bg-white/10 dark:bg-gray-900/10 flex items-center justify-center font-black"
+        >
           {{ selectedEstudiantes.length }}
         </div>
-        <span class="font-black uppercase text-xs tracking-widest">Estudiantes Seleccionados</span>
+        <span class="font-black uppercase text-xs tracking-widest"
+          >Estudiantes Seleccionados</span
+        >
       </div>
       <Button
         @click="confirmBulkDisable"
@@ -216,7 +228,11 @@ const executeToggleStatus = async () => {
             placeholder="Buscar por nombre, apellido, CI o correo…"
             @input="onFilter"
           />
-          <RowsPerPage v-model="rowsPerPage" label="Filas" @update:model-value="cardPage = 0" />
+          <RowsPerPage
+            v-model="rowsPerPage"
+            label="Filas"
+            @update:model-value="cardPage = 0"
+          />
         </div>
         <div class="table-toolbar-row">
           <FilterChips
@@ -227,27 +243,65 @@ const executeToggleStatus = async () => {
         </div>
       </div>
       <div v-if="loading" class="p-6 table-datatable-wrapper">
-        <DataTable :value="Array(5).fill({})" class="table-datatable">
-          <Column header="#"><template #body><Skeleton width="1.5rem" /></template></Column>
-          <Column header="Estudiante"><template #body><Skeleton width="180px" /></template></Column>
-          <Column header="Contacto"><template #body><Skeleton width="140px" /></template></Column>
-          <Column header="Estado"><template #body><Skeleton width="72px" /></template></Column>
-          <Column header=""><template #body><Skeleton width="100px" /></template></Column>
+        <DataTable :value="Array(rowsPerPage).fill({})" class="table-datatable">
+          <Column selectionMode="multiple" headerStyle="width: 3rem" />
+          <Column header="#" headerStyle="width: 3.5rem"
+            ><template #body><Skeleton width="1.5rem" /></template
+          ></Column>
+          <Column header="Estudiante"
+            ><template #body><Skeleton width="180px" /></template
+          ></Column>
+          <Column header="Contacto"
+            ><template #body><Skeleton width="140px" /></template
+          ></Column>
+          <Column header="Estado"
+            ><template #body><Skeleton width="72px" /></template
+          ></Column>
+          <Column header="Registro" class="hidden lg:table-cell"
+            ><template #body><Skeleton width="100px" /></template
+          ></Column>
+          <Column header="Últ. Actividad" class="hidden xl:table-cell"
+            ><template #body><Skeleton width="120px" /></template
+          ></Column>
+          <Column header="" headerStyle="width: 7.5rem"
+            ><template #body><Skeleton width="100px" /></template
+          ></Column>
         </DataTable>
       </div>
       <div v-else>
-        <div v-if="estudiantes.length === 0" class="flex flex-col items-center justify-center py-16 px-4 text-center">
-          <div class="w-20 h-20 mb-6 rounded-full bg-gray-100 dark:bg-[#262626] flex items-center justify-center">
-            <svg class="w-10 h-10 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+        <div
+          v-if="estudiantes.length === 0"
+          class="flex flex-col items-center justify-center py-16 px-4 text-center"
+        >
+          <div
+            class="w-20 h-20 mb-6 rounded-full bg-gray-100 dark:bg-[#262626] flex items-center justify-center"
+          >
+            <svg
+              class="w-10 h-10 text-gray-400"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="1.5"
+                d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+              />
             </svg>
           </div>
-          <h3 class="text-lg font-black text-gray-900 dark:text-white mb-2">Sin datos</h3>
+          <h3 class="text-lg font-black text-gray-900 dark:text-white mb-2">
+            Sin datos
+          </h3>
           <p class="text-sm text-gray-500 dark:text-gray-400 max-w-sm">
-            No se encontraron estudiantes registrados. Puedes registrar una nueva matrícula haciendo clic en el botón de arriba.
+            No se encontraron estudiantes registrados. Puedes registrar una
+            nueva matrícula haciendo clic en el botón de arriba.
           </p>
         </div>
-        <div v-else-if="isTableView" class="table-datatable-wrapper animate-in fade-in duration-500">
+        <div
+          v-else-if="isTableView"
+          class="table-datatable-wrapper animate-in fade-in duration-500"
+        >
           <DataTable
             v-model:selection="selectedEstudiantes"
             :value="estudiantes"
@@ -274,8 +328,9 @@ const executeToggleStatus = async () => {
                   :initial="slotProps.data.apellido"
                   :title="`${slotProps.data.apellido} ${slotProps.data.segundoApellido} ${slotProps.data.nombre}`"
                   :subtitles="[
-                    slotProps.data.ci ? `Carnet de Identidad: ${slotProps.data.ci}` : '',
-                    slotProps.data.correo || '',
+                    slotProps.data.ci
+                      ? `Carnet de Identidad: ${slotProps.data.ci}`
+                      : '',
                   ]"
                   :row-index="slotProps.index"
                 />
@@ -284,8 +339,15 @@ const executeToggleStatus = async () => {
             <Column field="telefono" header="CONTACTO" sortable>
               <template #body="slotProps">
                 <div class="flex flex-col gap-0.5">
-                  <span class="text-xs font-bold text-gray-700 dark:text-gray-300">{{ slotProps.data.telefono }}</span>
-                  <span v-if="slotProps.data.correo" class="text-[10px] text-gray-400">{{ slotProps.data.correo }}</span>
+                  <span
+                    class="text-xs font-bold text-gray-700 dark:text-gray-300"
+                    >{{ slotProps.data.telefono }}</span
+                  >
+                  <span
+                    v-if="slotProps.data.correo"
+                    class="text-[10px] text-gray-400"
+                    >{{ slotProps.data.correo }}</span
+                  >
                 </div>
               </template>
             </Column>
@@ -297,14 +359,28 @@ const executeToggleStatus = async () => {
                 />
               </template>
             </Column>
-            <Column field="creadoEn" header="REGISTRO" sortable class="hidden lg:table-cell">
+            <Column
+              field="creadoEn"
+              header="REGISTRO"
+              sortable
+              class="hidden lg:table-cell"
+            >
               <template #body="slotProps">
-                <span class="text-[11px] font-bold text-gray-500 uppercase">{{ slotProps.data.creadoEn }}</span>
+                <span class="text-[11px] font-bold text-gray-500 uppercase">{{
+                  slotProps.data.creadoEn
+                }}</span>
               </template>
             </Column>
-            <Column field="actualizadoEn" header="ÚLT. ACTIVIDAD" sortable class="hidden xl:table-cell">
+            <Column
+              field="actualizadoEn"
+              header="ÚLT. ACTIVIDAD"
+              sortable
+              class="hidden xl:table-cell"
+            >
               <template #body="slotProps">
-                <span class="text-[11px] font-bold text-gray-500 uppercase">{{ slotProps.data.actualizadoEn }}</span>
+                <span class="text-[11px] font-bold text-gray-500 uppercase">{{
+                  slotProps.data.actualizadoEn
+                }}</span>
               </template>
             </Column>
             <Column header="" headerStyle="width: 7.5rem; text-align: right">
@@ -345,53 +421,97 @@ const executeToggleStatus = async () => {
                   :value="estudiante.estado ? '● Activo' : 'Inactivo'"
                   :severity="'secondary'"
                   class="!text-[9px] !font-black shrink-0"
-                  :class="estudiante.estado ? '!text-primary-600 !bg-primary-50 dark:!text-primary-400 dark:!bg-primary-900/10' : ''"
+                  :class="
+                    estudiante.estado
+                      ? '!text-primary-600 !bg-primary-50 dark:!text-primary-400 dark:!bg-primary-900/10'
+                      : ''
+                  "
                 />
               </div>
-              <h3 class="font-black text-gray-900 dark:text-white text-sm leading-snug mb-0.5">
-                {{ estudiante.apellido }} {{ estudiante.segundoApellido }} {{ estudiante.nombre }}
+              <h3
+                class="font-black text-gray-900 dark:text-white text-sm leading-snug mb-0.5"
+              >
+                {{ estudiante.apellido }} {{ estudiante.segundoApellido }}
+                {{ estudiante.nombre }}
               </h3>
               <p class="text-xs text-gray-400 font-medium line-clamp-1 mb-1">
                 {{ estudiante.correo || "Sin correo" }}
               </p>
-              <p class="text-[10px] font-black text-gray-400 uppercase tracking-[0.15em] mb-4">
-                {{ estudiante.ci ? `Carnet de Identidad: ${estudiante.ci}` : "SIN CARNET" }}
+              <p
+                class="text-[10px] font-black text-gray-400 uppercase tracking-[0.15em] mb-4"
+              >
+                {{
+                  estudiante.ci
+                    ? `Carnet de Identidad: ${estudiante.ci}`
+                    : "SIN CARNET"
+                }}
               </p>
 
-              <div class="flex flex-col gap-2 mb-4 p-3 bg-gray-50/50 dark:bg-white/5 rounded-xl border border-gray-100 dark:border-white/5">
+              <div
+                class="flex flex-col gap-2 mb-4 p-3 bg-gray-50/50 dark:bg-white/5 rounded-xl border border-gray-100 dark:border-white/5"
+              >
                 <div class="flex items-center justify-between">
-                  <div class="flex items-center gap-2 text-[9px] font-black text-gray-400 uppercase tracking-wider">
+                  <div
+                    class="flex items-center gap-2 text-[9px] font-black text-gray-400 uppercase tracking-wider"
+                  >
                     <Calendar class="w-3 h-3" /> Registro
                   </div>
-                  <span class="text-[10px] font-bold text-gray-600 dark:text-gray-300">{{ estudiante.creadoEn }}</span>
+                  <span
+                    class="text-[10px] font-bold text-gray-600 dark:text-gray-300"
+                    >{{ estudiante.creadoEn }}</span
+                  >
                 </div>
                 <div class="flex items-center justify-between">
-                  <div class="flex items-center gap-2 text-[9px] font-black text-gray-400 uppercase tracking-wider">
+                  <div
+                    class="flex items-center gap-2 text-[9px] font-black text-gray-400 uppercase tracking-wider"
+                  >
                     <Clock class="w-3 h-3" /> Actualizado
                   </div>
-                  <span class="text-[10px] font-bold text-gray-600 dark:text-gray-300">{{ estudiante.actualizadoEn }}</span>
+                  <span
+                    class="text-[10px] font-bold text-gray-600 dark:text-gray-300"
+                    >{{ estudiante.actualizadoEn }}</span
+                  >
                 </div>
                 <div class="flex items-center justify-between">
-                  <div class="flex items-center gap-2 text-[9px] font-black text-gray-400 uppercase tracking-wider">
+                  <div
+                    class="flex items-center gap-2 text-[9px] font-black text-gray-400 uppercase tracking-wider"
+                  >
                     <Shield class="w-3 h-3" /> Responsable
                   </div>
-                  <span class="text-[10px] font-bold text-gray-600 dark:text-gray-300">{{ estudiante.actualizadoPorUser?.nombreUsuario || "—" }}</span>
+                  <span
+                    class="text-[10px] font-bold text-gray-600 dark:text-gray-300"
+                    >{{
+                      estudiante.actualizadoPorUser?.nombreUsuario || "—"
+                    }}</span
+                  >
                 </div>
                 <div class="flex items-center justify-between">
-                  <div class="flex items-center gap-2 text-[9px] font-black text-gray-400 uppercase tracking-wider">
+                  <div
+                    class="flex items-center gap-2 text-[9px] font-black text-gray-400 uppercase tracking-wider"
+                  >
                     <Phone class="w-3 h-3" /> Teléfono
                   </div>
-                  <span class="text-[10px] font-bold text-gray-600 dark:text-gray-300">{{ estudiante.telefono }}</span>
+                  <span
+                    class="text-[10px] font-bold text-gray-600 dark:text-gray-300"
+                    >{{ estudiante.telefono }}</span
+                  >
                 </div>
                 <div class="flex items-center justify-between">
-                  <div class="flex items-center gap-2 text-[9px] font-black text-gray-400 uppercase tracking-wider">
+                  <div
+                    class="flex items-center gap-2 text-[9px] font-black text-gray-400 uppercase tracking-wider"
+                  >
                     <User class="w-3 h-3" /> Matrículas
                   </div>
-                  <span class="text-[10px] font-bold text-gray-600 dark:text-gray-300">{{ estudiante.matriculas?.length || 0 }}</span>
+                  <span
+                    class="text-[10px] font-bold text-gray-600 dark:text-gray-300"
+                    >{{ estudiante.matriculas?.length || 0 }}</span
+                  >
                 </div>
               </div>
 
-              <div class="mt-auto flex items-center justify-between pt-3 border-t border-gray-50 dark:border-white/5">
+              <div
+                class="mt-auto flex items-center justify-between pt-3 border-t border-gray-50 dark:border-white/5"
+              >
                 <button
                   @click.stop="confirmToggleStatus(estudiante)"
                   class="flex items-center gap-1.5 cursor-pointer"
@@ -406,7 +526,8 @@ const executeToggleStatus = async () => {
                       'text-xs font-black uppercase transition-colors',
                       estudiante.estado ? 'text-[#1D9E75]' : 'text-gray-400',
                     ]"
-                  >{{ estudiante.estado ? "Activo" : "Inactivo" }}</span>
+                    >{{ estudiante.estado ? "Activo" : "Inactivo" }}</span
+                  >
                 </button>
                 <div class="flex items-center gap-1.5">
                   <button
@@ -448,15 +569,26 @@ const executeToggleStatus = async () => {
         <p class="text-gray-600 dark:text-gray-300 font-medium">
           ¿Estás seguro de que deseas
           {{ estudianteToToggle?.estado ? "desactivar" : "activar" }} a
-          <span class="font-bold text-gray-900 dark:text-white">{{ estudianteToToggle?.apellido }} {{ estudianteToToggle?.nombre }}</span>?
+          <span class="font-bold text-gray-900 dark:text-white"
+            >{{ estudianteToToggle?.apellido }}
+            {{ estudianteToToggle?.nombre }}</span
+          >?
         </p>
-        <p v-if="estudianteToToggle?.estado" class="text-xs text-red-500 font-bold mt-2">
+        <p
+          v-if="estudianteToToggle?.estado"
+          class="text-xs text-red-500 font-bold mt-2"
+        >
           El estudiante ya no podrá acceder al sistema.
         </p>
       </div>
       <template #footer>
         <div class="flex gap-3 justify-end">
-          <Button label="Cancelar" variant="text" @click="statusDialog = false" class="!text-gray-400 !font-black !text-xs !uppercase !tracking-widest" />
+          <Button
+            label="Cancelar"
+            variant="text"
+            @click="statusDialog = false"
+            class="!text-gray-400 !font-black !text-xs !uppercase !tracking-widest"
+          />
           <Button
             :label="estudianteToToggle?.estado ? 'Desactivar' : 'Activar'"
             @click="executeToggleStatus"

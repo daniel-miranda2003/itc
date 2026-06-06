@@ -12,6 +12,8 @@ import router from "@/routes/index";
 
 const app = express();
 
+app.set("etag", false);
+
 morgan.token("clean-url", (req: Request) => {
   return req.originalUrl?.split("?")[0] ?? req.url;
 });

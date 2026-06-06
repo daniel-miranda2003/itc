@@ -1,5 +1,5 @@
 ﻿<script setup lang="ts">
-import { ref, computed, onMounted, onUnmounted } from "vue";
+import { ref, reactive, computed, onMounted, onUnmounted } from "vue";
 import { useDark, useToggle } from "@vueuse/core";
 import { useRouter, useRoute } from "vue-router";
 import { useFullscreen } from "@vueuse/core";
@@ -31,6 +31,8 @@ import {
   Library,
   Briefcase,
   UserPlus,
+  Radio,
+  ShieldAlert,
 } from "lucide-vue-next";
 import Menu from "primevue/menu";
 
@@ -43,6 +45,7 @@ const isSidebarOpen = ref(true);
 const appTitle = import.meta.env.VITE_APP_NAME;
 const authStore = useAuthStore();
 const currentUser = computed(() => authStore.currentUser);
+const accordionState = reactive(new Map<string, boolean>());
 
 const showSessionWarning = ref(false);
 const sessionTimer = ref<any>(null);
@@ -88,6 +91,8 @@ const breadcrumbs = computed(() => {
     aulas: "Aulas",
     cursos: "Cursos",
     matricula: "Matrícula",
+    asistencias: "Asistencias",
+    calificaciones: "Calificaciones",
     "feriados-academicos": "Feriados Académicos",
     configuracion: "Configuración",
     perfil: "Mi Perfil",
@@ -150,6 +155,8 @@ const breadcrumbs = computed(() => {
       registro: "Registrar Feriado",
     },
     matricula: {},
+    asistencias: {},
+    calificaciones: {},
     configuracion: { perfil: "Mi Perfil" },
     perfil: {},
   };
@@ -249,13 +256,53 @@ const menuItems = ref([
         label: "Matrícula",
         route: "/matricula",
       },
+      {
+        icon: CalendarDays,
+        label: "Asistencias",
+        route: "/asistencias",
+      },
+      {
+        icon: GraduationCap,
+        label: "Calificaciones",
+        route: "/calificaciones",
+      },
     ],
   },
+  { icon: Radio, label: "Sesiones", route: "/sesiones", rolRequerido: ["ADMINISTRADOR", "GERENTE"] },
+  { icon: ShieldAlert, label: "Auditoría", route: "/auditoria", rolRequerido: ["ADMINISTRADOR"] },
 ]);
+
+const userRol = computed(() => currentUser.value?.rol?.nombre);
+
+const menuItemsFiltrados = computed(() => {
+  return menuItems.value.reduce((acc: any[], item: any) => {
+    if (item.rolRequerido) {
+      if (userRol.value && item.rolRequerido.includes(userRol.value)) {
+        acc.push({ ...item, isOpen: accordionState.get(item.label) ?? false });
+      }
+      return acc;
+    }
+    if (item.subItems) {
+      const hijosVisibles = item.subItems.filter((sub: any) => {
+        if (sub.rolRequerido) {
+          return userRol.value && sub.rolRequerido.includes(userRol.value);
+        }
+        return true;
+      });
+      if (hijosVisibles.length > 0) {
+        acc.push({ ...item, isOpen: accordionState.get(item.label) ?? false, subItems: hijosVisibles });
+      }
+      return acc;
+    }
+    acc.push({ ...item, isOpen: accordionState.get(item.label) ?? false });
+    return acc;
+  }, []);
+});
 
 const toggleAccordion = (item: any) => {
   if (item.isAccordion) {
-    item.isOpen = !item.isOpen;
+    const next = !accordionState.get(item.label);
+    accordionState.set(item.label, next);
     if (!isSidebarOpen.value) {
       isSidebarOpen.value = true;
     }
@@ -358,7 +405,7 @@ onUnmounted(() => {
 
       <!-- Dividers semánticos - Navegación principal -->
       <nav class="flex-1 px-3 py-4 overflow-y-auto custom-scrollbar">
-        <template v-for="(item, index) in menuItems" :key="index">
+        <template v-for="(item, index) in menuItemsFiltrados" :key="index">
           <!-- Item simple -->
           <router-link
             v-if="!item.isAccordion"

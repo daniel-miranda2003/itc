@@ -1,7 +1,7 @@
 import passport from "passport";
 import { Strategy as JwtStrategy, } from "passport-jwt";
-import { env } from "@/config/env";
-import { db } from "@/config/db";
+import { env } from "../config/env";
+import { db } from "../config/db";
 const cookieExtractor = (req) => {
     let token = null;
     if (req && req.cookies) {

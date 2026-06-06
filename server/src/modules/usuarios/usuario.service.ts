@@ -21,6 +21,12 @@ export const serializeUsuario = (u: any) => ({
     : undefined,
 });
 
+function buildOrderBy(sortField: string, sortOrder: number): Record<string, any> {
+  const order: "asc" | "desc" = sortOrder === 1 ? "asc" : "desc"
+  const fields = sortField.replace("rol.", "roles.").split(".")
+  return fields.reduceRight<any>((acc, field) => ({ [field]: acc }), order)
+}
+
 export class UsuarioService {
   static async list(params: {
     page: number;
@@ -64,7 +70,7 @@ export class UsuarioService {
         skip,
         take: limit,
         orderBy: sortField
-          ? { [sortField]: sortOrder === 1 ? "asc" : "desc" }
+          ? buildOrderBy(sortField, sortOrder ?? 1)
           : { creadoEn: "desc" },
         include: { roles: { select: { id: true, nombre: true } } },
       }),
@@ -103,7 +109,7 @@ export class UsuarioService {
     const usuarios = await UsuarioRepository.findMany({
       where,
       orderBy: params?.sortField
-        ? { [params.sortField]: params.sortOrder === 1 ? "asc" : "desc" }
+        ? buildOrderBy(params.sortField, params.sortOrder ?? 1)
         : { nombreUsuario: "asc" },
       include: { roles: { select: { id: true, nombre: true } } },
     });

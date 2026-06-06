@@ -1,6 +1,6 @@
 import { Router } from "express";
 import passport from "passport";
-import { AuthController } from "@/modules/auth/auth.controller";
+import { AuthController } from "../../modules/auth/auth.controller";
 const router = Router();
 router.post("/iniciar-sesion", AuthController.login);
 router.post("/cerrar-sesion", AuthController.logout);

@@ -158,3 +158,38 @@ export interface EstudianteResumenInfo {
     actividadesEnTotal: number;
   };
 }
+
+export interface DashboardInfo {
+  paralelosCount: number;
+  estudiantesCount: number;
+  paralelos: Array<{
+    id: string;
+    nombre: string;
+    codigo: string;
+    turno: string;
+    cursoNombre: string;
+    modalidadNombre: string;
+    programaNombre: string;
+    periodoNombre: string;
+    estudiantesCount: number;
+  }>;
+  proximasActividades: Array<{
+    id: string;
+    titulo: string;
+    tipo: string;
+    fechaEntrega: string;
+    paraleloNombre: string;
+    paraleloId: string;
+  }>;
+  horarioHoy: Array<{
+    horaInicio: string;
+    horaFin: string;
+    aulaNombre: string;
+    aulaCodigo: string;
+    paraleloNombre: string;
+    cursoNombre: string;
+  }>;
+  totalActividades: number;
+  totalActividadesPublicadas: number;
+  actividadCountPorTipo: Array<{ tipo: string; count: number }>;
+}

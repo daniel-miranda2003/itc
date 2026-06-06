@@ -1,6 +1,6 @@
-import { createRolDto, updateRolDto, bulkDisableDto, } from "@/modules/roles/rol.dto";
-import { RolService } from "@/modules/roles/rol.service";
-import { ok, badRequest, created } from "@/utils/response";
+import { createRolDto, updateRolDto, bulkDisableDto, } from "../../modules/roles/rol.dto";
+import { RolService } from "../../modules/roles/rol.service";
+import { ok, badRequest, created } from "../../utils/response";
 export class RolController {
     static async list(req, res, next) {
         try {

@@ -1,6 +1,6 @@
-import { createModalidadDto, updateModalidadDto, bulkDisableDto, } from "@/modules/modalidades/modalidad.dto";
-import { ModalidadService } from "@/modules/modalidades/modalidad.service";
-import { ok, badRequest } from "@/utils/response";
+import { createModalidadDto, updateModalidadDto, bulkDisableDto, } from "../../modules/modalidades/modalidad.dto";
+import { ModalidadService } from "../../modules/modalidades/modalidad.service";
+import { ok, badRequest } from "../../utils/response";
 export class ModalidadController {
     static async getAll(req, res, next) {
         try {

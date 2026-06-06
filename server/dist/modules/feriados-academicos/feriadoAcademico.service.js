@@ -1,5 +1,5 @@
-import { FeriadoAcademicoRepository } from "@/modules/feriados-academicos/feriadoAcademico.repository";
-import { formatDateTime } from "@/utils/date";
+import { FeriadoAcademicoRepository } from "../../modules/feriados-academicos/feriadoAcademico.repository";
+import { formatDateTime } from "../../utils/date";
 const serializeFeriado = (f) => ({
     ...f,
     creadoEn: formatDateTime(f.creadoEn),

@@ -1,6 +1,6 @@
-import { PeriodoAcademicoService } from "@/modules/periodos-academicos/periodoAcademico.service";
-import { createPeriodoAcademicoDto, updatePeriodoAcademicoDto, bulkDisableDto, } from "@/modules/periodos-academicos/periodoAcademico.dto";
-import { ok, badRequest } from "@/utils/response";
+import { PeriodoAcademicoService } from "../../modules/periodos-academicos/periodoAcademico.service";
+import { createPeriodoAcademicoDto, updatePeriodoAcademicoDto, bulkDisableDto, } from "../../modules/periodos-academicos/periodoAcademico.dto";
+import { ok, badRequest } from "../../utils/response";
 export class PeriodoAcademicoController {
     static async getAll(req, res, next) {
         try {

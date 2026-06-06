@@ -1,5 +1,5 @@
-import { db } from "@/config/db";
-import { Matricula } from "@/modules/matriculas/matricula.entity";
+import { db } from "../../config/db";
+import { Matricula } from "../../modules/matriculas/matricula.entity";
 export class MatriculaRepository {
     static prisma = db;
     static async findMany(params) {

@@ -5,7 +5,7 @@ import jwt, { type Secret, type SignOptions } from "jsonwebtoken";
 import { env } from "@/config/env";
 
 export class AuthService {
-  static async login(data: LoginDto) {
+  static async login(data: LoginDto, ip?: string, agenteUsuario?: string) {
     const usuario = await db.usuarios.findUnique({
       where: { correo: data.correo },
       include: {
@@ -37,6 +37,16 @@ export class AuthService {
         env.JWT_SECRET as Secret,
         { expiresIn: env.JWT_EXPIRES_IN } as SignOptions,
       );
+
+      await db.sesiones_login.create({
+        data: {
+          usuarioId: usuario.id,
+          ip,
+          agenteUsuario,
+          iniciadaEn: new Date(),
+          actualizadoEn: new Date(),
+        },
+      });
 
       return {
         usuario: {

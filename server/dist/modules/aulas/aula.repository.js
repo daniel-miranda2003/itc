@@ -1,5 +1,5 @@
-import { db } from "@/config/db";
-import { Aula } from "@/modules/aulas/aula.entity";
+import { db } from "../../config/db";
+import { Aula } from "../../modules/aulas/aula.entity";
 export class AulaRepository {
     static prisma = db;
     static async findMany(params) {

@@ -2,7 +2,7 @@ import dayjs from "dayjs";
 import utc from "dayjs/plugin/utc";
 import timezone from "dayjs/plugin/timezone";
 import "dayjs/locale/es";
-import { env } from "@/config/env";
+import { env } from "../config/env";
 dayjs.extend(utc);
 dayjs.extend(timezone);
 dayjs.locale("es");

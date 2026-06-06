@@ -1,6 +1,6 @@
 import { Router } from "express";
 import passport from "passport";
-import { PermisoController } from "@/modules/permisos/permiso.controller";
+import { PermisoController } from "../../modules/permisos/permiso.controller";
 const router = Router();
 router.use(passport.authenticate("jwt", { session: false }));
 router.get("/", PermisoController.list);

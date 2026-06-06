@@ -50,8 +50,8 @@ const periodoActual = ref<{
 } | null>(null);
 const datePickerOp = ref();
 const searchQuery = ref("");
-const rowsPerPage = ref(10);
 const isDirty = ref(false);
+const noHayClases = ref(false);
 
 const selectedCurso = ref<string | null>(null);
 const cursosUnicos = computed(() => {
@@ -114,9 +114,6 @@ const ESTADOS = [
     dot: "bg-orange-400",
   },
 ];
-
-const getEstadoConfig = (value: string) =>
-  ESTADOS.find((e) => e.value === value) || ESTADOS[0];
 
 const ESTADO_ICONS: Record<string, string> = {
   PRESENTE: "P",
@@ -200,26 +197,64 @@ async function loadPeriodoActual() {
   try {
     const res = await apiClient.get("/periodos-academicos/actual");
     if (res.data?.success) periodoActual.value = res.data.data;
-  } catch {
-    // no hay periodo actual
+  } catch (error: any) {
+    toast.add({
+      severity: "warn",
+      summary: "Aviso",
+      detail: error?.response?.data?.message || "No se pudo obtener el periodo actual",
+      life: 3000,
+    });
   }
 }
+
+const DIA_NOMBRES: Record<number, string> = {
+  0: "DOMINGO",
+  1: "LUNES",
+  2: "MARTES",
+  3: "MIERCOLES",
+  4: "JUEVES",
+  5: "VIERNES",
+  6: "SABADO",
+};
 
 async function loadAsistencias() {
   if (!selectedParalelo.value || !fechaStr.value) return;
   loading.value = true;
   loaded.value = false;
+  noHayClases.value = false;
+  asistencias.value = [];
   const minDelay = new Promise((r) => setTimeout(r, 350));
   try {
-    const [res] = await Promise.all([
+    const hoy = new Date(fechaStr.value + "T00:00:00");
+    const diaSemana = DIA_NOMBRES[hoy.getDay()];
+    const [diasRes] = await Promise.all([
+      docentePanelService.asistencias
+        .diasClase(selectedParalelo.value.id)
+        .catch(() => ({ success: false, data: [] })),
+      minDelay,
+    ]);
+
+    if (diasRes?.success) {
+      const tieneClase = diasRes.data.some(
+        (d: any) => d.diaSemana === diaSemana,
+      );
+      if (!tieneClase) {
+        noHayClases.value = true;
+        loaded.value = true;
+        return;
+      }
+    }
+
+    const [listRes] = await Promise.all([
       docentePanelService.asistencias.list(
         selectedParalelo.value.id,
         fechaStr.value,
       ),
       minDelay,
     ]);
-    if (res?.success) {
-      const sorted = [...(res.data || [])].sort((a, b) =>
+
+    if (listRes?.success) {
+      const sorted = [...(listRes.data || [])].sort((a, b) =>
         a.estudianteNombre.localeCompare(b.estudianteNombre),
       );
       asistencias.value = sorted;
@@ -378,7 +413,7 @@ watch(selectedParalelo, (newVal, oldVal) => {
   }
 });
 
-watch(selectedDate, (newVal, oldVal) => {
+watch(selectedDate, (oldVal) => {
   if (oldVal && isDirty.value) {
     requireSave(() => {
       loadAsistencias();
@@ -743,11 +778,6 @@ onMounted(() => {
             class="table-datatable"
             dataKey="estudianteId"
             responsiveLayout="scroll"
-            :paginator="true"
-            :rows="rowsPerPage"
-            :rowsPerPageOptions="[5, 10, 20, 50]"
-            currentPageReportTemplate="Mostrando {first}–{last} de {totalRecords} estudiantes"
-            :pageLinkSize="3"
           >
             <Column header="#" headerStyle="width: 3.5rem">
               <template #body="slotProps">
@@ -844,6 +874,20 @@ onMounted(() => {
           </Button>
         </div>
       </template>
+
+      <div v-else-if="noHayClases" class="p-12 text-center">
+        <div
+          class="w-16 h-16 mx-auto mb-4 rounded-2xl bg-amber-50 dark:bg-amber-900/20 flex items-center justify-center"
+        >
+          <CalendarDays class="w-8 h-8 text-amber-500 dark:text-amber-400" />
+        </div>
+        <p class="text-base font-semibold text-gray-900 dark:text-white">
+          No se puede tomar asistencia
+        </p>
+        <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">
+          Este día no hay clases programadas en este paralelo
+        </p>
+      </div>
 
       <div
         v-else-if="loaded && asistencias.length === 0"

@@ -1,5 +1,5 @@
-import { db } from "@/config/db";
-import { PerfilEntity } from "@/modules/perfil/perfil.entity";
+import { db } from "../../config/db";
+import { PerfilEntity } from "../../modules/perfil/perfil.entity";
 export class PerfilRepository {
     static prisma = db;
     static async findById(id) {

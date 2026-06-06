@@ -96,4 +96,19 @@ export class DocentePanelController {
       res.status(status).json({ success: false, message: error.message });
     }
   }
+
+  static async dashboard(req: Request, res: Response) {
+    try {
+      const user = req.user as any;
+      if (!user || user.tipo !== "docente") {
+        return res
+          .status(403)
+          .json({ success: false, message: "Acceso solo para docentes" });
+      }
+      const data = await DocentePanelService.dashboard(user.id);
+      res.json({ success: true, data });
+    } catch (error: any) {
+      res.status(500).json({ success: false, message: error.message });
+    }
+  }
 }

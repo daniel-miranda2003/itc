@@ -1,5 +1,5 @@
-import { db } from "@/config/db";
-import { FeriadoAcademico } from "@/modules/feriados-academicos/feriadoAcademico.entity";
+import { db } from "../../config/db";
+import { FeriadoAcademico } from "../../modules/feriados-academicos/feriadoAcademico.entity";
 export class FeriadoAcademicoRepository {
     static prisma = db;
     static async findMany(params) {

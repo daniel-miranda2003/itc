@@ -7,6 +7,7 @@ import Button from "primevue/button";
 import InputText from "primevue/inputtext";
 import Dialog from "primevue/dialog";
 import ToggleSwitch from "primevue/toggleswitch";
+import Skeleton from "primevue/skeleton";
 import { useToast } from "primevue/usetoast";
 import SummaryBar from "@/shared/components/table/SummaryBar.vue";
 import SearchField from "@/shared/components/table/SearchField.vue";
@@ -332,68 +333,32 @@ const onFilter = () => {
       </div>
 
       <div v-if="loading" class="p-6">
-        <DataTable :value="Array(5).fill({})" class="p-datatable-sm">
+        <DataTable :value="Array(rowsPerPage).fill({})" class="p-datatable-sm">
           <Column selectionMode="multiple" headerStyle="width: 3rem" />
-          <Column header="#" headerStyle="width: 3.5rem">
-            <template #body="slotProps">
-              <span class="table-entity-sub font-medium">{{
-                (slotProps.index + 1).toString().padStart(2, "0")
-              }}</span>
-            </template>
-          </Column>
-          <Column field="nombre" header="Registro" sortable>
-            <template #body="slotProps">
-              <EntityCell
-                :initial="slotProps.data.nombre"
-                :title="slotProps.data.nombre"
-                :subtitles="[
-                  slotProps.data.descripcion || '',
-                  slotProps.data.modulo
-                    ? 'Módulo: ' + slotProps.data.modulo
-                    : '',
-                ]"
-                :row-index="slotProps.index"
-              />
-            </template>
-          </Column>
-          <Column field="estado" header="Estado" sortable>
-            <template #body="slotProps">
-              <StatusPill
-                :active="slotProps.data.estado"
-                @click="confirmToggleStatus(slotProps.data)"
-              />
-            </template>
-          </Column>
-          <Column
-            field="creadoEn"
-            header="REGISTRO"
-            class="hidden lg:table-cell"
-          >
-            <template #body>
-              <div class="w-20 h-3 bg-gray-100 animate-pulse"></div>
-            </template>
-          </Column>
-          <Column
-            field="actualizadoEn"
-            header="ÚLT. ACTIVIDAD"
-            class="hidden xl:table-cell"
-          >
-            <template #body>
-              <div class="w-20 h-3 bg-gray-100 animate-pulse"></div>
-            </template>
-          </Column>
-          <Column header="RESPONSABLE" class="hidden 2xl:table-cell">
-            <template #body="slotProps">
-              <span class="text-[10px] font-black text-gray-400 uppercase">{{
-                slotProps.data.creadoPorUser?.nombreUsuario || "SISTEMA"
-              }}</span>
-            </template>
-          </Column>
-          <Column header="" headerStyle="width: 7.5rem; text-align: right">
-            <template #body="slotProps">
-              <RowActions @view="viewPermiso(slotProps.data)" @edit="editPermiso(slotProps.data)" />
-            </template>
-          </Column>
+          <Column header="#" headerStyle="width: 3.5rem"
+            ><template #body><Skeleton width="1.5rem" /></template
+          ></Column>
+          <Column header="Nombre del Permiso"
+            ><template #body><Skeleton width="200px" /></template
+          ></Column>
+          <Column header="Módulo"
+            ><template #body><Skeleton width="120px" /></template
+          ></Column>
+          <Column header="Estado"
+            ><template #body><Skeleton width="72px" /></template
+          ></Column>
+          <Column header="Registro" class="hidden lg:table-cell"
+            ><template #body><Skeleton width="100px" /></template
+          ></Column>
+          <Column header="Últ. Actividad" class="hidden xl:table-cell"
+            ><template #body><Skeleton width="120px" /></template
+          ></Column>
+          <Column header="Responsable" class="hidden 2xl:table-cell"
+            ><template #body><Skeleton width="100px" /></template
+          ></Column>
+          <Column header="" headerStyle="width: 7.5rem"
+            ><template #body><Skeleton width="100px" /></template
+          ></Column>
         </DataTable>
       </div>
       <div

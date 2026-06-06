@@ -1,5 +1,5 @@
 import { PermisoRepository } from "./permiso.repository";
-import { formatDateTime } from "@/utils/date";
+import { formatDateTime } from "../../utils/date";
 const serializePermiso = (p) => ({
     ...p,
     creadoEn: formatDateTime(p.creadoEn),

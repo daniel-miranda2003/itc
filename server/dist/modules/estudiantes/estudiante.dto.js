@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { validarCiBoliviano } from "@/utils/validarCiBoliviano";
+import { validarCiBoliviano } from "../../utils/validarCiBoliviano";
 export const createEstudianteDto = z.object({
     apellido: z.string().min(1).max(100),
     segundoApellido: z.string().min(1).max(100),

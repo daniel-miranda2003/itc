@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { DocenteController } from "@/modules/docentes/docente.controller";
+import { DocenteController } from "../../modules/docentes/docente.controller";
 import passport from "passport";
 const router = Router();
 router.use(passport.authenticate("jwt", { session: false }));

@@ -1,9 +1,9 @@
 import bcrypt from "bcrypt";
-import { db } from "@/config/db";
-import { MatriculaRepository } from "@/modules/matriculas/matricula.repository";
-import { EstudianteRepository } from "@/modules/estudiantes/estudiante.repository";
-import { formatDateTime } from "@/utils/date";
-import { env } from "@/config/env";
+import { db } from "../../config/db";
+import { MatriculaRepository } from "../../modules/matriculas/matricula.repository";
+import { EstudianteRepository } from "../../modules/estudiantes/estudiante.repository";
+import { formatDateTime } from "../../utils/date";
+import { env } from "../../config/env";
 export class MatriculaService {
     static generatePassword() {
         const chars = "abcdefghijklmnopqrstuvwxyz0123456789";

@@ -1,6 +1,6 @@
-import { ActividadService } from "@/modules/docente-panel/docentePanelActividad.service";
-import { createActividadDto, updateActividadDto, paraleloIdParam, actividadIdParam } from "@/modules/docente-panel/docentePanelActividad.dto";
-import { ok, created, badRequest, notFound } from "@/utils/response";
+import { ActividadService } from "../../modules/docente-panel/docentePanelActividad.service";
+import { createActividadDto, updateActividadDto, paraleloIdParam, actividadIdParam } from "../../modules/docente-panel/docentePanelActividad.dto";
+import { ok, created, badRequest, notFound } from "../../utils/response";
 export class ActividadController {
     static async list(req, res, next) {
         try {

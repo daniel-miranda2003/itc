@@ -1,8 +1,8 @@
 import bcrypt from "bcryptjs";
-import { env } from "@/config/env";
-import { MailService } from "@/modules/mail/mail.service";
-import { DocenteRepository } from "@/modules/docentes/docente.repository";
-import { formatDate, formatDateTime } from "@/utils/date";
+import { env } from "../../config/env";
+import { MailService } from "../../modules/mail/mail.service";
+import { DocenteRepository } from "../../modules/docentes/docente.repository";
+import { formatDate, formatDateTime } from "../../utils/date";
 const serializeDocente = (docente) => ({
     ...docente,
     contrasena: undefined,

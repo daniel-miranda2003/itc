@@ -1,5 +1,5 @@
-import { EstudianteRepository } from "@/modules/estudiantes/estudiante.repository";
-import { formatDateTime } from "@/utils/date";
+import { EstudianteRepository } from "../../modules/estudiantes/estudiante.repository";
+import { formatDateTime } from "../../utils/date";
 export class EstudianteService {
     static async list(params) {
         const { page, limit, search, sortField, sortOrder, estado } = params;
@@ -68,22 +68,7 @@ export class EstudianteService {
             include: {
                 creadoPorUser: { select: { id: true, nombreUsuario: true } },
                 actualizadoPorUser: { select: { id: true, nombreUsuario: true } },
-                contactos_estudiante: true,
                 matriculas: {
-                    include: {
-                        paralelos: {
-                            include: {
-                                cursos: { select: { id: true, nombre: true } },
-                                docentes: { select: { id: true, nombre: true, apellido: true } },
-                                horarios_curso: {
-                                    include: {
-                                        aulas: { select: { id: true, codigo: true, nombre: true } },
-                                    },
-                                    orderBy: [{ diaSemana: "asc" }, { horaInicio: "asc" }],
-                                },
-                            },
-                        },
-                    },
                     orderBy: { creadoEn: "desc" },
                 },
             },

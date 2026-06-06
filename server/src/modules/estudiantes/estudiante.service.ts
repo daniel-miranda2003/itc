@@ -87,22 +87,7 @@ export class EstudianteService {
       include: {
         creadoPorUser: { select: { id: true, nombreUsuario: true } },
         actualizadoPorUser: { select: { id: true, nombreUsuario: true } },
-        contactos_estudiante: true,
         matriculas: {
-          include: {
-            paralelos: {
-              include: {
-                cursos: { select: { id: true, nombre: true } },
-                docentes: { select: { id: true, nombre: true, apellido: true } },
-                horarios_curso: {
-                  include: {
-                    aulas: { select: { id: true, codigo: true, nombre: true } },
-                  },
-                  orderBy: [{ diaSemana: "asc" }, { horaInicio: "asc" }],
-                },
-              },
-            },
-          },
           orderBy: { creadoEn: "desc" },
         },
       },

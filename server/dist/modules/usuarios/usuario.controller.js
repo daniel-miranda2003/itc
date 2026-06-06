@@ -1,6 +1,6 @@
-import { UsuarioService } from "@/modules/usuarios/usuario.service";
-import { createUsuarioDto, updateUsuarioDto, bulkDisableDto, } from "@/modules/usuarios/usuario.dto";
-import { ok, badRequest } from "@/utils/response";
+import { UsuarioService } from "../../modules/usuarios/usuario.service";
+import { createUsuarioDto, updateUsuarioDto, bulkDisableDto, } from "../../modules/usuarios/usuario.dto";
+import { ok, badRequest } from "../../utils/response";
 import { ZodError } from "zod";
 export class UsuarioController {
     static async getAll(req, res, next) {

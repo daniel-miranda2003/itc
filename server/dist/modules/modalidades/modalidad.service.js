@@ -1,5 +1,5 @@
-import { ModalidadRepository } from "@/modules/modalidades/modalidad.repository";
-import { formatDateTime } from "@/utils/date";
+import { ModalidadRepository } from "../../modules/modalidades/modalidad.repository";
+import { formatDateTime } from "../../utils/date";
 const serializeModalidad = (m) => ({
     ...m,
     creadoEn: formatDateTime(m.creadoEn),

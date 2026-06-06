@@ -14,6 +14,10 @@ import perfilRoutes from "@/modules/perfil/perfil.routes";
 import estudiantesRoutes from "@/modules/estudiantes/estudiante.routes";
 import matriculasRoutes from "@/modules/matriculas/matricula.routes";
 import docentePanelRoutes from "@/modules/docente-panel/docentePanel.routes";
+import dashboardRoutes from "@/modules/dashboard/dashboard.routes";
+import adminPanelRoutes from "@/modules/admin-panel/adminPanel.routes";
+import auditoriaRoutes from "@/modules/auditoria/auditoria.routes";
+import sesionesRoutes from "@/modules/sesiones/sesion.routes";
 
 const router = Router();
 
@@ -35,6 +39,10 @@ router.use("/feriados-academicos", feriadosAcademicosRoutes);
 router.use("/cursos", cursosRoutes);
 router.use("/estudiantes", estudiantesRoutes);
 router.use("/matriculas", matriculasRoutes);
+router.use("/admin-panel", adminPanelRoutes);
 router.use("/docente-panel", docentePanelRoutes);
+router.use("/dashboard", dashboardRoutes);
+router.use("/auditoria", auditoriaRoutes);
+router.use("/sesiones", sesionesRoutes);
 
 export default router;

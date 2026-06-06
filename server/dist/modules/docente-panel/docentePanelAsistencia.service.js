@@ -1,6 +1,6 @@
-import { AsistenciaRepository } from "@/modules/docente-panel/docentePanelAsistencia.repository";
-import { AsistenciaInfo, DiaClaseInfo, } from "@/modules/docente-panel/docentePanelAsistencia.entity";
-import { formatDateTime } from "@/utils/date";
+import { AsistenciaRepository } from "../../modules/docente-panel/docentePanelAsistencia.repository";
+import { AsistenciaInfo, DiaClaseInfo, } from "../../modules/docente-panel/docentePanelAsistencia.entity";
+import { formatDateTime } from "../../utils/date";
 const DIA_MAP = {
     "0": "DOMINGO",
     "1": "LUNES",

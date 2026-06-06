@@ -1,5 +1,5 @@
-import { PeriodoAcademicoRepository } from "@/modules/periodos-academicos/periodoAcademico.repository";
-import { formatDate, formatDateTime } from "@/utils/date";
+import { PeriodoAcademicoRepository } from "../../modules/periodos-academicos/periodoAcademico.repository";
+import { formatDate, formatDateTime } from "../../utils/date";
 const serializePeriodo = (p) => ({
     ...p,
     fechaInicio: formatDate(p.fechaInicio),

@@ -1,4 +1,4 @@
-import { db } from "@/config/db";
+import { db } from "../../config/db";
 export class AsistenciaRepository {
     static async findMany(params) {
         return db.asistencias.findMany(params);

@@ -5,11 +5,12 @@ import morgan from "morgan";
 import passport from "passport";
 import cookieParser from "cookie-parser";
 import path from "path";
-import { errorMiddleware } from "@/middlewares/error.middleware";
-import { env } from "@/config/env";
-import "@/config/passport";
-import router from "@/routes/index";
+import { errorMiddleware } from "./middlewares/error.middleware";
+import { env } from "./config/env";
+import "./config/passport";
+import router from "./routes/index";
 const app = express();
+app.set("etag", false);
 morgan.token("clean-url", (req) => {
     return req.originalUrl?.split("?")[0] ?? req.url;
 });

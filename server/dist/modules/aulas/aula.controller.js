@@ -1,6 +1,6 @@
-import { AulaService } from "@/modules/aulas/aula.service";
-import { createAulaDto, updateAulaDto, bulkDisableDto, } from "@/modules/aulas/aula.dto";
-import { ok, badRequest } from "@/utils/response";
+import { AulaService } from "../../modules/aulas/aula.service";
+import { createAulaDto, updateAulaDto, bulkDisableDto, } from "../../modules/aulas/aula.dto";
+import { ok, badRequest } from "../../utils/response";
 export class AulaController {
     static async getAll(req, res, next) {
         try {

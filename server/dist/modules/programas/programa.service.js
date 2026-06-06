@@ -1,5 +1,5 @@
-import { ProgramaRepository } from "@/modules/programas/programa.repository";
-import { formatDateTime } from "@/utils/date";
+import { ProgramaRepository } from "../../modules/programas/programa.repository";
+import { formatDateTime } from "../../utils/date";
 const serializePrograma = (p) => ({
     ...p,
     creadoEn: formatDateTime(p.creadoEn),

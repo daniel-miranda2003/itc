@@ -1,4 +1,4 @@
-import { db } from "@/config/db";
+import { db } from "../../config/db";
 export class DocentePanelRepository {
     static async findParalelosByDocenteId(docenteId) {
         return db.paralelos.findMany({
@@ -78,6 +78,15 @@ export class DocentePanelRepository {
                 { estudiantes: { apellido: "asc" } },
                 { estudiantes: { nombre: "asc" } },
             ],
+        });
+    }
+    static async findActividadesByDocenteId(docenteId) {
+        return db.actividades.findMany({
+            where: { docenteId, estado: true },
+            include: {
+                paralelos: { select: { nombre: true } },
+            },
+            orderBy: { fechaEntrega: "asc" },
         });
     }
 }

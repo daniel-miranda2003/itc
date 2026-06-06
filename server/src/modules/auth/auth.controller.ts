@@ -4,8 +4,7 @@ import { loginDto } from "@/modules/auth/auth.dto";
 import { ok, badRequest } from "@/utils/response";
 import { env } from "@/config/env";
 import jwt from "jsonwebtoken";
-import { serializeUsuario } from "@/modules/usuarios/usuario.service";
-import { serializeAuthUser, isDocente } from "@/modules/auth/auth.serializer";
+import { serializeAuthUser } from "@/modules/auth/auth.serializer";
 
 export class AuthController {
   static async login(
@@ -15,18 +14,17 @@ export class AuthController {
   ): Promise<void> {
     try {
       const data = loginDto.parse(req.body);
-      const result = await AuthService.login(data);
+      const ip = req.ip || req.socket.remoteAddress;
+      const agenteUsuario = req.headers["user-agent"];
+      const result = await AuthService.login(data, ip, agenteUsuario);
       res.cookie("jwt", result.token, {
         httpOnly: true,
         secure: env.COOKIE_SECURE,
         sameSite: env.COOKIE_SAME_SITE,
-        maxAge: env.COOKIE_MAX_AGE, path: "/",
+        maxAge: env.COOKIE_MAX_AGE,
+        path: "/",
       });
-      ok(
-        res,
-        serializeAuthUser(result.usuario),
-        "Inicio de sesión exitoso",
-      );
+      ok(res, serializeAuthUser(result.usuario), "Inicio de sesión exitoso");
     } catch (error: any) {
       if (
         error.message === "Credenciales incorrectas" ||
@@ -95,12 +93,17 @@ export class AuthController {
         return;
       }
 
-      const result = await AuthService.refresh(decoded.id, decoded.rol, decoded.tipo);
+      const result = await AuthService.refresh(
+        decoded.id,
+        decoded.rol,
+        decoded.tipo,
+      );
       res.cookie("jwt", result.token, {
         httpOnly: true,
         secure: env.COOKIE_SECURE,
         sameSite: env.COOKIE_SAME_SITE,
-        maxAge: env.COOKIE_MAX_AGE, path: "/",
+        maxAge: env.COOKIE_MAX_AGE,
+        path: "/",
       });
       ok(res, null, "Sesión extendida");
     } catch (error) {

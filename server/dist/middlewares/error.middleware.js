@@ -1,5 +1,5 @@
 import { ZodError } from "zod";
-import { badRequest } from "@/utils/response";
+import { badRequest } from "../utils/response";
 export const errorMiddleware = (err, _req, res, _next) => {
     console.error(err.stack);
     if (err instanceof ZodError) {

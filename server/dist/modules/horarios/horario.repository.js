@@ -1,5 +1,5 @@
-import { db } from "@/config/db";
-import { HorarioCurso } from "@/modules/horarios/horario.entity";
+import { db } from "../../config/db";
+import { HorarioCurso } from "../../modules/horarios/horario.entity";
 export class HorarioRepository {
     static prisma = db;
     static async findMany(params) {

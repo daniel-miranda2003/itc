@@ -1,9 +1,9 @@
-import { db } from "@/config/db";
+import { db } from "../../config/db";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
-import { env } from "@/config/env";
+import { env } from "../../config/env";
 export class AuthService {
-    static async login(data) {
+    static async login(data, ip, agenteUsuario) {
         const usuario = await db.usuarios.findUnique({
             where: { correo: data.correo },
             include: {
@@ -28,6 +28,15 @@ export class AuthService {
                 throw new Error("Credenciales incorrectas");
             }
             const token = jwt.sign({ id: usuario.id, tipo: "usuario", rol: usuario.roles?.nombre }, env.JWT_SECRET, { expiresIn: env.JWT_EXPIRES_IN });
+            await db.sesiones_login.create({
+                data: {
+                    usuarioId: usuario.id,
+                    ip,
+                    agenteUsuario,
+                    iniciadaEn: new Date(),
+                    actualizadoEn: new Date(),
+                },
+            });
             return {
                 usuario: {
                     id: usuario.id,

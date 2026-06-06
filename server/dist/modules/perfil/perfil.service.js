@@ -1,8 +1,8 @@
 import { PerfilRepository } from "./perfil.repository";
-import { DocenteRepository } from "@/modules/docentes/docente.repository";
+import { DocenteRepository } from "../../modules/docentes/docente.repository";
 import bcrypt from "bcryptjs";
 import { UAParser } from "ua-parser-js";
-import { formatDateTime } from "@/utils/date";
+import { formatDateTime } from "../../utils/date";
 export class PerfilService {
     static async getProfile(userId) {
         const user = await PerfilRepository.findById(userId);

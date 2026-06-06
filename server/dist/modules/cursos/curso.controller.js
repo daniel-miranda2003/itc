@@ -1,5 +1,5 @@
-import { CursoService } from "@/modules/cursos/curso.service";
-import { createCursoDto, updateCursoDto } from "@/modules/cursos/curso.dto";
+import { CursoService } from "../../modules/cursos/curso.service";
+import { createCursoDto, updateCursoDto } from "../../modules/cursos/curso.dto";
 export class CursoController {
     static async getAll(req, res) {
         try {

@@ -1,5 +1,5 @@
-import { CursoRepository } from "@/modules/cursos/curso.repository";
-import { formatDate, formatDateTime } from "@/utils/date";
+import { CursoRepository } from "../../modules/cursos/curso.repository";
+import { formatDate, formatDateTime } from "../../utils/date";
 export class CursoService {
     static async list(params) {
         const { page, limit, search, sortField, sortOrder, docenteId, periodoId, programaId, modalidadId, estado, } = params;

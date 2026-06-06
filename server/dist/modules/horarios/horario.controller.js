@@ -1,5 +1,5 @@
-import { HorarioService } from "@/modules/horarios/horario.service";
-import { horarioBodyDto, disponibilidadQueryDto, } from "@/modules/horarios/horario.dto";
+import { HorarioService } from "../../modules/horarios/horario.service";
+import { horarioBodyDto, disponibilidadQueryDto, } from "../../modules/horarios/horario.dto";
 export class HorarioController {
     static async listar(req, res) {
         try {

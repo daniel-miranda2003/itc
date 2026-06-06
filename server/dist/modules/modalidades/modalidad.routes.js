@@ -1,6 +1,6 @@
 import { Router } from "express";
 import passport from "passport";
-import { ModalidadController } from "@/modules/modalidades/modalidad.controller";
+import { ModalidadController } from "../../modules/modalidades/modalidad.controller";
 const router = Router();
 router.use(passport.authenticate("jwt", { session: false }));
 router.get("/", ModalidadController.getAll);

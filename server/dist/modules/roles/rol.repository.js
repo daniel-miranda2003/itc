@@ -1,5 +1,5 @@
-import { db } from "@/config/db";
-import { Rol } from "@/modules/roles/rol.entity";
+import { db } from "../../config/db";
+import { Rol } from "../../modules/roles/rol.entity";
 export class RolRepository {
     static prisma = db;
     static async findMany(params) {

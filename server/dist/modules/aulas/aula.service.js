@@ -1,5 +1,5 @@
-import { AulaRepository } from "@/modules/aulas/aula.repository";
-import { formatDateTime } from "@/utils/date";
+import { AulaRepository } from "../../modules/aulas/aula.repository";
+import { formatDateTime } from "../../utils/date";
 const serializeAula = (aula) => ({
     ...aula,
     creadoEn: formatDateTime(aula.creadoEn),

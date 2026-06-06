@@ -1,5 +1,5 @@
-import { RolRepository } from "@/modules/roles/rol.repository";
-import { formatDateTime } from "@/utils/date";
+import { RolRepository } from "../../modules/roles/rol.repository";
+import { formatDateTime } from "../../utils/date";
 const serializeRol = (r) => ({
     ...r,
     creadoEn: formatDateTime(r.creadoEn),

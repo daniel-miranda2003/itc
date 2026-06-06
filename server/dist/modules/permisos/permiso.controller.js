@@ -1,6 +1,6 @@
-import { PermisoService } from "@/modules/permisos/permiso.service";
-import { createPermisoDto, updatePermisoDto, bulkDisableDto, } from "@/modules/permisos/permiso.dto";
-import { ok, badRequest, created } from "@/utils/response";
+import { PermisoService } from "../../modules/permisos/permiso.service";
+import { createPermisoDto, updatePermisoDto, bulkDisableDto, } from "../../modules/permisos/permiso.dto";
+import { ok, badRequest, created } from "../../utils/response";
 export class PermisoController {
     static async list(req, res, next) {
         try {

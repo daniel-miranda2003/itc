@@ -176,6 +176,11 @@ export class CalificacionService {
       data: { publicada: true },
     });
 
-    return { success: true, message: "Calificaciones publicadas" };
+    const updated = await db.actividades.update({
+      where: { id: actividadId },
+      data: { publicada: true },
+    });
+
+    return updated;
   }
 }

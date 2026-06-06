@@ -19,6 +19,7 @@ export const estudianteService = {
   ): Promise<ApiResponse<Estudiante[]>> => {
     const response = await apiClient.get("/estudiantes", {
       params: { search, sortField, sortOrder, estado },
+      timeout: 30000,
     });
     return response.data;
   },

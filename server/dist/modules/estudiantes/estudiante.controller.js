@@ -1,8 +1,8 @@
 import path from "path";
 import fs from "fs";
-import { EstudianteService } from "@/modules/estudiantes/estudiante.service";
-import { createEstudianteDto, updateEstudianteDto, createContactoEstudianteDto, } from "@/modules/estudiantes/estudiante.dto";
-import { uploadEstudianteImage } from "@/utils/upload";
+import { EstudianteService } from "../../modules/estudiantes/estudiante.service";
+import { createEstudianteDto, updateEstudianteDto, createContactoEstudianteDto, } from "../../modules/estudiantes/estudiante.dto";
+import { uploadEstudianteImage } from "../../utils/upload";
 export class EstudianteController {
     static async list(req, res) {
         try {

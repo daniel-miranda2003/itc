@@ -1,6 +1,6 @@
-import { createProgramaDto, updateProgramaDto, bulkDisableDto, } from "@/modules/programas/programa.dto";
-import { ProgramaService } from "@/modules/programas/programa.service";
-import { ok, badRequest } from "@/utils/response";
+import { createProgramaDto, updateProgramaDto, bulkDisableDto, } from "../../modules/programas/programa.dto";
+import { ProgramaService } from "../../modules/programas/programa.service";
+import { ok, badRequest } from "../../utils/response";
 export class ProgramaController {
     static async getAll(req, res, next) {
         try {

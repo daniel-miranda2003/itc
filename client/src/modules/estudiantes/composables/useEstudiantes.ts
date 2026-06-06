@@ -72,8 +72,6 @@ export function useEstudiantes() {
     { deep: true },
   );
 
-  fetchEstudiantes();
-
   return {
     estudiantes,
     loading,

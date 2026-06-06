@@ -10,6 +10,7 @@ const router = Router();
 router.use(passport.authenticate("jwt", { session: false }));
 
 router.get("/mis-paralelos", DocentePanelController.misParalelos);
+router.get("/dashboard", DocentePanelController.dashboard);
 router.get("/mi-horario", DocentePanelController.miHorario);
 router.get("/paralelos/:paraleloId/estudiantes", DocentePanelController.estudiantes);
 router.get("/paralelos/:paraleloId/estudiantes/:estudianteId/resumen", DocentePanelController.resumenEstudiante);

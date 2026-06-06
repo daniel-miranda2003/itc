@@ -1,5 +1,5 @@
-import { db } from "@/config/db";
-import { Permiso } from "@/modules/permisos/permiso.entity";
+import { db } from "../../config/db";
+import { Permiso } from "../../modules/permisos/permiso.entity";
 export class PermisoRepository {
     static prisma = db;
     static async findMany(params) {

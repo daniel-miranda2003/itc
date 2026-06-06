@@ -1,6 +1,6 @@
-import { CalificacionService } from "@/modules/docente-panel/docentePanelCalificacion.service";
-import { actividadIdParam, calificacionesBatchDto, paraleloIdParam, politicasUpdateDto, } from "@/modules/docente-panel/docentePanelCalificacion.dto";
-import { ok, badRequest, notFound } from "@/utils/response";
+import { CalificacionService } from "../../modules/docente-panel/docentePanelCalificacion.service";
+import { actividadIdParam, calificacionesBatchDto, paraleloIdParam, politicasUpdateDto, } from "../../modules/docente-panel/docentePanelCalificacion.dto";
+import { ok, badRequest, notFound } from "../../utils/response";
 export class CalificacionController {
     static async list(req, res, next) {
         try {

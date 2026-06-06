@@ -24,7 +24,7 @@ const router = createRouter({
         {
           path: "",
           name: "inicio",
-          component: () => import("@/modules/dashboard/views/InicioView.vue"),
+          component: () => import("@/features/dashboard/views/DashboardView.vue"),
         },
         {
           path: "/usuarios",
@@ -63,7 +63,7 @@ const router = createRouter({
           name: "perfil",
           component: () => import("@/modules/perfil/views/PerfilView.vue"),
         },
-        { 
+        {
           path: "/periodos-academicos",
           name: "periodos-academicos",
           component: () =>
@@ -130,7 +130,32 @@ const router = createRouter({
         {
           path: "/matricula",
           name: "matricula",
-          component: () => import("@/modules/matricula/views/MatriculaView.vue"),
+          component: () =>
+            import("@/modules/matricula/views/MatriculaView.vue"),
+        },
+        {
+          path: "/asistencias",
+          name: "admin-asistencias",
+          component: () =>
+            import("@/modules/admin-panel/views/AdminAsistenciasView.vue"),
+        },
+        {
+          path: "/calificaciones",
+          name: "admin-calificaciones",
+          component: () =>
+            import("@/modules/admin-panel/views/AdminCalificacionesView.vue"),
+        },
+        {
+          path: "/sesiones",
+          name: "sesiones",
+          meta: { roles: ["ADMINISTRADOR", "GERENTE"] },
+          component: () => import("@/features/sesiones/views/SesionesView.vue"),
+        },
+        {
+          path: "/auditoria",
+          name: "auditoria",
+          meta: { roles: ["ADMINISTRADOR"] },
+          component: () => import("@/features/auditoria/views/AuditoriaView.vue"),
         },
       ],
     },
@@ -205,6 +230,7 @@ router.beforeEach(async (to) => {
   const guestOnly = to.matched.some((record) => record.meta.guestOnly);
   const adminOnly = to.matched.some((record) => record.meta.adminOnly);
   const docenteOnly = to.matched.some((record) => record.meta.docenteOnly);
+  const roles = to.matched.flatMap((record) => (record.meta.roles as string[]) || []);
   const authStore = useAuthStore();
 
   if (
@@ -225,6 +251,12 @@ router.beforeEach(async (to) => {
     }
     if (docenteOnly && authStore.currentUser?.tipo !== "docente") {
       return { name: "inicio" };
+    }
+    if (roles.length > 0) {
+      const userRol = authStore.currentUser?.rol?.nombre;
+      if (!userRol || !roles.includes(userRol)) {
+        return { name: "inicio" };
+      }
     }
   } else if (guestOnly) {
     if (authStore.isAuthenticated) {

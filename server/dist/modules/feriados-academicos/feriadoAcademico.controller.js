@@ -1,6 +1,6 @@
-import { FeriadoAcademicoService } from "@/modules/feriados-academicos/feriadoAcademico.service";
-import { createFeriadoAcademicoDto, updateFeriadoAcademicoDto, bulkDisableDto, } from "@/modules/feriados-academicos/feriadoAcademico.dto";
-import { ok, badRequest } from "@/utils/response";
+import { FeriadoAcademicoService } from "../../modules/feriados-academicos/feriadoAcademico.service";
+import { createFeriadoAcademicoDto, updateFeriadoAcademicoDto, bulkDisableDto, } from "../../modules/feriados-academicos/feriadoAcademico.dto";
+import { ok, badRequest } from "../../utils/response";
 export class FeriadoAcademicoController {
     static async getAll(req, res, next) {
         try {

@@ -1,7 +1,7 @@
 import { DocentePanelRepository } from "@/modules/docente-panel/docentePanel.repository";
 import {
   ParaleloInfo, HorarioInfo, HorarioAgrupado, EstudianteInfo, ParaleloDetalle,
-  EstudianteResumenInfo, AsistenciaResumen, ActividadConCalificacion,
+  EstudianteResumenInfo, AsistenciaResumen, ActividadConCalificacion, DashboardInfo,
 } from "@/modules/docente-panel/docentePanel.entity";
 import { PoliticaCalificacionInfo } from "@/modules/docente-panel/docentePanelCalificacion.entity";
 import { db } from "@/config/db";
@@ -30,6 +30,78 @@ export class DocentePanelService {
           estudiantesCount: r._count?.matriculas ?? 0,
         }),
     );
+  }
+
+  static async dashboard(docenteId: string): Promise<DashboardInfo> {
+    const paralelos = await DocentePanelRepository.findParalelosByDocenteId(docenteId);
+
+    const paralelosData = paralelos.map((r: any) => ({
+      id: r.id,
+      nombre: r.nombre,
+      codigo: r.codigo,
+      turno: r.turno,
+      cursoNombre: r.cursos?.nombre || "",
+      modalidadNombre: r.cursos?.modalidades?.nombre || "",
+      programaNombre: r.cursos?.programas?.nombre || "",
+      periodoNombre: r.cursos?.periodos_academicos?.nombre || "",
+      estudiantesCount: r._count?.matriculas ?? 0,
+    }));
+
+    const estudiantesCount = paralelosData.reduce((s: number, p: any) => s + p.estudiantesCount, 0);
+
+    const ahora = new Date();
+    const actividadesRows = await DocentePanelRepository.findActividadesByDocenteId(docenteId);
+
+    const proximasActividades = actividadesRows
+      .filter((a: any) => a.fechaEntrega && new Date(a.fechaEntrega) >= ahora)
+      .sort((a: any, b: any) => new Date(a.fechaEntrega).getTime() - new Date(b.fechaEntrega).getTime())
+      .slice(0, 10)
+      .map((a: any) => ({
+        id: a.id,
+        titulo: a.titulo,
+        tipo: a.tipo,
+        fechaEntrega: a.fechaEntrega.toISOString(),
+        paraleloNombre: a.paralelos?.nombre || "",
+        paraleloId: a.paraleloId,
+      }));
+
+    const totalActividades = actividadesRows.length;
+    const totalActividadesPublicadas = actividadesRows.filter((a: any) => a.publicada).length;
+
+    const tipoCount = new Map<string, number>();
+    for (const a of actividadesRows) {
+      tipoCount.set(a.tipo, (tipoCount.get(a.tipo) || 0) + 1);
+    }
+    const actividadCountPorTipo = Array.from(tipoCount.entries()).map(([tipo, count]) => ({ tipo, count }));
+
+    const DIAS: Record<string, string> = {
+      SUNDAY: "DOMINGO", MONDAY: "LUNES", TUESDAY: "MARTES", WEDNESDAY: "MIERCOLES",
+      THURSDAY: "JUEVES", FRIDAY: "VIERNES", SATURDAY: "SABADO",
+    };
+    const hoyNombre = DIAS[ahora.toLocaleDateString("en-US", { weekday: "long" }).toUpperCase()] || "";
+    const horarioRows = await DocentePanelRepository.findHorariosByDocenteId(docenteId);
+    const horarioHoy = horarioRows
+      .filter((h: any) => h.diaSemana === hoyNombre)
+      .map((h: any) => ({
+        horaInicio: h.horaInicio,
+        horaFin: h.horaFin,
+        aulaNombre: h.aulas?.nombre || "",
+        aulaCodigo: h.aulas?.codigo || "",
+        paraleloNombre: h.paralelos?.nombre || "",
+        cursoNombre: "",
+      }))
+      .sort((a: any, b: any) => a.horaInicio.localeCompare(b.horaInicio));
+
+    return new DashboardInfo({
+      paralelosCount: paralelosData.length,
+      estudiantesCount,
+      paralelos: paralelosData,
+      proximasActividades,
+      horarioHoy,
+      totalActividades,
+      totalActividadesPublicadas,
+      actividadCountPorTipo,
+    });
   }
 
   static async miHorario(docenteId: string): Promise<HorarioAgrupado[]> {

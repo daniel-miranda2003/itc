@@ -94,6 +94,20 @@ export class EstudianteResumenInfo {
             Object.assign(this, data);
     }
 }
+export class DashboardInfo {
+    paralelosCount;
+    estudiantesCount;
+    paralelos;
+    proximasActividades;
+    horarioHoy;
+    totalActividades;
+    totalActividadesPublicadas;
+    actividadCountPorTipo;
+    constructor(data) {
+        if (data)
+            Object.assign(this, data);
+    }
+}
 export class ParaleloDetalle {
     paraleloId;
     paraleloNombre;

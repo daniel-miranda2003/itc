@@ -1,6 +1,6 @@
 import bcrypt from "bcryptjs";
-import { UsuarioRepository } from "@/modules/usuarios/usuario.repository";
-import { formatDateTime } from "@/utils/date";
+import { UsuarioRepository } from "../../modules/usuarios/usuario.repository";
+import { formatDateTime } from "../../utils/date";
 export const serializeUsuario = (u) => ({
     ...u,
     rol: u.roles ?? u.rol,
@@ -14,6 +14,11 @@ export const serializeUsuario = (u) => ({
         ? { id: u.actualizadoPorUser.id, nombreUsuario: u.actualizadoPorUser.nombreUsuario }
         : undefined,
 });
+function buildOrderBy(sortField, sortOrder) {
+    const order = sortOrder === 1 ? "asc" : "desc";
+    const fields = sortField.replace("rol.", "roles.").split(".");
+    return fields.reduceRight((acc, field) => ({ [field]: acc }), order);
+}
 export class UsuarioService {
     static async list(params) {
         const { page, limit, search, sortField, sortOrder, rolId, excludeId, estado, } = params;
@@ -39,7 +44,7 @@ export class UsuarioService {
                 skip,
                 take: limit,
                 orderBy: sortField
-                    ? { [sortField]: sortOrder === 1 ? "asc" : "desc" }
+                    ? buildOrderBy(sortField, sortOrder ?? 1)
                     : { creadoEn: "desc" },
                 include: { roles: { select: { id: true, nombre: true } } },
             }),
@@ -70,7 +75,7 @@ export class UsuarioService {
         const usuarios = await UsuarioRepository.findMany({
             where,
             orderBy: params?.sortField
-                ? { [params.sortField]: params.sortOrder === 1 ? "asc" : "desc" }
+                ? buildOrderBy(params.sortField, params.sortOrder ?? 1)
                 : { nombreUsuario: "asc" },
             include: { roles: { select: { id: true, nombre: true } } },
         });

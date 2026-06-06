@@ -1,5 +1,5 @@
-import { db } from "@/config/db";
-import { formatDateTime } from "@/utils/date";
+import { db } from "../../config/db";
+import { formatDateTime } from "../../utils/date";
 const DIA_ORDEN = {
     LUNES: 1,
     MARTES: 2,

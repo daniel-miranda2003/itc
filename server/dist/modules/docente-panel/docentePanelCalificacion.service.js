@@ -1,6 +1,6 @@
-import { CalificacionRepository } from "@/modules/docente-panel/docentePanelCalificacion.repository";
-import { CalificacionInfo, PoliticaCalificacionInfo, } from "@/modules/docente-panel/docentePanelCalificacion.entity";
-import { db } from "@/config/db";
+import { CalificacionRepository } from "../../modules/docente-panel/docentePanelCalificacion.repository";
+import { CalificacionInfo, PoliticaCalificacionInfo, } from "../../modules/docente-panel/docentePanelCalificacion.entity";
+import { db } from "../../config/db";
 export class CalificacionService {
     static async listarPorActividad(actividadId, docenteId) {
         const actividad = await CalificacionRepository.findActividadById(actividadId);
@@ -132,6 +132,10 @@ export class CalificacionService {
             where: { actividadId },
             data: { publicada: true },
         });
-        return { success: true, message: "Calificaciones publicadas" };
+        const updated = await db.actividades.update({
+            where: { id: actividadId },
+            data: { publicada: true },
+        });
+        return updated;
     }
 }

@@ -1,5 +1,5 @@
-import { db } from "@/config/db";
-import { detectarSolapamientosInternos } from "@/utils/horarios";
+import { db } from "../config/db";
+import { detectarSolapamientosInternos } from "../utils/horarios";
 export const validarSolapamientos = async (req, res, next) => {
     const { periodoId, paralelos } = req.body;
     const cursoId = req.params.id;

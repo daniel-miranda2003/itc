@@ -1,6 +1,6 @@
 import { Router } from "express";
 import passport from "passport";
-import { RolController } from "@/modules/roles/rol.controller";
+import { RolController } from "../../modules/roles/rol.controller";
 const router = Router();
 router.use(passport.authenticate("jwt", { session: false }));
 router.get("/", RolController.list);

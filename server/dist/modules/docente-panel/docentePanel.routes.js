@@ -1,12 +1,13 @@
 import { Router } from "express";
 import passport from "passport";
-import { DocentePanelController } from "@/modules/docente-panel/docentePanel.controller";
-import { ActividadController } from "@/modules/docente-panel/docentePanelActividad.controller";
-import { AsistenciaController } from "@/modules/docente-panel/docentePanelAsistencia.controller";
-import { CalificacionController } from "@/modules/docente-panel/docentePanelCalificacion.controller";
+import { DocentePanelController } from "../../modules/docente-panel/docentePanel.controller";
+import { ActividadController } from "../../modules/docente-panel/docentePanelActividad.controller";
+import { AsistenciaController } from "../../modules/docente-panel/docentePanelAsistencia.controller";
+import { CalificacionController } from "../../modules/docente-panel/docentePanelCalificacion.controller";
 const router = Router();
 router.use(passport.authenticate("jwt", { session: false }));
 router.get("/mis-paralelos", DocentePanelController.misParalelos);
+router.get("/dashboard", DocentePanelController.dashboard);
 router.get("/mi-horario", DocentePanelController.miHorario);
 router.get("/paralelos/:paraleloId/estudiantes", DocentePanelController.estudiantes);
 router.get("/paralelos/:paraleloId/estudiantes/:estudianteId/resumen", DocentePanelController.resumenEstudiante);

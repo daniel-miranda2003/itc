@@ -1,6 +1,6 @@
 import nodemailer from "nodemailer";
-import { env } from "@/config/env";
-import { getWelcomeUserTemplate } from "@/modules/mail/templates/welcomeUser";
+import { env } from "../../config/env";
+import { getWelcomeUserTemplate } from "../../modules/mail/templates/welcomeUser";
 const transporter = nodemailer.createTransport({
     host: env.SMTP_HOST,
     port: env.SMTP_PORT,

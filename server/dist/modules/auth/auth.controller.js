@@ -1,19 +1,22 @@
-import { AuthService } from "@/modules/auth/auth.service";
-import { loginDto } from "@/modules/auth/auth.dto";
-import { ok, badRequest } from "@/utils/response";
-import { env } from "@/config/env";
+import { AuthService } from "../../modules/auth/auth.service";
+import { loginDto } from "../../modules/auth/auth.dto";
+import { ok, badRequest } from "../../utils/response";
+import { env } from "../../config/env";
 import jwt from "jsonwebtoken";
-import { serializeAuthUser } from "@/modules/auth/auth.serializer";
+import { serializeAuthUser } from "../../modules/auth/auth.serializer";
 export class AuthController {
     static async login(req, res, next) {
         try {
             const data = loginDto.parse(req.body);
-            const result = await AuthService.login(data);
+            const ip = req.ip || req.socket.remoteAddress;
+            const agenteUsuario = req.headers["user-agent"];
+            const result = await AuthService.login(data, ip, agenteUsuario);
             res.cookie("jwt", result.token, {
                 httpOnly: true,
                 secure: env.COOKIE_SECURE,
                 sameSite: env.COOKIE_SAME_SITE,
-                maxAge: env.COOKIE_MAX_AGE, path: "/",
+                maxAge: env.COOKIE_MAX_AGE,
+                path: "/",
             });
             ok(res, serializeAuthUser(result.usuario), "Inicio de sesión exitoso");
         }
@@ -74,7 +77,8 @@ export class AuthController {
                 httpOnly: true,
                 secure: env.COOKIE_SECURE,
                 sameSite: env.COOKIE_SAME_SITE,
-                maxAge: env.COOKIE_MAX_AGE, path: "/",
+                maxAge: env.COOKIE_MAX_AGE,
+                path: "/",
             });
             ok(res, null, "Sesión extendida");
         }
