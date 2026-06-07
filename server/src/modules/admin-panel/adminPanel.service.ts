@@ -104,6 +104,7 @@ export class AdminPanelService {
           publicada: a.publicada,
           estado: a.estado,
           docenteId: a.docenteId,
+          docenteNombre: a.docentes ? `${a.docentes.nombre} ${a.docentes.apellido}` : null,
           paraleloId: a.paraleloId,
           paraleloNombre: a.paralelos?.nombre || "",
           creadoEn: formatDateTime(a.creadoEn),
@@ -228,8 +229,8 @@ export class AdminPanelService {
           id: "",
           actividadId,
           estudianteId: m.estudiantes.id,
-          estudianteNombre: `${m.estudiantes.apellido || ""} ${m.estudiantes.nombre || ""}`.trim(),
-          estudianteApellido: m.estudiantes.segundoApellido || "",
+            estudianteNombre: `${m.estudiantes.apellido || ""} ${m.estudiantes.nombre || ""}`.trim(),
+            estudianteApellido: m.estudiantes.segundoApellido || "",
           puntaje: 0,
           retroalimentacion: null,
           publicada: false,
@@ -279,10 +280,42 @@ export class AdminPanelService {
     return updated;
   }
 
+  static async esDiaClase(paraleloId: string, fecha: string): Promise<boolean> {
+    const date = new Date(fecha + "T00:00:00");
+    const diaSemana = DIA_MAP[date.getDay()];
+    if (!diaSemana) return false;
+
+    const horarios = await AdminPanelRepository.findDiasClaseByParaleloId(paraleloId);
+    if (horarios.length === 0) return false;
+
+    return horarios.some((h: any) => h.diaSemana === diaSemana);
+  }
+
   static async validarDiaClase(paraleloId: string, fecha: string): Promise<void> {
     const date = new Date(fecha + "T00:00:00");
     const diaSemana = DIA_MAP[date.getDay()];
     if (!diaSemana) throw new Error("Fecha inválida");
+
+    const paralelo = await AdminPanelRepository.findParaleloById(paraleloId);
+    if (!paralelo) throw new Error("Paralelo no encontrado");
+
+    const fechaDate = new Date(fecha + "T00:00:00");
+    const fechaInicio = paralelo.cursos?.fechaInicio ? new Date(paralelo.cursos.fechaInicio) : null;
+    const fechaFin = paralelo.cursos?.fechaFin ? new Date(paralelo.cursos.fechaFin) : null;
+
+    if (fechaInicio && fechaDate < fechaInicio) {
+      throw new Error("La fecha está fuera de la vigencia del curso");
+    }
+    if (fechaFin && fechaDate > fechaFin) {
+      throw new Error("La fecha está fuera de la vigencia del curso");
+    }
+
+    const mes = date.getMonth() + 1;
+    const dia = date.getDate();
+    const feriado = await AdminPanelRepository.findFeriadoByFecha(mes, dia);
+    if (feriado) {
+      throw new Error(`La fecha seleccionada es feriado: ${feriado.nombre}`);
+    }
 
     const horarios = await AdminPanelRepository.findDiasClaseByParaleloId(paraleloId);
     if (horarios.length === 0) throw new Error("Este paralelo no tiene horarios asignados");
@@ -301,7 +334,29 @@ export class AdminPanelService {
   }
 
   static async asistenciasDeParalelo(paraleloId: string, fecha: string): Promise<AdminAsistenciaInfo[]> {
-    await this.validarDiaClase(paraleloId, fecha);
+    const paraleloVigencia = await AdminPanelRepository.findParaleloById(paraleloId);
+    if (!paraleloVigencia) throw new Error("Paralelo no encontrado");
+
+    const fechaDate = new Date(fecha + "T00:00:00");
+    const fechaInicio = paraleloVigencia.cursos?.fechaInicio ? new Date(paraleloVigencia.cursos.fechaInicio) : null;
+    const fechaFin = paraleloVigencia.cursos?.fechaFin ? new Date(paraleloVigencia.cursos.fechaFin) : null;
+
+    if (fechaInicio && fechaDate < fechaInicio) {
+      throw new Error("La fecha está fuera de la vigencia del curso");
+    }
+    if (fechaFin && fechaDate > fechaFin) {
+      throw new Error("La fecha está fuera de la vigencia del curso");
+    }
+
+    const mes = fechaDate.getMonth() + 1;
+    const dia = fechaDate.getDate();
+    console.log(`[DEBUG asistenciasDeParalelo] Checking feriado for mes=${mes} dia=${dia}`);
+    const feriado = await AdminPanelRepository.findFeriadoByFecha(mes, dia);
+    if (feriado) {
+      console.log(`[DEBUG asistenciasDeParalelo] FERIADO ENCONTRADO: ${feriado.nombre} - lanzando error`);
+      throw new Error(`La fecha seleccionada es feriado: ${feriado.nombre}`);
+    }
+    console.log(`[DEBUG asistenciasDeParalelo] No feriado found for ${mes}/${dia}`);
 
     const existing = await AdminPanelRepository.findAsistenciasByParaleloId(paraleloId, fecha);
     if (existing.length > 0) {
@@ -323,6 +378,9 @@ export class AdminPanelService {
           }),
       );
     }
+
+    const esDiaClase = await this.esDiaClase(paraleloId, fecha);
+    if (!esDiaClase) return [];
 
     const matriculas = await AdminPanelRepository.findMatriculasByParalelo(paraleloId);
     return matriculas.map(
@@ -346,7 +404,7 @@ export class AdminPanelService {
 
   static async guardarAsistencias(paraleloId: string, data: AsistenciasBatchDto) {
     await this.validarDiaClase(paraleloId, data.fecha);
-    const fechaDate = new Date(data.fecha + "T00:00:00");
+    const fechaDate = new Date(data.fecha + "T00:00:00.000Z");
 
     for (const registro of data.registros) {
       await AdminPanelRepository.upsertAsistencia(

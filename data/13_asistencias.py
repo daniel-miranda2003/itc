@@ -103,10 +103,17 @@ try:
         if not periodo_info:
             continue
 
-        fecha_inicio = periodo_info["inicio"]
-        fecha_fin = periodo_info["fin"]
-        fecha_inicio = fecha_inicio.replace(tzinfo=None) if hasattr(fecha_inicio, 'replace') else fecha_inicio
-        fecha_fin = fecha_fin.replace(tzinfo=None) if hasattr(fecha_fin, 'replace') else fecha_fin
+        curso_inicio_str = info_paralelo.get("fechaInicioCurso", "")
+        curso_fin_str = info_paralelo.get("fechaFinCurso", "")
+
+        if curso_inicio_str and curso_fin_str:
+            fecha_inicio = datetime.strptime(curso_inicio_str, "%Y-%m-%d")
+            fecha_fin = datetime.strptime(curso_fin_str, "%Y-%m-%d")
+        else:
+            fecha_inicio = periodo_info["inicio"]
+            fecha_fin = periodo_info["fin"]
+            fecha_inicio = fecha_inicio.replace(tzinfo=None) if hasattr(fecha_inicio, 'replace') else fecha_inicio
+            fecha_fin = fecha_fin.replace(tzinfo=None) if hasattr(fecha_fin, 'replace') else fecha_fin
 
         if isinstance(fecha_inicio, datetime):
             fecha_inicio = fecha_inicio.date()
@@ -164,8 +171,14 @@ try:
                     else:
                         estado = elegir_estado(REGULAR_PROB)
 
+                    fecha_midnight = datetime(
+                        fecha_clase.year, fecha_clase.month, fecha_clase.day,
+                        0, 0,
+                        tzinfo=BO_TZ
+                    )
+
                     hora_min, hora_seg = hora_inicio_bloque.split(":")
-                    fecha_hora_bo = datetime(
+                    fecha_hora_clase = datetime(
                         fecha_clase.year, fecha_clase.month, fecha_clase.day,
                         int(hora_min), int(hora_seg),
                         tzinfo=BO_TZ
@@ -177,14 +190,14 @@ try:
 
                     if estado in ("PRESENTE", "TARDE"):
                         min_retraso = random.randint(0, 15) if estado == "PRESENTE" else random.randint(15, 45)
-                        entrada_en = fecha_hora_bo + timedelta(minutes=min_retraso)
-                        salida_en = fecha_hora_bo + timedelta(hours=2) - timedelta(minutes=random.randint(0, 5))
+                        entrada_en = fecha_hora_clase + timedelta(minutes=min_retraso)
+                        salida_en = fecha_hora_clase + timedelta(hours=2) - timedelta(minutes=random.randint(0, 5))
                     elif estado == "LICENCIA":
                         justificacion = random.choice(JUSTIFICACIONES)
 
                     cur.execute(
                         'INSERT INTO asistencias ("estudianteId","fecha","estadoAsistencia","entradaEn","salidaEn","justificacion","paraleloId","creadoEn","actualizadoEn") VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s)',
-                        (est_id, fecha_hora_bo, estado, entrada_en, salida_en, justificacion, paralelo_id, ahora, ahora)
+                        (est_id, fecha_midnight, estado, entrada_en, salida_en, justificacion, paralelo_id, ahora, ahora)
                     )
                     insertados += 1
                 except Exception as e:

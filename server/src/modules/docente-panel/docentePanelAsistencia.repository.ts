@@ -33,6 +33,23 @@ export class AsistenciaRepository {
     return db.asistencias.createMany({ data, skipDuplicates: true });
   }
 
+  static async findParaleloById(paraleloId: string) {
+    return db.paralelos.findUnique({
+      where: { id: paraleloId },
+      include: {
+        cursos: {
+          select: { fechaInicio: true, fechaFin: true },
+        },
+      },
+    });
+  }
+
+  static async findFeriadoByFecha(mes: number, dia: number) {
+    return db.feriados_academicos.findFirst({
+      where: { mes, dia, estado: true },
+    });
+  }
+
   static async findHorariosByParalelo(paraleloId: string) {
     return db.horarios_curso.findMany({
       where: { paraleloId },

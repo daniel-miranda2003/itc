@@ -395,7 +395,6 @@ const formatDate = (mes: number, dia: number) =>
                   :title="slotProps.data.nombre"
                   :subtitles="[
                     `Recurrente: ${formatDate(slotProps.data.mes, slotProps.data.dia)}`,
-                    `Registro ${slotProps.data.creadoEn}`,
                   ]"
                   :row-index="slotProps.index"
                 />

@@ -4,6 +4,7 @@ import time
 import os
 
 SCRIPTS = [
+    "00_roles_usuarios.py",
     "01_feriados.py",
     "02_programas_modalidades.py",
     "03_periodos_academicos.py",

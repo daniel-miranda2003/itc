@@ -52,6 +52,7 @@ const datePickerOp = ref();
 const searchQuery = ref("");
 const isDirty = ref(false);
 const noHayClases = ref(false);
+const validationError = ref("");
 
 const selectedCurso = ref<string | null>(null);
 const cursosUnicos = computed(() => {
@@ -71,6 +72,14 @@ const paralelosFiltrados = computed(() => {
   if (!selectedCurso.value) return arr;
   return arr.filter((p) => p.cursoId === selectedCurso.value);
 });
+
+function avatarInitials(paterno: string, nombres: string): string {
+  const a = (paterno || "").split(/\s+/).filter(Boolean)[0] || "";
+  const n = (nombres || "").split(/\s+/).filter(Boolean)[0] || "";
+  if (a && n) return (a[0] + n[0]).toUpperCase();
+  if (a) return a[0].toUpperCase();
+  return "?";
+}
 
 const ESTADOS = [
   {
@@ -222,6 +231,7 @@ async function loadAsistencias() {
   loading.value = true;
   loaded.value = false;
   noHayClases.value = false;
+  validationError.value = "";
   asistencias.value = [];
   const minDelay = new Promise((r) => setTimeout(r, 350));
   try {
@@ -261,12 +271,17 @@ async function loadAsistencias() {
       loaded.value = true;
     }
   } catch (error: any) {
-    toast.add({
-      severity: "error",
-      summary: "Error",
-      detail: error.response?.data?.message || "Error al cargar asistencias",
-      life: 5000,
-    });
+    const msg = error.response?.data?.message || "";
+    if (msg.includes("vigencia") || msg.includes("feriado")) {
+      validationError.value = msg;
+    } else {
+      toast.add({
+        severity: "error",
+        summary: "Error",
+        detail: msg || "Error al cargar asistencias",
+        life: 5000,
+      });
+    }
     asistencias.value = [];
   } finally {
     loading.value = false;
@@ -798,10 +813,10 @@ onMounted(() => {
                     class="w-9 h-9 rounded-full bg-gradient-to-br from-primary-500 to-primary-700 flex items-center justify-center text-white text-xs font-bold shrink-0 shadow-sm"
                   >
                     {{
-                      (
-                        slotProps.data.estudiantePaterno ||
-                        slotProps.data.estudianteNombre
-                      ).charAt(0)
+                      avatarInitials(
+                        slotProps.data.estudiantePaterno,
+                        slotProps.data.estudianteNombres,
+                      )
                     }}
                   </div>
                   <div class="min-w-0 leading-tight">
@@ -874,6 +889,20 @@ onMounted(() => {
           </Button>
         </div>
       </template>
+
+      <div v-else-if="validationError" class="p-12 text-center">
+        <div
+          class="w-16 h-16 mx-auto mb-4 rounded-2xl bg-red-50 dark:bg-red-900/10 flex items-center justify-center"
+        >
+          <CalendarDays class="w-8 h-8 text-red-400 dark:text-red-500" />
+        </div>
+        <p class="text-base font-semibold text-red-600 dark:text-red-400">
+          Fecha no válida
+        </p>
+        <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">
+          {{ validationError }}
+        </p>
+      </div>
 
       <div v-else-if="noHayClases" class="p-12 text-center">
         <div

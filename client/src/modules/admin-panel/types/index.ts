@@ -61,6 +61,7 @@ export interface AdminActividadInfo {
   publicada: boolean;
   estado: boolean;
   docenteId: string;
+  docenteNombre?: string | null;
   paraleloId: string;
   paraleloNombre: string;
   creadoEn: string;

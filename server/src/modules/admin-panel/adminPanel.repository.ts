@@ -72,7 +72,10 @@ export class AdminPanelRepository {
   static async findActividadesByParaleloId(paraleloId: string) {
     return db.actividades.findMany({
       where: { paraleloId, estado: true },
-      include: { paralelos: { select: { nombre: true } } },
+      include: {
+        paralelos: { select: { nombre: true } },
+        docentes: { select: { nombre: true, apellido: true } },
+      },
       orderBy: { creadoEn: "desc" },
     });
   }
@@ -115,7 +118,11 @@ export class AdminPanelRepository {
   static async findAsistenciasByParaleloId(paraleloId: string, fecha?: string) {
     const where: any = { paraleloId };
     if (fecha) {
-      where.fecha = new Date(fecha + "T00:00:00");
+      const start = new Date(fecha + "T00:00:00.000Z");
+      where.fecha = {
+        gte: start,
+        lt: new Date(start.getTime() + 86400000),
+      };
     }
     return db.asistencias.findMany({
       where,
@@ -136,6 +143,12 @@ export class AdminPanelRepository {
     return db.horarios_curso.findMany({
       where: { paraleloId },
       select: { diaSemana: true, horaInicio: true, horaFin: true },
+    });
+  }
+
+  static async findFeriadoByFecha(mes: number, dia: number) {
+    return db.feriados_academicos.findFirst({
+      where: { mes, dia, estado: true },
     });
   }
 

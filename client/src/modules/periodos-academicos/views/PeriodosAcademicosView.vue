@@ -437,7 +437,6 @@ const executeToggleStatus = async () => {
                       slotProps.data.esActual
                         ? 'Es la gestión académica actual'
                         : 'No es la gestión actual',
-                      `Registro ${slotProps.data.creadoEn}`,
                     ]"
                     :row-index="slotProps.index"
                   />

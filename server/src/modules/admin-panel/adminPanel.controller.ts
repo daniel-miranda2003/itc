@@ -265,7 +265,9 @@ export class AdminPanelController {
         return badRequest(res, "Parámetros inválidos", error.errors);
       if (
         error.message?.includes("No hay clases") ||
-        error.message?.includes("no tiene horarios")
+        error.message?.includes("no tiene horarios") ||
+        error.message?.includes("vigencia") ||
+        error.message?.includes("feriado")
       ) {
         return badRequest(res, error.message);
       }
@@ -291,7 +293,9 @@ export class AdminPanelController {
         return badRequest(res, "Datos inválidos", error.errors);
       if (
         error.message?.includes("No hay clases") ||
-        error.message?.includes("no tiene horarios")
+        error.message?.includes("no tiene horarios") ||
+        error.message?.includes("vigencia") ||
+        error.message?.includes("feriado")
       ) {
         return badRequest(res, error.message);
       }

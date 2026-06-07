@@ -16,7 +16,7 @@ RETROALIMENTACIONES = [
 
 def puntaje_gauss(media, desv, min_v=0, max_v=100):
     p = random.gauss(media, desv)
-    return round(max(min_v, min(max_v, p)), 2)
+    return round(max(min_v, min(max_v, p)))
 
 def puntaje_regular(tipo, indice_actividad=None, total_actividades=None):
     if tipo == "EXAMEN":

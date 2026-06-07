@@ -131,7 +131,7 @@ def generar_correo_estudiante_unico(nombre: str, apellido: str, usados: set) -> 
 
 
 def hash_password(texto: str) -> str:
-    return bcrypt.hashpw(texto.encode('utf-8'), bcrypt.gensalt(10)).decode('utf-8')
+    return bcrypt.hashpw(texto.encode('utf-8'), bcrypt.gensalt(4)).decode('utf-8')
 
 
 def nombre_aleatorio(genero: str) -> str:

@@ -1,12 +1,7 @@
 import passport from "passport";
-import {
-  Strategy as JwtStrategy,
-  ExtractJwt,
-  StrategyOptions,
-} from "passport-jwt";
+import { Strategy as JwtStrategy, StrategyOptions } from "passport-jwt";
 import { env } from "@/config/env";
 import { db } from "@/config/db";
-
 import { Request } from "express";
 
 const cookieExtractor = (req: Request) => {
@@ -37,17 +32,17 @@ passport.use(
 
       const user = await db.usuarios.findUnique({
         where: { id: jwtPayload.id },
-        include: { 
-          roles: { 
-            include: { 
-              permisos: { 
-                select: { 
-                  nombre: true, 
-                  modulo: true 
-                } 
-              } 
-            } 
-          } 
+        include: {
+          roles: {
+            include: {
+              permisos: {
+                select: {
+                  nombre: true,
+                  modulo: true,
+                },
+              },
+            },
+          },
         },
       });
       if (user) {

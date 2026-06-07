@@ -37,8 +37,18 @@ const loaded = ref(false);
 const searchQuery = ref("");
 const isDirty = ref(false);
 const noHayClases = ref(false);
+const validationError = ref("");
 const editMode = ref(false);
 const selectedCurso = ref<string | null>(null);
+const selectedPeriodo = ref<string | null>(null);
+
+const periodosUnicos = computed(() => {
+  const set = new Set<string>();
+  for (const p of paralelos.value) {
+    if (p.periodoNombre) set.add(p.periodoNombre);
+  }
+  return Array.from(set).sort();
+});
 
 function enableEdit() {
   editMode.value = true;
@@ -48,17 +58,32 @@ function cancelEdit() {
   editMode.value = false;
 }
 
+function avatarInitials(estudianteNombre: string, estudianteNombres: string): string {
+  const apellidoPaterno = (estudianteNombre || "").split(/\s+/).filter(Boolean)[0] || "";
+  const primerNombre = (estudianteNombres || "").split(/\s+/).filter(Boolean)[0] || "";
+  if (apellidoPaterno && primerNombre) return (apellidoPaterno[0] + primerNombre[0]).toUpperCase();
+  if (apellidoPaterno) return apellidoPaterno[0].toUpperCase();
+  return "?";
+}
+
 const cursosUnicos = computed(() => {
   const map = new Map<string, string>();
   for (const p of paralelos.value) {
+    if (selectedPeriodo.value && p.periodoNombre !== selectedPeriodo.value) continue;
     if (!map.has(p.cursoId)) map.set(p.cursoId, p.cursoNombre);
   }
   return Array.from(map.entries()).map(([id, nombre]) => ({ id, nombre }));
 });
 
 const paralelosFiltrados = computed(() => {
-  if (!selectedCurso.value) return paralelos.value;
-  return paralelos.value.filter((p) => p.cursoId === selectedCurso.value);
+  let filtered = paralelos.value;
+  if (selectedPeriodo.value) {
+    filtered = filtered.filter((p) => p.periodoNombre === selectedPeriodo.value);
+  }
+  if (selectedCurso.value) {
+    filtered = filtered.filter((p) => p.cursoId === selectedCurso.value);
+  }
+  return filtered;
 });
 
 const ESTADOS = [
@@ -212,7 +237,9 @@ async function loadAsistencias() {
   loading.value = true;
   loaded.value = false;
   noHayClases.value = false;
+  validationError.value = "";
   isDirty.value = false;
+  asistencias.value = [];
 
   try {
     const res = await adminPanelService.asistenciasDeParalelo(
@@ -227,6 +254,10 @@ async function loadAsistencias() {
     const msg = err?.response?.data?.message || "";
     if (msg.includes("No hay clases") || msg.includes("no tiene horarios")) {
       noHayClases.value = true;
+    } else if (msg.includes("vigencia")) {
+      validationError.value = msg;
+    } else if (msg.includes("feriado")) {
+      validationError.value = msg;
     } else {
       toast.add({
         severity: "error",
@@ -237,7 +268,11 @@ async function loadAsistencias() {
     }
   } finally {
     loading.value = false;
-    if (!noHayClases.value) loaded.value = true;
+    if (noHayClases.value || validationError.value) {
+      loaded.value = false;
+    } else {
+      loaded.value = true;
+    }
   }
 }
 
@@ -285,6 +320,11 @@ watch(selectedDate, () => {
   if (selectedParalelo.value) loadAsistencias();
 });
 
+watch(selectedPeriodo, () => {
+  selectedCurso.value = null;
+  selectedParalelo.value = null;
+});
+
 onMounted(loadParalelos);
 </script>
 
@@ -305,7 +345,20 @@ onMounted(loadParalelos);
       </div>
     </header>
 
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div>
+        <label
+          class="block text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-1.5"
+          >Gestión</label
+        >
+        <Select
+          v-model="selectedPeriodo"
+          :options="periodosUnicos"
+          placeholder="Todas las gestiones"
+          class="w-full"
+          showClear
+        />
+      </div>
       <div>
         <label
           class="block text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-1.5"
@@ -319,6 +372,7 @@ onMounted(loadParalelos);
           placeholder="Todos los cursos"
           class="w-full"
           showClear
+          filter
         />
       </div>
       <div>
@@ -335,14 +389,23 @@ onMounted(loadParalelos);
           :loading="loadingParalelos"
           :disabled="loadingParalelos"
           showClear
+          filter
         >
           <template #option="slotProps">
-            <div class="flex items-center gap-2">
-              <School class="w-4 h-4 text-gray-400" />
-              <span class="font-medium">{{ slotProps.option.nombre }}</span>
-              <span class="text-xs text-gray-400 ml-1">{{
-                slotProps.option.cursoNombre
-              }}</span>
+            <div class="flex flex-col gap-0.5 py-0.5">
+              <div class="flex items-center gap-2">
+                <School class="w-4 h-4 text-gray-400 shrink-0" />
+                <span class="font-medium">{{ slotProps.option.nombre }}</span>
+                <span class="text-xs text-gray-400">—</span>
+                <span class="text-sm">{{ slotProps.option.cursoNombre }}</span>
+              </div>
+              <div class="flex items-center gap-1.5 text-xs text-gray-400 ml-6">
+                <span>{{ slotProps.option.docenteNombre }}</span>
+                <span>·</span>
+                <span>{{ slotProps.option.turno }}</span>
+                <span>·</span>
+                <span>{{ slotProps.option.periodoNombre }}</span>
+              </div>
             </div>
           </template>
         </Select>
@@ -527,6 +590,23 @@ onMounted(loadParalelos);
         </p>
       </div>
     </template>
+    <template v-else-if="validationError">
+      <div
+        class="flex flex-col items-center justify-center py-20 text-center bg-white dark:bg-[#161616] rounded-2xl border border-red-200 dark:border-red-900/30"
+      >
+        <div
+          class="w-20 h-20 rounded-2xl bg-red-50 dark:bg-red-900/10 flex items-center justify-center mb-5"
+        >
+          <CalendarDays class="w-10 h-10 text-red-400 dark:text-red-500" />
+        </div>
+        <h3 class="text-xl font-bold text-red-600 dark:text-red-400">
+          Fecha no válida
+        </h3>
+        <p class="text-sm text-gray-500 dark:text-gray-400 mt-2 max-w-md">
+          {{ validationError }}
+        </p>
+      </div>
+    </template>
     <template v-else-if="!selectedParalelo">
       <div
         class="flex flex-col items-center justify-center py-20 text-center bg-white dark:bg-[#161616] rounded-2xl border border-gray-200 dark:border-[#222]"
@@ -608,7 +688,7 @@ onMounted(loadParalelos);
                     <div
                       class="w-8 h-8 rounded-full bg-gray-200 dark:bg-gray-700 flex items-center justify-center text-xs font-bold text-gray-600 dark:text-gray-300"
                     >
-                      {{ (asis.estudianteNombres || "?").charAt(0) }}
+                      {{ avatarInitials(asis.estudianteNombre, asis.estudianteNombres) }}
                     </div>
                     <span
                       class="font-medium text-sm text-gray-900 dark:text-white"

@@ -15,7 +15,7 @@ export class AsistenciaController {
       if (error.name === "ZodError") {
         return badRequest(res, "Parámetros inválidos", error.errors);
       }
-      if (error.message?.includes("No hay clases") || error.message?.includes("no tiene horarios")) {
+      if (error.message?.includes("No hay clases") || error.message?.includes("no tiene horarios") || error.message?.includes("vigencia") || error.message?.includes("feriado")) {
         return badRequest(res, error.message);
       }
       next(error);
@@ -33,7 +33,7 @@ export class AsistenciaController {
       if (error.name === "ZodError") {
         return badRequest(res, "Datos inválidos", error.errors);
       }
-      if (error.message?.includes("No hay clases") || error.message?.includes("no tiene horarios")) {
+      if (error.message?.includes("No hay clases") || error.message?.includes("no tiene horarios") || error.message?.includes("vigencia") || error.message?.includes("feriado")) {
         return badRequest(res, error.message);
       }
       next(error);

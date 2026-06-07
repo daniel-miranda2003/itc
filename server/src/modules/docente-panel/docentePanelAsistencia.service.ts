@@ -25,6 +25,35 @@ export class AsistenciaService {
     const diaSemana = DIA_MAP[date.getDay()];
     if (!diaSemana) throw new Error("Fecha inválida");
 
+    const paralelo =
+      await AsistenciaRepository.findParaleloById(paraleloId);
+    if (!paralelo) throw new Error("Paralelo no encontrado");
+
+    const fechaDate = new Date(fecha + "T00:00:00");
+    const fechaInicio = paralelo.cursos?.fechaInicio
+      ? new Date(paralelo.cursos.fechaInicio)
+      : null;
+    const fechaFin = paralelo.cursos?.fechaFin
+      ? new Date(paralelo.cursos.fechaFin)
+      : null;
+
+    if (fechaInicio && fechaDate < fechaInicio) {
+      throw new Error("La fecha está fuera de la vigencia del curso");
+    }
+    if (fechaFin && fechaDate > fechaFin) {
+      throw new Error("La fecha está fuera de la vigencia del curso");
+    }
+
+    const mes = date.getMonth() + 1;
+    const dia = date.getDate();
+    const feriado =
+      await AsistenciaRepository.findFeriadoByFecha(mes, dia);
+    if (feriado) {
+      throw new Error(
+        `La fecha seleccionada es feriado: ${feriado.nombre}`,
+      );
+    }
+
     const horarios =
       await AsistenciaRepository.findHorariosByParalelo(paraleloId);
     if (horarios.length === 0)
@@ -58,8 +87,9 @@ export class AsistenciaService {
   ): Promise<AsistenciaInfo[]> {
     await this.validarDiaClase(paraleloId, fecha);
 
+    const startDate = new Date(fecha + "T00:00:00.000Z");
     const existing = await AsistenciaRepository.findMany({
-      where: { paraleloId, fecha: new Date(fecha + "T00:00:00") },
+      where: { paraleloId, fecha: { gte: startDate, lt: new Date(startDate.getTime() + 86400000) } },
       include: {
         estudiantes: {
           select: {
@@ -123,7 +153,7 @@ export class AsistenciaService {
   ) {
     await this.validarDiaClase(paraleloId, data.fecha);
 
-    const fechaDate = new Date(data.fecha + "T00:00:00");
+    const fechaDate = new Date(data.fecha + "T00:00:00.000Z");
 
     for (const registro of data.registros) {
       await AsistenciaRepository.upsert({

@@ -95,6 +95,10 @@ try:
     omitidos = 0
     paralelos_info = {}
 
+    cur.execute('SELECT "id" FROM periodos_academicos ORDER BY "fechaInicio"')
+    periodo_ids = [r[0] for r in cur.fetchall()]
+    periodo_indices = {pid: idx for idx, pid in enumerate(periodo_ids)}
+
     for curso_id, curso_nombre, modalidad_id, periodo_id, fecha_inicio in cursos_rows:
         modalidad_nombre = None
         for mnom, mid in modalidades.items():
@@ -109,11 +113,29 @@ try:
         periodo_inicio = periodo_info.get("inicio")
         periodo_fin = periodo_info.get("fin")
 
-        num_paralelos = random.choices([2, 3, 1], weights=[50, 30, 20])[0]
+        periodo_idx = periodo_indices.get(periodo_id, 0)
+        if periodo_idx <= 1:
+            num_paralelos = random.choices([0, 1], weights=[40, 60])[0]
+        elif periodo_idx <= 3:
+            num_paralelos = random.choices([0, 1, 2], weights=[20, 75, 5])[0]
+        else:
+            num_paralelos = random.choices([0, 1, 2], weights=[5, 85, 10])[0]
 
         docente = encontrar_docente_para_curso(curso_nombre, docentes)
         docente_id = docente["id"]
         turnos_disponibles = random.sample(["MANANA", "TARDE", "NOCHE"], 3)
+
+        cur.execute('SELECT "fechaInicio","fechaFin" FROM cursos WHERE "id" = %s', (curso_id,))
+        curso_fechas = cur.fetchone()
+        curso_fecha_inicio = curso_fechas[0] if curso_fechas else fecha_inicio
+        curso_fecha_fin = curso_fechas[1] if curso_fechas else None
+
+        cur.execute(
+            'SELECT p."codigo" FROM cursos c JOIN programas p ON p."id" = c."programaId" WHERE c."id" = %s',
+            (curso_id,)
+        )
+        programa_codigo = cur.fetchone()
+        programa_codigo = programa_codigo[0] if programa_codigo else ""
 
         for p_idx in range(num_paralelos):
             codigo = chr(65 + p_idx)
@@ -143,10 +165,13 @@ try:
                 "periodoNombre": periodo_nombre,
                 "fechaInicioPeriodo": periodo_inicio.strftime("%Y-%m-%d") if periodo_inicio else "",
                 "fechaFinPeriodo": periodo_fin.strftime("%Y-%m-%d") if periodo_fin else "",
+                "fechaInicioCurso": curso_fecha_inicio.strftime("%Y-%m-%d") if curso_fecha_inicio else "",
+                "fechaFinCurso": curso_fecha_fin.strftime("%Y-%m-%d") if curso_fecha_fin else "",
                 "docenteId": docente_id,
                 "turno": turno,
                 "capacidadMaxima": capacidad,
                 "modalidad": modalidad_nombre,
+                "programaCodigo": programa_codigo,
             }
 
     conn.commit()

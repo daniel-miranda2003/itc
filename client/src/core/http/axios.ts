@@ -30,7 +30,6 @@ apiClient.interceptors.response.use(
   (response) => response,
   async (error) => {
     const originalRequest = error.config;
-
     if (error.response?.status === 401 && !originalRequest._retry) {
       if (isRefreshing) {
         return new Promise((resolve, reject) => {
@@ -39,10 +38,8 @@ apiClient.interceptors.response.use(
           .then(() => apiClient(originalRequest))
           .catch((err) => Promise.reject(err));
       }
-
       originalRequest._retry = true;
       isRefreshing = true;
-
       try {
         const refreshResponse = await apiClient.post("/auth/actualizar-token");
         if (refreshResponse.data.success) {
@@ -61,7 +58,6 @@ apiClient.interceptors.response.use(
         isRefreshing = false;
       }
     }
-
     return Promise.reject(error);
   },
 );

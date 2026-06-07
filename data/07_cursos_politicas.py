@@ -1,7 +1,28 @@
 import psycopg2
 from config import DATABASE_URL
 from helpers import BO_TZ
-from datetime import datetime
+from datetime import datetime, timedelta
+
+def add_months(dt, months):
+    month = dt.month - 1 + months
+    year = dt.year + month // 12
+    month = month % 12 + 1
+    day = min(dt.day, [31, 29 if year % 4 == 0 and (year % 100 != 0 or year % 400 == 0) else 28,
+                       31, 30, 31, 30, 31, 31, 30, 31, 30, 31][month - 1])
+    return dt.replace(year=year, month=month, day=day, hour=23, minute=59, second=59)
+
+def first_monday(year, month):
+    d = datetime(year, month, 1)
+    offset = (0 - d.weekday()) % 7
+    return d + timedelta(days=offset)
+
+def second_monday(year, month):
+    return first_monday(year, month) + timedelta(days=7)
+
+def cap_to_same_year(dt, ref_year):
+    if dt.year > ref_year:
+        return dt.replace(year=ref_year, month=12, day=31, hour=23, minute=59, second=59)
+    return dt
 
 PROGRAMA_MODALIDAD = {
     "ADM-EMP": ["MODULAR", "SEMESTRAL"],
@@ -88,21 +109,17 @@ CURSOS_POR_PROGRAMA = {
             ("DISEÑO UX/UI", 450),
             ("BRANDING Y DISEÑO CORPORATIVO", 400),
             ("EDICION DE VIDEO", 400),
+            ("WORD", 300),
+            ("EXCEL", 350),
+            ("POWERPOINT", 300),
         ],
     },
 }
 
-CURSOS_ING_SIS = [
-    ("PROGRAMACION BASICA", 400),
-    ("BASE DE DATOS", 400),
-    ("REDES Y COMUNICACIONES", 450),
-    ("PROGRAMACION WEB", 450),
-    ("SEGURIDAD INFORMATICA", 500),
-    ("ESTRUCTURA DE DATOS", 450),
-    ("INGENIERIA DE SOFTWARE", 500),
-    ("SISTEMAS OPERATIVOS", 400),
-    ("INTELIGENCIA ARTIFICIAL", 500),
-    ("PROGRAMACION MOVIL", 450),
+CURSOS_OFIMATICA = [
+    ("WORD", 300),
+    ("EXCEL", 350),
+    ("POWERPOINT", 300),
 ]
 
 conn = None
@@ -113,8 +130,8 @@ try:
     cur.execute('SELECT "id","codigo","nombre" FROM programas')
     programas = {r[1]: {"id": r[0], "nombre": r[2]} for r in cur.fetchall()}
 
-    cur.execute('SELECT "id","nombre" FROM modalidades')
-    modalidades = {r[1]: r[0] for r in cur.fetchall()}
+    cur.execute('SELECT "id","nombre","duracionMeses" FROM modalidades')
+    modalidades = {r[1]: {"id": r[0], "duracionMeses": r[2]} for r in cur.fetchall()}
 
     cur.execute('SELECT "id","nombre","fechaInicio" FROM periodos_academicos ORDER BY "fechaInicio"')
     periodos = [(r[0], r[1], r[2]) for r in cur.fetchall()]
@@ -128,6 +145,7 @@ try:
     for periodo_id, periodo_nombre, fecha_inicio in periodos:
         es_i = "I-" in periodo_nombre
         es_ii = "II-" in periodo_nombre
+        year = int(periodo_nombre.split("-")[1])
 
         for prog_codigo, mods in PROGRAMA_MODALIDAD.items():
             if prog_codigo not in programas:
@@ -135,9 +153,11 @@ try:
             programa_id = programas[prog_codigo]["id"]
 
             for modalidad_nombre in mods:
-                modalidad_id = modalidades.get(modalidad_nombre)
-                if not modalidad_id:
+                mod_data = modalidades.get(modalidad_nombre)
+                if not mod_data:
                     continue
+                modalidad_id = mod_data["id"]
+                duracion_meses = mod_data["duracionMeses"]
 
                 todas_las_materias = CURSOS_POR_PROGRAMA.get(prog_codigo, {}).get(modalidad_nombre, [])
 
@@ -149,8 +169,6 @@ try:
                     if not materias_periodo:
                         materias_periodo = todas_las_materias[:4]
                 else:
-                    if not es_i:
-                        continue
                     materias_periodo = todas_las_materias
 
                 for curso_nombre, curso_costo in materias_periodo:
@@ -162,9 +180,19 @@ try:
                         omitidos_cursos += 1
                         continue
 
+                    if es_i:
+                        if modalidad_nombre == "MODULAR":
+                            curso_inicio = second_monday(year, 1)
+                        else:
+                            curso_inicio = first_monday(year, 2)
+                    else:
+                        curso_inicio = first_monday(year, 7)
+                    curso_inicio = curso_inicio.replace(hour=8, minute=0, second=0)
+                    fecha_fin = cap_to_same_year(add_months(curso_inicio, duracion_meses), year)
+
                     cur.execute(
-                        'INSERT INTO cursos ("nombre","costo","fechaInicio","estado","modalidadId","programaId","periodoId","creadoEn","actualizadoEn") VALUES (%s,%s,%s,true,%s,%s,%s,%s,%s) RETURNING "id"',
-                        (curso_nombre, curso_costo, fecha_inicio, modalidad_id, programa_id, periodo_id, ahora, ahora)
+                        'INSERT INTO cursos ("nombre","costo","fechaInicio","fechaFin","estado","modalidadId","programaId","periodoId","creadoEn","actualizadoEn") VALUES (%s,%s,%s,%s,true,%s,%s,%s,%s,%s) RETURNING "id"',
+                        (curso_nombre, curso_costo, curso_inicio, fecha_fin, modalidad_id, programa_id, periodo_id, ahora, ahora)
                     )
                     curso_id = cur.fetchone()[0]
                     insertados_cursos += 1
@@ -182,11 +210,13 @@ try:
                         )
                         insertados_politicas += 1
 
-        if "ING-SIS" in programas:
-            prog_id = programas["ING-SIS"]["id"]
-            mod_id = modalidades.get("MODULAR")
-            if mod_id:
-                for cnombre, ccosto in CURSOS_ING_SIS:
+        if "TEC-GRA" in programas:
+            prog_id = programas["TEC-GRA"]["id"]
+            mod_data = modalidades.get("MODULAR")
+            if mod_data:
+                mod_id = mod_data["id"]
+                duracion_meses = mod_data["duracionMeses"]
+                for cnombre, ccosto in CURSOS_OFIMATICA:
                     cur.execute(
                         'SELECT COUNT(*) FROM cursos WHERE "nombre" = %s AND "periodoId" = %s',
                         (cnombre, periodo_id)
@@ -195,9 +225,15 @@ try:
                         omitidos_cursos += 1
                         continue
 
+                    if es_i:
+                        curso_inicio = second_monday(year, 1)
+                    else:
+                        curso_inicio = first_monday(year, 7)
+                    curso_inicio = curso_inicio.replace(hour=8, minute=0, second=0)
+                    fecha_fin = cap_to_same_year(add_months(curso_inicio, duracion_meses), year)
                     cur.execute(
-                        'INSERT INTO cursos ("nombre","costo","fechaInicio","estado","modalidadId","programaId","periodoId","creadoEn","actualizadoEn") VALUES (%s,%s,%s,true,%s,%s,%s,%s,%s) RETURNING "id"',
-                        (cnombre, ccosto, fecha_inicio, mod_id, prog_id, periodo_id, ahora, ahora)
+                        'INSERT INTO cursos ("nombre","costo","fechaInicio","fechaFin","estado","modalidadId","programaId","periodoId","creadoEn","actualizadoEn") VALUES (%s,%s,%s,%s,true,%s,%s,%s,%s,%s) RETURNING "id"',
+                        (cnombre, ccosto, curso_inicio, fecha_fin, mod_id, prog_id, periodo_id, ahora, ahora)
                     )
                     curso_id = cur.fetchone()[0]
                     insertados_cursos += 1

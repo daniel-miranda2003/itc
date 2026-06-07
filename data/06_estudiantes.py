@@ -12,7 +12,7 @@ from helpers import (
 from datetime import datetime, date
 from uuid import uuid4
 
-TOTAL_ESTUDIANTES = 800
+TOTAL_ESTUDIANTES = 1000
 
 PERFILES_PONDERADOS = ["REGULAR"] * 65 + ["EN_RIESGO"] * 20 + ["DESERTOR"] * 15
 

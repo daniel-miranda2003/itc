@@ -80,6 +80,14 @@ try:
     with open(ruta_paralelos, "r", encoding="utf-8") as f:
         paralelos_info = json.load(f)
 
+    ruta_matriculas = os.path.join(os.path.dirname(__file__), "matriculas_info.json")
+    with open(ruta_matriculas, "r", encoding="utf-8") as f:
+        matriculas_info = json.load(f)
+
+    paralelos_con_estudiantes = set()
+    for mat_info in matriculas_info.values():
+        paralelos_con_estudiantes.add(mat_info["paraleloId"])
+
     ahora = datetime.now(BO_TZ)
     hoy = ahora.date()
     insertados = 0
@@ -88,27 +96,35 @@ try:
     contador_act = 0
 
     for paralelo_id, info in paralelos_info.items():
+        if paralelo_id not in paralelos_con_estudiantes:
+            omitidos += 1
+            continue
+        curso_inicio_str = info.get("fechaInicioCurso", "")
+        curso_fin_str = info.get("fechaFinCurso", "")
         periodo_inicio_str = info.get("fechaInicioPeriodo", "")
         periodo_fin_str = info.get("fechaFinPeriodo", "")
         modalidad = info["modalidad"]
         docente_id = info["docenteId"]
         curso_nombre = info.get("cursoNombre", "")
 
+        ref_inicio_str = curso_inicio_str if curso_inicio_str else periodo_inicio_str
+        ref_fin_str = curso_fin_str if curso_fin_str else periodo_fin_str
+
         try:
-            fecha_inicio_periodo = datetime.strptime(periodo_inicio_str, "%Y-%m-%d")
+            fecha_ref_inicio = datetime.strptime(ref_inicio_str, "%Y-%m-%d")
         except (ValueError, TypeError):
             continue
 
         try:
-            fecha_fin_periodo = datetime.strptime(periodo_fin_str, "%Y-%m-%d")
+            fecha_ref_fin = datetime.strptime(ref_fin_str, "%Y-%m-%d")
         except (ValueError, TypeError):
             continue
 
         actividades_template = ACTIVIDADES_MODULAR if modalidad == "MODULAR" else ACTIVIDADES_SEMESTRAL
 
         for act_template in actividades_template:
-            fecha_entrega = calcular_fecha_entrega(fecha_inicio_periodo, modalidad, act_template)
-            if fecha_entrega > fecha_fin_periodo:
+            fecha_entrega = calcular_fecha_entrega(fecha_ref_inicio, modalidad, act_template)
+            if fecha_entrega > fecha_ref_fin:
                 continue
 
             titulo = generar_titulo_especifico(act_template["titulo"], curso_nombre)

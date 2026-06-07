@@ -366,7 +366,6 @@ const executeToggleStatus = async () => {
                   :title="slotProps.data.nombre"
                   :subtitles="[
                     `Código ${slotProps.data.codigo}`,
-                    `Registro ${slotProps.data.creadoEn}`,
                   ]"
                   :row-index="slotProps.index"
                 />

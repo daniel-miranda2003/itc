@@ -53,7 +53,10 @@ export const validarSolapamientos = async (
         diaSemana: b.diaSemana,
         horaInicio: { lt: b.horaFin },
         horaFin: { gt: b.horaInicio },
-        NOT: existingHorarioIds.length > 0 ? existingHorarioIds.map((id) => ({ id })) : undefined,
+        NOT:
+          existingHorarioIds.length > 0
+            ? existingHorarioIds.map((id) => ({ id }))
+            : undefined,
         paralelos: {
           cursoId: cursoId ? { not: cursoId } : undefined,
           cursos: {
@@ -93,7 +96,10 @@ export const validarSolapamientos = async (
           diaSemana: b.diaSemana,
           horaInicio: { lt: b.horaFin },
           horaFin: { gt: b.horaInicio },
-          NOT: existingHorarioIds.length > 0 ? existingHorarioIds.map((id) => ({ id })) : undefined,
+          NOT:
+            existingHorarioIds.length > 0
+              ? existingHorarioIds.map((id) => ({ id }))
+              : undefined,
           paralelos: {
             docenteId: b.docenteId,
             cursoId: cursoId ? { not: cursoId } : undefined,

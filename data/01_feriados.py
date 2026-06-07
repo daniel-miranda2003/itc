@@ -6,15 +6,12 @@ from datetime import datetime
 FERIADOS = [
     (1, 1, "Año Nuevo"),
     (22, 1, "Día del Estado Plurinacional"),
-    (2, 2, "Día de la Candelaria"),
     (1, 5, "Día del Trabajo"),
     (3, 6, "Corpus Christi"),
     (21, 6, "Año Nuevo Andino Amazónico"),
     (16, 7, "Aniversario de La Paz"),
     (6, 8, "Día de la Independencia"),
-    (7, 8, "Día de la Independencia (feriado puente)"),
     (2, 11, "Día de los Difuntos"),
-    (3, 11, "Día de los Difuntos (feriado puente)"),
     (25, 12, "Navidad"),
     (31, 12, "Fin de Año"),
 ]
