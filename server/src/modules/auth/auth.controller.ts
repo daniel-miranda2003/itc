@@ -97,6 +97,7 @@ export class AuthController {
         decoded.id,
         decoded.rol,
         decoded.tipo,
+        decoded.sid,
       );
       res.cookie("jwt", result.token, {
         httpOnly: true,

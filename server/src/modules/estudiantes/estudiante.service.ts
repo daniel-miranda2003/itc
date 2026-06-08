@@ -1,4 +1,4 @@
-﻿import { Prisma } from "@prisma/client";
+import { Prisma } from "@prisma/client";
 import { EstudianteRepository } from "@/modules/estudiantes/estudiante.repository";
 import { CreateEstudianteDto, UpdateEstudianteDto, CreateContactoEstudianteDto } from "@/modules/estudiantes/estudiante.dto";
 import { formatDate, formatDateTime } from "@/utils/date";
@@ -123,6 +123,43 @@ export class EstudianteService {
     });
     if (!estudiante) throw new Error("Estudiante no encontrado");
     return this.mapEstudiante(estudiante);
+  }
+
+  static async findByCi(ci: string) {
+    const estudiante = await EstudianteRepository.findFirst({
+      where: { ci },
+      include: {
+        creadoPorUser: { select: { id: true, nombreUsuario: true } },
+        actualizadoPorUser: { select: { id: true, nombreUsuario: true } },
+        contactos_estudiante: true,
+        matriculas: {
+          include: {
+            paralelos: {
+              include: {
+                cursos: {
+                  select: {
+                    id: true,
+                    nombre: true,
+                    fechaInicio: true,
+                    fechaFin: true,
+                    periodoId: true,
+                    periodos_academicos: { select: { id: true, nombre: true } },
+                  },
+                },
+                docentes: { select: { id: true, nombre: true, apellido: true } },
+                horarios_curso: {
+                  include: {
+                    aulas: { select: { id: true, codigo: true, nombre: true } },
+                  },
+                  orderBy: [{ diaSemana: "asc" }, { horaInicio: "asc" }],
+                },
+              },
+            },
+          },
+        },
+      },
+    });
+    return estudiante ? this.mapEstudiante(estudiante) : null;
   }
 
   static async create(data: CreateEstudianteDto, userId?: string) {

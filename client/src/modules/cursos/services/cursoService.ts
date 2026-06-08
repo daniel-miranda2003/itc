@@ -23,9 +23,10 @@ export const cursoService = {
     periodoId?: string,
     programaId?: string,
     modalidadId?: string,
+    aulaId?: string,
   ): Promise<ApiResponse<Curso[]>> => {
     const response = await apiClient.get("/cursos", {
-      params: { search, sortField, sortOrder, estado, docenteId, periodoId, programaId, modalidadId },
+      params: { search, sortField, sortOrder, estado, docenteId, periodoId, programaId, modalidadId, aulaId },
     });
     return response.data;
   },

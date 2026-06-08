@@ -79,6 +79,22 @@ export class EstudianteController {
     }
   }
 
+  static async checkCi(req: Request<{ ci: string }>, res: Response) {
+    try {
+      const { ci } = req.params;
+      const estudiante = await EstudianteService.findByCi(ci);
+      return res.json({
+        success: true,
+        exists: !!estudiante,
+        estudiante: estudiante ?? undefined,
+      });
+    } catch (error: unknown) {
+      const msg =
+        error instanceof Error ? error.message : "Error al verificar CI";
+      res.status(500).json({ success: false, message: msg });
+    }
+  }
+
   static handleImageUpload = (
     req: Request,
     res: Response,

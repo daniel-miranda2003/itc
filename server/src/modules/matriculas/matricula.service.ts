@@ -1,4 +1,4 @@
-﻿import { Prisma } from "@prisma/client";
+import { Prisma } from "@prisma/client";
 import bcrypt from "bcrypt";
 import { db } from "@/config/db";
 import { MatriculaRepository } from "@/modules/matriculas/matricula.repository";
@@ -24,7 +24,10 @@ interface MatriculaListParams {
 export class MatriculaService {
   private static generatePassword(): string {
     const chars = "abcdefghijklmnopqrstuvwxyz0123456789";
-    return Array.from({ length: 6 }, () => chars[Math.floor(Math.random() * chars.length)]).join("");
+    return Array.from(
+      { length: 6 },
+      () => chars[Math.floor(Math.random() * chars.length)],
+    ).join("");
   }
 
   static async list(params: MatriculaListParams) {
@@ -157,7 +160,11 @@ export class MatriculaService {
 
   private static checkScheduleConflict(
     horarios: Array<{ diaSemana: string; horaInicio: string; horaFin: string }>,
-    existingHorarios: Array<{ diaSemana: string; horaInicio: string; horaFin: string }>,
+    existingHorarios: Array<{
+      diaSemana: string;
+      horaInicio: string;
+      horaFin: string;
+    }>,
   ): boolean {
     for (const h1 of horarios) {
       for (const h2 of existingHorarios) {
@@ -192,7 +199,10 @@ export class MatriculaService {
         if (existingCi)
           throw new Error("Ya existe un estudiante con esta cédula");
         password = this.generatePassword();
-        const hashedPassword = await bcrypt.hash(password, env.BCRYPT_SALT_ROUNDS);
+        const hashedPassword = await bcrypt.hash(
+          password,
+          env.BCRYPT_SALT_ROUNDS,
+        );
         const ciSuffix = data.estudiante.ci || Date.now().toString().slice(-6);
         appUsuario = `est_${ciSuffix}`;
 
@@ -219,7 +229,7 @@ export class MatriculaService {
         );
         estudianteId = estudiante.id;
 
-        for (const contacto of data.contactos) {
+        for (const contacto of data.contactos ?? []) {
           await EstudianteRepository.addContacto(
             {
               data: {
@@ -252,7 +262,10 @@ export class MatriculaService {
         where: { estudianteId, estado: true },
         include: {
           paralelos: {
-            include: { horarios_curso: true },
+            include: {
+              horarios_curso: true,
+              cursos: true,
+            },
           },
         },
       });
@@ -261,8 +274,37 @@ export class MatriculaService {
         where: { paraleloId: data.paraleloId },
       });
 
+      const newParaleloInfo = await tx.paralelos.findUnique({
+        where: { id: data.paraleloId },
+        include: { cursos: true },
+      });
+      const newPeriodoId = newParaleloInfo?.cursos?.periodoId;
+
+      const now = new Date();
+
       if (newHorarios.length > 0) {
         for (const em of existingActiveMatriculas) {
+          const curso = em.paralelos?.cursos;
+          const existingPeriodoId = curso?.periodoId;
+          const existingCursoFechaFin = curso?.fechaFin
+            ? new Date(curso.fechaFin)
+            : null;
+          const isSamePeriod =
+            !!newPeriodoId &&
+            !!existingPeriodoId &&
+            existingPeriodoId === newPeriodoId;
+          const isFinished = existingCursoFechaFin
+            ? existingCursoFechaFin < now
+            : false;
+
+          // Skip check if the course belongs to a different academic period (gestión)
+          if (!isSamePeriod) {
+            continue;
+          }
+          // Skip check if the existing course has already ended
+          if (isFinished) {
+            continue;
+          }
           const existingHorarios = em.paralelos?.horarios_curso || [];
           if (existingHorarios.length > 0) {
             if (
@@ -280,7 +322,7 @@ export class MatriculaService {
               )
             ) {
               throw new Error(
-                "El estudiante ya tiene un curso activo con horarios que se superponen",
+                `SCHEDULE_CONFLICT:${curso?.nombre ?? "otro curso"}`,
               );
             }
           }
@@ -289,10 +331,17 @@ export class MatriculaService {
 
       const paraleloInfo = await db.paralelos.findUnique({
         where: { id: data.paraleloId },
-        include: { _count: { select: { matriculas: { where: { estado: true } } } } },
+        include: {
+          _count: { select: { matriculas: { where: { estado: true } } } },
+        },
       });
-      if (paraleloInfo?.capacidadMaxima && paraleloInfo._count.matriculas >= paraleloInfo.capacidadMaxima) {
-        throw new Error("El paralelo ha alcanzado su capacidad máxima de estudiantes");
+      if (
+        paraleloInfo?.capacidadMaxima &&
+        paraleloInfo._count.matriculas >= paraleloInfo.capacidadMaxima
+      ) {
+        throw new Error(
+          "El paralelo ha alcanzado su capacidad máxima de estudiantes",
+        );
       }
 
       const matricula = await MatriculaRepository.create(
@@ -349,35 +398,87 @@ export class MatriculaService {
   static async update(id: string, data: UpdateMatriculaDto, userId?: string) {
     const matricula = await this.getById(id);
 
-    if (data.paraleloId !== undefined && data.paraleloId !== matricula.paralelo?.id) {
+    if (
+      data.paraleloId !== undefined &&
+      data.paraleloId !== matricula.paralelo?.id
+    ) {
       const newParalelo = await db.paralelos.findUnique({
         where: { id: data.paraleloId },
-        include: { _count: { select: { matriculas: { where: { estado: true } } } } },
+        include: {
+          _count: { select: { matriculas: { where: { estado: true } } } },
+        },
       });
       if (!newParalelo) throw new Error("Paralelo no encontrado");
 
-      if (newParalelo.capacidadMaxima && newParalelo._count.matriculas >= newParalelo.capacidadMaxima) {
-        throw new Error("El paralelo ha alcanzado su capacidad máxima de estudiantes");
+      if (
+        newParalelo.capacidadMaxima &&
+        newParalelo._count.matriculas >= newParalelo.capacidadMaxima
+      ) {
+        throw new Error(
+          "El paralelo ha alcanzado su capacidad máxima de estudiantes",
+        );
       }
 
       const existingActiveMatriculas = await db.matriculas.findMany({
-        where: { estudianteId: matricula.estudiante?.id, estado: true, id: { not: id } },
-        include: { paralelos: { include: { horarios_curso: true } } },
+        where: {
+          estudianteId: matricula.estudiante?.id,
+          estado: true,
+          id: { not: id },
+        },
+        include: {
+          paralelos: {
+            include: {
+              horarios_curso: true,
+              cursos: true,
+            },
+          },
+        },
       });
 
       const newHorarios = await db.horarios_curso.findMany({
         where: { paraleloId: data.paraleloId },
       });
 
+      const newParaleloInfo = await db.paralelos.findUnique({
+        where: { id: data.paraleloId },
+        include: { cursos: true },
+      });
+      const newPeriodoId = newParaleloInfo?.cursos?.periodoId;
+
+      const now = new Date();
+
       if (newHorarios.length > 0) {
         for (const em of existingActiveMatriculas) {
+          const curso = em.paralelos?.cursos;
+          // Skip check if the course belongs to a different academic period (gestión)
+          if (curso && newPeriodoId && curso.periodoId !== newPeriodoId) {
+            continue;
+          }
+          if (curso && curso.fechaFin) {
+            const fin = new Date(curso.fechaFin);
+            if (!isNaN(fin.getTime()) && fin < now) {
+              continue;
+            }
+          }
           const existingHorarios = em.paralelos?.horarios_curso || [];
           if (existingHorarios.length > 0) {
-            if (this.checkScheduleConflict(
-              newHorarios.map((h) => ({ diaSemana: h.diaSemana, horaInicio: h.horaInicio, horaFin: h.horaFin })),
-              existingHorarios.map((h: any) => ({ diaSemana: h.diaSemana, horaInicio: h.horaInicio, horaFin: h.horaFin })),
-            )) {
-              throw new Error("El estudiante ya tiene un curso activo con horarios que se superponen");
+            if (
+              this.checkScheduleConflict(
+                newHorarios.map((h) => ({
+                  diaSemana: h.diaSemana,
+                  horaInicio: h.horaInicio,
+                  horaFin: h.horaFin,
+                })),
+                existingHorarios.map((h: any) => ({
+                  diaSemana: h.diaSemana,
+                  horaInicio: h.horaInicio,
+                  horaFin: h.horaFin,
+                })),
+              )
+            ) {
+              throw new Error(
+                `SCHEDULE_CONFLICT:${curso?.nombre ?? "otro curso"}`,
+              );
             }
           }
         }

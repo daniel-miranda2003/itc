@@ -142,7 +142,7 @@ export interface CreateContactoRequest {
 export interface CreateMatriculaRequest {
   estudianteId?: string;
   estudiante?: CreateEstudianteRequest;
-  contactos: CreateContactoRequest[];
+  contactos?: CreateContactoRequest[];
   paraleloId: string;
   tipoPago: "CONTADO" | "MENSUAL";
 }

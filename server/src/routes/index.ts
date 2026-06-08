@@ -1,4 +1,4 @@
-﻿import { Router } from "express";
+import { Router } from "express";
 import authRoutes from "@/modules/auth/auth.routes";
 import usuariosRoutes from "@/modules/usuarios/usuario.routes";
 import rolesRoutes from "@/modules/roles/rol.routes";
@@ -18,6 +18,7 @@ import dashboardRoutes from "@/modules/dashboard/dashboard.routes";
 import adminPanelRoutes from "@/modules/admin-panel/adminPanel.routes";
 import auditoriaRoutes from "@/modules/auditoria/auditoria.routes";
 import sesionesRoutes from "@/modules/sesiones/sesion.routes";
+import reportesRoutes from "@/modules/reportes/reporte.routes";
 
 const router = Router();
 
@@ -44,5 +45,6 @@ router.use("/docente-panel", docentePanelRoutes);
 router.use("/dashboard", dashboardRoutes);
 router.use("/auditoria", auditoriaRoutes);
 router.use("/sesiones", sesionesRoutes);
+router.use("/reportes", reportesRoutes);
 
 export default router;

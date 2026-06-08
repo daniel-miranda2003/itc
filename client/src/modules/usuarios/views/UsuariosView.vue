@@ -36,7 +36,6 @@ import EntityCell from "@/shared/components/table/EntityCell.vue";
 import DetalleUsuarioDialog from "@/modules/usuarios/components/DetalleUsuarioDialog.vue";
 import RowsPerPage from "@/shared/components/table/RowsPerPage.vue";
 import PaginationBar from "@/shared/components/table/PaginationBar.vue";
-
 const toast = useToast();
 const estadoChipItems = estadoChips();
 const { user: currentUser } = usePerfil();

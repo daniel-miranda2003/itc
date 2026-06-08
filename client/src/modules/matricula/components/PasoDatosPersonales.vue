@@ -1,11 +1,12 @@
 ﻿<script setup lang="ts">
 import { ref, watch } from "vue";
-import { User, Mail, Phone, Calendar, MapPin, Upload, X, Loader2, Globe } from "lucide-vue-next";
+import { User, Mail, Phone, Calendar, MapPin, Upload, X, Loader2, Globe, UserCheck, ArrowRight, BookOpen } from "lucide-vue-next";
 import InputText from "primevue/inputtext";
 import RadioButton from "primevue/radiobutton";
 import DatePicker from "primevue/datepicker";
 import Select from "primevue/select";
-import type { EstudianteForm } from "@/modules/matricula/types";
+import Button from "primevue/button";
+import type { Estudiante, EstudianteForm } from "@/modules/matricula/types";
 import { DEPARTAMENTOS_BOLIVIA } from "@/modules/matricula/types";
 
 const props = defineProps<{
@@ -14,15 +15,17 @@ const props = defineProps<{
   getError: (field: string) => string;
   edadEstudiante: number | null;
   validateField: (field: string) => void;
-  clearError?: (field: string) => void;
+  clearError: (field: string) => void;
   validateContactoField?: (index: number, field: string) => void;
   checkCiUnique?: () => void;
   checkingCi?: boolean;
+  existingStudent?: Estudiante | null;
 }>();
 
 const emit = defineEmits<{
   "update:form": [value: EstudianteForm];
   "update:field": [field: string, value: any];
+  "confirm-existing": [];
 }>();
 
 const fechaNacimientoVal = ref<Date | null>(props.form.fechaNacimientoDate);
@@ -107,13 +110,41 @@ const showCustomDepartamento = props.form.departamentoNacimiento === "Otro";
 
 <template>
   <div class="space-y-8">
-    <div class="flex items-center gap-3">
-      <div class="h-px flex-1 bg-gray-100 dark:bg-white/5"></div>
-      <h3 class="text-xs font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.3em] px-4">
-        Información de Identidad
+    <div v-if="existingStudent" class="flex flex-col items-center text-center py-8 px-6 bg-primary-50/50 dark:bg-primary-900/10 rounded-2xl border border-primary-100 dark:border-primary-800/30">
+      <div class="w-20 h-20 rounded-full bg-primary-100 dark:bg-primary-900/30 flex items-center justify-center mb-4 shadow-lg">
+        <UserCheck class="w-10 h-10 text-primary-600 dark:text-primary-400" />
+      </div>
+      <h3 class="text-lg font-black text-gray-900 dark:text-white mb-1">
+        {{ existingStudent.nombre }} {{ existingStudent.apellido }} {{ existingStudent.segundoApellido }}
       </h3>
-      <div class="h-px flex-1 bg-gray-100 dark:bg-white/5"></div>
+      <p class="text-sm text-gray-500 dark:text-gray-400 mb-1">
+        {{ existingStudent.ci }}
+      </p>
+      <p class="text-xs text-gray-400 dark:text-gray-500 mb-6">
+        {{ existingStudent.correo }} | {{ existingStudent.telefono }}
+      </p>
+      <div class="flex items-center gap-2 text-xs text-gray-400 dark:text-gray-500 mb-6 bg-white dark:bg-[#1a1a1a] px-4 py-2 rounded-lg border border-gray-100 dark:border-white/5">
+        <User class="w-3.5 h-3.5" />
+        <span class="font-semibold">Estudiante ya registrado en el sistema</span>
+      </div>
+      <Button
+        @click="emit('confirm-existing')"
+        class="!bg-primary-600 !text-white !border-none !font-black !text-xs !uppercase !tracking-widest !px-8 !py-4 !rounded-xl shadow-lg hover:!bg-primary-700 hover:shadow-xl hover:!scale-105 transition-all active:scale-95 flex items-center gap-2"
+      >
+        <BookOpen class="w-4 h-4" />
+        Inscribir en nuevo curso
+        <ArrowRight class="w-4 h-4" />
+      </Button>
     </div>
+
+    <template v-if="!existingStudent">
+      <div class="flex items-center gap-3">
+        <div class="h-px flex-1 bg-gray-100 dark:bg-white/5"></div>
+        <h3 class="text-xs font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.3em] px-4">
+          Información de Identidad
+        </h3>
+        <div class="h-px flex-1 bg-gray-100 dark:bg-white/5"></div>
+      </div>
 
     <div class="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-6">
       <div class="flex flex-col gap-2">
@@ -398,5 +429,6 @@ const showCustomDepartamento = props.form.departamentoNacimiento === "Otro";
         </button>
       </div>
     </div>
+    </template>
   </div>
 </template>

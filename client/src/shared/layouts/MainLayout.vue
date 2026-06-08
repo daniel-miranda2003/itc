@@ -1,7 +1,7 @@
 ﻿<script setup lang="ts">
 import { ref, reactive, computed, onMounted, onUnmounted } from "vue";
 import { useDark, useToggle } from "@vueuse/core";
-import { useRouter, useRoute } from "vue-router";
+import { useRouter } from "vue-router";
 import { useFullscreen } from "@vueuse/core";
 import { authService } from "@/modules/auth/services/authService";
 import { useAuthStore } from "@/modules/auth/stores/authStore";
@@ -10,7 +10,6 @@ import Dialog from "primevue/dialog";
 import Button from "primevue/button";
 import {
   Home,
-  Users,
   LogOut,
   Moon,
   Sun,
@@ -22,7 +21,6 @@ import {
   ChevronDown,
   Maximize,
   Minimize,
-  ChevronRight as ChevronRightIcon,
   CalendarDays,
   BookOpen,
   GraduationCap,
@@ -33,11 +31,12 @@ import {
   UserPlus,
   Radio,
   ShieldAlert,
+  FileText,
 } from "lucide-vue-next";
 import Menu from "primevue/menu";
+import BreadcrumbBar from "@/shared/components/BreadcrumbBar.vue";
 
 const router = useRouter();
-const route = useRoute();
 const isDark = useDark();
 const toggleDark = useToggle(isDark);
 const { toggle: toggleFullscreen, isFullscreen } = useFullscreen();
@@ -74,202 +73,74 @@ const extendSession = async () => {
   }
 };
 
-const breadcrumbs = computed(() => {
-  const pathSegments = route.path.split("/").filter((p) => p);
-  const crumbs: Array<{ label: string; route?: string }> = [];
-
-  const routeNames: Record<string, string> = {
-    inicio: "Inicio",
-    usuarios: "Usuarios",
-    roles: "Roles",
-    permisos: "Permisos",
-    docentes: "Docentes",
-    estudiantes: "Estudiantes",
-    "periodos-academicos": "Periodos Académicos",
-    modalidades: "Modalidades",
-    programas: "Programas",
-    aulas: "Aulas",
-    cursos: "Cursos",
-    matricula: "Matrícula",
-    asistencias: "Asistencias",
-    calificaciones: "Calificaciones",
-    "feriados-academicos": "Feriados Académicos",
-    configuracion: "Configuración",
-    perfil: "Mi Perfil",
-  };
-
-  const routeActions: Record<string, Record<string, string>> = {
-    usuarios: {
-      nuevo: "Nuevo Usuario",
-      editar: "Editar Usuario",
-      registro: "Registrar Usuario",
-    },
-    roles: {
-      nuevo: "Nuevo Rol",
-      editar: "Editar Rol",
-      registro: "Registrar Rol",
-    },
-    permisos: {
-      nuevo: "Nuevo Permiso",
-      editar: "Editar Permiso",
-      registro: "Registrar Permiso",
-    },
-    docentes: {
-      nuevo: "Nuevo Docente",
-      editar: "Editar Docente",
-      registro: "Registrar Docente",
-    },
-    estudiantes: {
-      nuevo: "Nuevo Estudiante",
-      editar: "Editar Estudiante",
-      registro: "Registrar Estudiante",
-    },
-    "periodos-academicos": {
-      nuevo: "Nuevo Período",
-      editar: "Editar Período",
-      registro: "Registrar Período",
-    },
-    modalidades: {
-      nuevo: "Nueva Modalidad",
-      editar: "Editar Modalidad",
-      registro: "Registrar Modalidad",
-    },
-    programas: {
-      nuevo: "Nuevo Programa",
-      editar: "Editar Programa",
-      registro: "Registrar Programa",
-    },
-    aulas: {
-      nuevo: "Nueva Aula",
-      editar: "Editar Aula",
-      registro: "Registrar Aula",
-    },
-    cursos: {
-      nuevo: "Nuevo Curso",
-      editar: "Editar Curso",
-      registro: "Registrar Curso",
-    },
-    "feriados-academicos": {
-      nuevo: "Nuevo Feriado",
-      editar: "Editar Feriado",
-      registro: "Registrar Feriado",
-    },
-    matricula: {},
-    asistencias: {},
-    calificaciones: {},
-    configuracion: { perfil: "Mi Perfil" },
-    perfil: {},
-  };
-
-  if (pathSegments.length === 0 || pathSegments[0] === "inicio") {
-    crumbs.push({ label: "Inicio", route: "/inicio" });
-  } else {
-    const firstSegment = pathSegments[0];
-    crumbs.push({
-      label: routeNames[firstSegment] || firstSegment,
-      route: "/" + firstSegment,
-    });
-
-    if (pathSegments.length > 1) {
-      const action = pathSegments[1];
-      const actions = routeActions[firstSegment] || {};
-      if (actions[action]) {
-        crumbs.push({ label: actions[action] });
-      }
-    }
-
-    if (
-      route.name &&
-      typeof route.name === "string" &&
-      route.name.endsWith("-detalle")
-    ) {
-      const detailLabels: Record<string, string> = {
-        estudiantes: "Detalle Estudiante",
-        usuarios: "Detalle Usuario",
-        roles: "Detalle Rol",
-        permisos: "Detalle Permiso",
-        docentes: "Detalle Docente",
-        cursos: "Detalle Curso",
-        aulas: "Detalle Aula",
-        programas: "Detalle Programa",
-        "periodos-academicos": "Detalle Período",
-        "feriados-academicos": "Detalle Feriado",
-        modalidades: "Detalle Modalidad",
-        matricula: "Detalle Matrícula",
-      };
-      if (detailLabels[firstSegment]) {
-        crumbs.push({ label: detailLabels[firstSegment] });
-      }
-    }
-  }
-
-  return crumbs;
-});
-
 const menuItems = ref([
   { icon: Home, label: "Inicio", route: "/inicio" },
+
+  { isSection: true, label: "Seguridad" },
   {
-    icon: Users,
-    label: "Gestión de Usuarios",
+    icon: Shield,
+    label: "Usuarios",
     isAccordion: true,
     isOpen: false,
     subItems: [
       { icon: User, label: "Usuarios", route: "/usuarios" },
-      { icon: Shield, label: "Roles", route: "/roles" },
-      { icon: Key, label: "Permisos", route: "/permisos" },
+      { icon: Key, label: "Roles", route: "/roles" },
+      { icon: ShieldAlert, label: "Permisos", route: "/permisos" },
     ],
   },
   {
     icon: Briefcase,
-    label: "Gestión Docente",
+    label: "Docentes",
     isAccordion: true,
     isOpen: false,
     subItems: [{ icon: GraduationCap, label: "Docentes", route: "/docentes" }],
   },
+
+  { isSection: true, label: "Plan Académico" },
+  { icon: CalendarDays, label: "Periodos", route: "/periodos-academicos" },
+  { icon: BookOpen, label: "Modalidades", route: "/modalidades" },
+  { icon: GraduationCap, label: "Programas", route: "/programas" },
+  { icon: Library, label: "Cursos", route: "/cursos" },
+  { icon: DoorOpen, label: "Aulas", route: "/aulas" },
+  { icon: PartyPopper, label: "Feriados", route: "/feriados-academicos" },
+
+  { isSection: true, label: "Estudiantes" },
+  { icon: User, label: "Estudiantes", route: "/estudiantes" },
+  { icon: UserPlus, label: "Matrícula", route: "/matricula" },
+
+  { isSection: true, label: "Seguimiento" },
+  { icon: CalendarDays, label: "Asistencias", route: "/asistencias" },
+  { icon: GraduationCap, label: "Calificaciones", route: "/calificaciones" },
+
   {
-    icon: GraduationCap,
-    label: "Gestión Académica",
-    isAccordion: true,
-    isOpen: false,
-    subItems: [
-      {
-        icon: CalendarDays,
-        label: "Periodos",
-        route: "/periodos-academicos",
-      },
-      { icon: BookOpen, label: "Modalidades", route: "/modalidades" },
-      { icon: GraduationCap, label: "Programas", route: "/programas" },
-      { icon: Library, label: "Cursos", route: "/cursos" },
-      { icon: DoorOpen, label: "Aulas", route: "/aulas" },
-      {
-        icon: PartyPopper,
-        label: "Feriados",
-        route: "/feriados-academicos",
-      },
-      {
-        icon: User,
-        label: "Estudiantes",
-        route: "/estudiantes",
-      },
-      {
-        icon: UserPlus,
-        label: "Matrícula",
-        route: "/matricula",
-      },
-      {
-        icon: CalendarDays,
-        label: "Asistencias",
-        route: "/asistencias",
-      },
-      {
-        icon: GraduationCap,
-        label: "Calificaciones",
-        route: "/calificaciones",
-      },
-    ],
+    isSection: true,
+    label: "Reportes",
+    rolRequerido: ["ADMINISTRADOR", "GERENTE"],
   },
-  { icon: Radio, label: "Sesiones", route: "/sesiones", rolRequerido: ["ADMINISTRADOR", "GERENTE"] },
-  { icon: ShieldAlert, label: "Auditoría", route: "/auditoria", rolRequerido: ["ADMINISTRADOR"] },
+  {
+    icon: FileText,
+    label: "Reportes Cierre",
+    route: "/reportes",
+    rolRequerido: ["ADMINISTRADOR", "GERENTE"],
+  },
+
+  {
+    isSection: true,
+    label: "Monitoreo",
+    rolRequerido: ["ADMINISTRADOR", "GERENTE"],
+  },
+  {
+    icon: Radio,
+    label: "Sesiones",
+    route: "/sesiones",
+    rolRequerido: ["ADMINISTRADOR", "GERENTE"],
+  },
+  {
+    icon: ShieldAlert,
+    label: "Auditoría",
+    route: "/auditoria",
+    rolRequerido: ["ADMINISTRADOR"],
+  },
 ]);
 
 const userRol = computed(() => currentUser.value?.rol?.nombre);
@@ -282,6 +153,10 @@ const menuItemsFiltrados = computed(() => {
       }
       return acc;
     }
+    if (item.isSection) {
+      acc.push(item);
+      return acc;
+    }
     if (item.subItems) {
       const hijosVisibles = item.subItems.filter((sub: any) => {
         if (sub.rolRequerido) {
@@ -290,7 +165,11 @@ const menuItemsFiltrados = computed(() => {
         return true;
       });
       if (hijosVisibles.length > 0) {
-        acc.push({ ...item, isOpen: accordionState.get(item.label) ?? false, subItems: hijosVisibles });
+        acc.push({
+          ...item,
+          isOpen: accordionState.get(item.label) ?? false,
+          subItems: hijosVisibles,
+        });
       }
       return acc;
     }
@@ -403,12 +282,18 @@ onUnmounted(() => {
         </div>
       </div>
 
-      <!-- Dividers semánticos - Navegación principal -->
       <nav class="flex-1 px-3 py-4 overflow-y-auto custom-scrollbar">
         <template v-for="(item, index) in menuItemsFiltrados" :key="index">
-          <!-- Item simple -->
+          <div v-if="item.isSection" class="px-3 pt-5 pb-1.5">
+            <span
+              v-if="isSidebarOpen"
+              class="text-[10px] font-black uppercase tracking-[0.15em] text-gray-400 dark:text-gray-500"
+            >
+              {{ item.label }}
+            </span>
+          </div>
           <router-link
-            v-if="!item.isAccordion"
+            v-else-if="!item.isAccordion"
             :to="item.route || ''"
             class="flex items-center h-11 rounded-xl transition-all duration-300 group relative mb-1 hover:bg-gray-50 dark:hover:bg-[#222]"
           >
@@ -480,8 +365,6 @@ onUnmounted(() => {
                 :class="item.isOpen ? 'rotate-180' : ''"
               />
             </button>
-
-            <!-- Subitems con línea guía -->
             <div
               v-show="item.isOpen && isSidebarOpen"
               class="flex flex-col pl-4 ml-3 border-l-[1.5px] border-gray-200 dark:border-[#333] space-y-0.5 animate-in slide-in-from-top-2 duration-300"
@@ -548,31 +431,7 @@ onUnmounted(() => {
       <header
         class="h-20 bg-white dark:bg-[#161616] border-b border-gray-200 dark:border-[#222] flex items-center justify-between px-8 z-20"
       >
-        <div class="flex items-center gap-4">
-          <nav class="flex items-center gap-2">
-            <template v-for="(crumb, index) in breadcrumbs" :key="index">
-              <router-link
-                v-if="index < breadcrumbs.length - 1"
-                :to="crumb.route || ''"
-                class="text-sm font-bold text-gray-500 hover:text-[var(--p-primary-700)] dark:hover:text-[var(--p-primary-400)] transition-colors"
-              >
-                {{ crumb.label }}
-              </router-link>
-              <span
-                v-else
-                class="text-sm font-black text-gray-900 dark:text-white"
-              >
-                {{ crumb.label }}
-              </span>
-              <ChevronRightIcon
-                v-if="index < breadcrumbs.length - 1"
-                class="w-4 h-4 text-gray-300"
-              />
-            </template>
-          </nav>
-        </div>
-
-        <div class="flex items-center gap-4">
+        <div class="flex items-center gap-4 ml-auto">
           <button
             @click="toggleFullscreen()"
             class="w-10 h-10 rounded-xl bg-gray-50 dark:bg-[#222] flex items-center justify-center text-gray-400 hover:text-gray-900 dark:hover:text-white transition-all shadow-sm"
@@ -632,10 +491,12 @@ onUnmounted(() => {
       <main
         class="flex-1 overflow-y-auto relative bg-[#f9fafb] dark:bg-[#0f0f0f] flex flex-col"
       >
-        <div class="p-6 lg:p-10 flex-1">
+        <div class="px-6 lg:px-10 pt-6">
+          <BreadcrumbBar />
+        </div>
+        <div class="lg:p-10 flex-1">
           <RouterView />
         </div>
-
         <footer
           class="p-6 border-t border-gray-100 dark:border-[#222] bg-white dark:bg-[#161616]/50 flex justify-center"
         >

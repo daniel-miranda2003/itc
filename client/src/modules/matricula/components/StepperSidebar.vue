@@ -1,41 +1,34 @@
 ﻿<script setup lang="ts">
-import { Check, User, Phone, BookOpen, ClipboardCheck } from "lucide-vue-next";
+import { Check, User, Phone, BookOpen, ClipboardCheck, ArrowLeft as ArrowLeftIcon } from "lucide-vue-next";
+import { computed } from "vue";
 
 const props = defineProps<{
   currentStep: number;
   completedSteps: number;
+  existingStudent?: boolean;
+  modoSeleccionado?: 'nuevo' | 'existente' | null;
 }>();
 
 const emit = defineEmits<{
   "step-click": [step: number];
+  "go-back": [];
 }>();
 
-const steps = [
-  {
-    number: 1,
-    title: "Datos Personales",
-    description: "Información de identidad",
-    icon: User,
-  },
-  {
-    number: 2,
-    title: "Contactos",
-    description: "Contactos de emergencia",
-    icon: Phone,
-  },
-  {
-    number: 3,
-    title: "Matrícula",
-    description: "Selección de curso",
-    icon: BookOpen,
-  },
-  {
-    number: 4,
-    title: "Resumen",
-    description: "Confirmación final",
-    icon: ClipboardCheck,
-  },
-];
+const steps = computed(() => {
+  if (props.modoSeleccionado === 'existente') {
+    return [
+      { number: 1, title: "Buscar Estudiante", description: "Búsqueda por CI", icon: User },
+      { number: 2, title: "Selección de Curso", description: "Selección de curso", icon: BookOpen },
+      { number: 3, title: "Resumen", description: "Confirmación final", icon: ClipboardCheck },
+    ];
+  }
+  return [
+    { number: 1, title: "Datos Personales", description: "Información de identidad", icon: User },
+    { number: 2, title: "Contactos", description: "Contactos de emergencia", icon: Phone },
+    { number: 3, title: "Matrícula", description: "Selección de curso", icon: BookOpen },
+    { number: 4, title: "Resumen", description: "Confirmación final", icon: ClipboardCheck },
+  ];
+});
 
 const getStepState = (step: number) => {
   if (step < props.currentStep) return "completed";
@@ -51,6 +44,13 @@ const canNavigate = (step: number) => {
 <template>
   <nav class="flex flex-col h-full">
     <div class="p-6 border-b border-gray-100 dark:border-white/5">
+      <button
+        @click="emit('go-back')"
+        class="text-xs font-bold text-gray-400 dark:text-gray-500 hover:text-primary-600 dark:hover:text-primary-400 transition-colors flex items-center gap-1 mb-3"
+      >
+        <ArrowLeftIcon class="w-3.5 h-3.5" />
+        Cambiar tipo de inscripción
+      </button>
       <h2
         class="text-sm font-black text-gray-900 dark:text-white uppercase tracking-wider"
       >

@@ -9,6 +9,7 @@ import { LayoutGrid, List } from "lucide-vue-next";
 import { useSesiones } from "@/features/sesiones/composables/useSesiones";
 import type { Sesion } from "@/features/sesiones/types/sesion.types";
 import { duracionFormateada } from "@/shared/utils/fecha";
+import { formatDateTime } from "@/shared/utils/date";
 import SummaryBar from "@/shared/components/table/SummaryBar.vue";
 import SearchField from "@/shared/components/table/SearchField.vue";
 import FilterChips from "@/shared/components/table/FilterChips.vue";
@@ -38,7 +39,6 @@ const {
   cargarActivas,
   buscar,
   cambiarPagina,
-  limpiarFiltros,
   verDetalle,
   confirmarFinalizar,
   finalizarSesion,
@@ -187,13 +187,6 @@ onMounted(() => {
               label="Filas"
               @update:model-value="cardPage = 0"
             />
-            <Button
-              icon="pi pi-filter-slash"
-              severity="danger"
-              variant="outlined"
-              aria-label="Limpiar filtros"
-              @click="limpiarFiltros"
-            />
           </div>
           <div class="table-toolbar-row">
             <FilterChips
@@ -314,8 +307,8 @@ onMounted(() => {
                 class="hidden lg:table-cell"
               >
                 <template #body="slotProps">
-                  <span class="text-[11px] font-bold text-gray-500 uppercase">
-                    {{ slotProps.data.iniciadaEn }}
+                  <span class="text-[11px] font-bold text-gray-500">
+                    {{ formatDateTime(slotProps.data.iniciadaEn) }}
                   </span>
                 </template>
               </Column>

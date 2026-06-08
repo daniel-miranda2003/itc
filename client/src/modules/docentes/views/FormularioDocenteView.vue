@@ -20,7 +20,6 @@ import {
   MapPin,
 } from "lucide-vue-next";
 import type { ServerErrors } from "@/modules/docentes/types";
-
 const router = useRouter();
 const route = useRoute();
 const toast = useToast();

@@ -36,11 +36,17 @@ export const createEstudianteMatriculaDto = z.object({
 export const createMatriculaDto = z.object({
   estudianteId: z.string().uuid("Estudiante inválido").optional(),
   estudiante: createEstudianteMatriculaDto.optional(),
-  contactos: z
-    .array(createContactoDto)
-    .min(1, "Debe agregar al menos un contacto de emergencia"),
+  contactos: z.array(createContactoDto).optional(),
   paraleloId: z.string().uuid("Paralelo inválido"),
   tipoPago: z.enum(["CONTADO", "MENSUAL"]),
+}).superRefine((data, ctx) => {
+  if (!data.estudianteId && (!data.contactos || data.contactos.length === 0)) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: "Debe agregar al menos un contacto de emergencia",
+      path: ["contactos"],
+    });
+  }
 });
 
 export const updateMatriculaDto = z.object({

@@ -28,7 +28,6 @@ const {
   cargar,
   buscar,
   cambiarPagina,
-  limpiarFiltros,
   verDetalle,
   iniciarSSE,
 } = useAuditoria();
@@ -125,7 +124,7 @@ onMounted(() => {
       </div>
     </header>
 
-    <FiltrosAuditoria v-model="filtros" @buscar="buscar" @limpiar="limpiarFiltros" />
+    <FiltrosAuditoria v-model="filtros" @buscar="buscar" />
 
     <div v-if="error" class="flex flex-col items-center gap-3 py-8">
       <p class="text-sm text-red-500">{{ error }}</p>

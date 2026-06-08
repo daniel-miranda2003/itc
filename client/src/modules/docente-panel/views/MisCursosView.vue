@@ -10,7 +10,6 @@ import {
   ChevronRight,
   Building2,
   Calendar,
-  ChevronLeft,
 } from "lucide-vue-next";
 
 const router = useRouter();
@@ -75,20 +74,6 @@ const verParalelo = (paraleloId: string) => {
     <div
       class="rounded-2xl bg-white dark:bg-[#161616] border border-gray-200 dark:border-[#222] p-6"
     >
-      <div
-        class="flex items-center gap-2 text-sm text-gray-400 dark:text-gray-500 mb-3"
-      >
-        <button
-          @click="router.push('/docente-panel/inicio')"
-          class="hover:text-[var(--p-primary-700)] dark:hover:text-[var(--p-primary-400)] transition-colors font-medium"
-        >
-          Docente Panel
-        </button>
-        <ChevronLeft class="w-3 h-3 rotate-180" />
-        <span class="text-gray-900 dark:text-white font-semibold"
-          >Mis Cursos</span
-        >
-      </div>
       <div class="flex items-center justify-between">
         <div class="flex items-center gap-4">
           <div

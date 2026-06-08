@@ -2,6 +2,7 @@
 import { computed } from "vue"
 import Dialog from "primevue/dialog"
 import Button from "primevue/button"
+import { formatDateTime } from "@/shared/utils/date"
 import type { Sesion } from "@/features/sesiones/types/sesion.types"
 
 const props = defineProps<{
@@ -34,7 +35,7 @@ const visibleModel = computed({
         <strong class="text-[#000000f2] dark:text-white">{{ sesion.usuario?.nombreUsuario }}</strong>?
       </p>
       <p class="text-xs text-[#a39e98]">
-        IP: {{ sesion.ip || "—" }} · Iniciada: {{ new Date(sesion.iniciadaEn).toLocaleString("es-BO") }}
+        IP: {{ sesion.ip || "—" }} · Iniciada: {{ formatDateTime(sesion.iniciadaEn) }}
       </p>
 
       <div class="flex justify-end gap-2">

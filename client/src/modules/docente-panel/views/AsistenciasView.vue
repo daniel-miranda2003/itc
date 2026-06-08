@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, watch, onMounted } from "vue";
-import { useRouter } from "vue-router";
+
 import { useToast } from "primevue/usetoast";
 import { apiClient } from "@/core/http/axios";
 import { docentePanelService } from "@/modules/docente-panel/services/docentePanelService";
@@ -32,7 +32,6 @@ import {
   Clock,
 } from "lucide-vue-next";
 
-const router = useRouter();
 const toast = useToast();
 const confirm = useConfirm();
 const { paralelos, fetchMisParalelos } = useDocentePanel();
@@ -458,20 +457,6 @@ onMounted(() => {
       class="bg-white dark:bg-[#161616] rounded-2xl p-5 border border-gray-200 dark:border-[#222] flex flex-wrap items-center gap-4 shadow-sm"
     >
       <div class="min-w-0">
-        <div
-          class="flex items-center gap-2 text-sm text-gray-400 dark:text-gray-500"
-        >
-          <button
-            @click="router.push('/docente-panel/inicio')"
-            class="hover:text-[var(--p-primary-700)] dark:hover:text-[var(--p-primary-400)] transition-colors font-medium"
-          >
-            Docente Panel
-          </button>
-          <ChevronLeft class="w-3 h-3 rotate-180 shrink-0" />
-          <span class="text-gray-900 dark:text-white font-semibold"
-            >Asistencias</span
-          >
-        </div>
         <h1 class="text-xl font-bold text-gray-900 dark:text-white mt-1">
           Toma de Asistencias
         </h1>

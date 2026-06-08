@@ -24,7 +24,6 @@ import PaginationBar from "@/shared/components/table/PaginationBar.vue";
 import { useModalidades } from "@/modules/modalidades/composables/useModalidades";
 import { modalidadService } from "@/modules/modalidades/services/modalidadService";
 import type { Modalidad, ModalidadForm } from "@/modules/modalidades/types";
-
 const toast = useToast();
 const estadoChipItems = estadoChips();
 const { items, loading, lazyParams, fetchItems, onFilter, onSort } =

@@ -25,7 +25,6 @@ import Column from "primevue/column";
 import ConfirmDialog from "primevue/confirmdialog";
 import SearchField from "@/shared/components/table/SearchField.vue";
 import {
-  ChevronLeft,
   Plus,
   Save,
   Eye,
@@ -521,19 +520,6 @@ onMounted(() => {
       class="bg-white dark:bg-[#161616] rounded-2xl p-5 border border-gray-200 dark:border-[#222] flex flex-wrap items-center gap-4 shadow-sm"
     >
       <div class="min-w-0">
-        <div
-          class="flex items-center gap-2 text-sm text-gray-400 dark:text-gray-500"
-        >
-          <router-link
-            to="/docente-panel/inicio"
-            class="hover:text-[var(--p-primary-700)] dark:hover:text-[var(--p-primary-400)] transition-colors font-medium"
-            >Docente Panel</router-link
-          >
-          <ChevronLeft class="w-3 h-3 rotate-180 shrink-0" />
-          <span class="text-gray-900 dark:text-white font-semibold"
-            >Calificaciones</span
-          >
-        </div>
         <h1 class="text-xl font-bold text-gray-900 dark:text-white mt-1">
           Gestión de Calificaciones
         </h1>

@@ -33,7 +33,6 @@ import { estadoChips } from "@/shared/constants/table";
 import { rolService } from "../services/rolService";
 import type { Rol, RolForm } from "../types";
 import { usePermisos } from "@/modules/permisos/composables/usePermisos";
-
 const toast = useToast();
 const { roles, loading, lazyParams, isTableView, fetchRoles, onSort } = useRoles();
 const { permisos, fetchPermisos } = usePermisos();

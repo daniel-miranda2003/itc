@@ -1,4 +1,4 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 import { computed } from "vue";
 import { User, Phone, BookOpen, CreditCard, MapPin, Calendar, Clock } from "lucide-vue-next";
 import type {
@@ -62,6 +62,9 @@ const formatDate = (date: Date | null) => {
     day: "numeric",
   });
 };
+const hasContactos = computed(() => {
+  return props.contactos && props.contactos.some(c => c.nombreCompleto && c.telefono);
+});
 </script>
 
 <template>
@@ -78,6 +81,7 @@ const formatDate = (date: Date | null) => {
 
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
       <div
+        :class="hasContactos ? '' : 'lg:col-span-2'"
         class="bg-gray-50 dark:bg-white/5 rounded-xl p-5 border border-gray-100 dark:border-white/5 space-y-4"
       >
         <div class="flex items-center gap-3">
@@ -177,6 +181,7 @@ const formatDate = (date: Date | null) => {
       </div>
 
       <div
+        v-if="hasContactos"
         class="bg-gray-50 dark:bg-white/5 rounded-xl p-5 border border-gray-100 dark:border-white/5 space-y-4"
       >
         <div class="flex items-center gap-3">

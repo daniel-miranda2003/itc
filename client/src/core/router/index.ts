@@ -1,4 +1,4 @@
-﻿import { createRouter, createWebHistory } from "vue-router";
+import { createRouter, createWebHistory } from "vue-router";
 import LoginView from "@/modules/auth/views/LoginView.vue";
 import { useAuthStore } from "@/modules/auth/stores/authStore";
 
@@ -157,6 +157,18 @@ const router = createRouter({
           meta: { roles: ["ADMINISTRADOR"] },
           component: () => import("@/features/auditoria/views/AuditoriaView.vue"),
         },
+        {
+          path: "/reportes",
+          name: "reportes",
+          meta: { roles: ["ADMINISTRADOR", "GERENTE"] },
+          component: () => import("@/modules/reportes/views/ReportesView.vue"),
+        },
+        {
+          path: "/reportes/:tipo",
+          name: "reporte-gestion",
+          meta: { roles: ["ADMINISTRADOR", "GERENTE"] },
+          component: () => import("@/modules/reportes/views/ReporteDetalleView.vue"),
+        },
       ],
     },
     {
@@ -266,6 +278,23 @@ router.beforeEach(async (to) => {
       return { name: "inicio" };
     }
   }
+});
+
+router.afterEach((to) => {
+  const baseTitle = "ITC";
+  let pageTitle = "";
+
+  if (to.meta.title) {
+    pageTitle = to.meta.title as string;
+  } else if (to.name) {
+    // Convert string like "admin-asistencias" to "Admin Asistencias"
+    pageTitle = (to.name as string)
+      .split("-")
+      .map(word => word.charAt(0).toUpperCase() + word.slice(1))
+      .join(" ");
+  }
+
+  document.title = pageTitle ? `${baseTitle} | ${pageTitle}` : baseTitle;
 });
 
 export default router;

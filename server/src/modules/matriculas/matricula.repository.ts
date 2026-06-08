@@ -1,4 +1,4 @@
-﻿import { db } from "@/config/db";
+import { db } from "@/config/db";
 import { Prisma } from "@prisma/client";
 import { Matricula } from "@/modules/matriculas/matricula.entity";
 
@@ -54,9 +54,11 @@ export class MatriculaRepository {
 
   static async findExistingMatricula(estudianteId: string, paraleloId: string, tx?: Prisma.TransactionClient) {
     const client = tx || this.prisma;
-    return client.matriculas.findUnique({
+    return client.matriculas.findFirst({
       where: {
-        estudianteId_paraleloId: { estudianteId, paraleloId },
+        estudianteId,
+        paraleloId,
+        estado: true,
       },
     });
   }

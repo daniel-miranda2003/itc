@@ -22,7 +22,6 @@ import {
   EyeOff,
   BadgeCheck,
 } from "lucide-vue-next";
-
 const {
   profile,
   devices,

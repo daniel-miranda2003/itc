@@ -1,4 +1,4 @@
-﻿import {
+import {
   ref,
   reactive,
   computed,
@@ -10,11 +10,13 @@ import { useRouter } from "vue-router";
 import { useToast } from "primevue/usetoast";
 import { matriculaService } from "@/modules/matricula/services/matriculaService";
 import type {
+  Estudiante,
   EstudianteForm,
   ContactoForm,
   MatriculaForm,
   CursoSelect,
   ParaleloSelect,
+  CreateMatriculaRequest,
 } from "@/modules/matricula/types";
 
 const MIN_AGE = 12;
@@ -36,8 +38,31 @@ export function useMatricula() {
   const router = useRouter();
   const toast = useToast();
   const currentStep = ref(1);
-  const totalSteps = 4;
+  const modoSeleccionado = ref<"nuevo" | "existente" | null>(null);
+  const existingStudent = ref<Estudiante | null>(null);
+  const modo = computed(
+    () =>
+      modoSeleccionado.value || (existingStudent.value ? "existente" : "nuevo"),
+  );
+  const totalSteps = computed(() =>
+    modoSeleccionado.value === "existente" ? 3 : 4,
+  );
   const showCancelDialog = ref(false);
+
+  function seleccionarModo(modo: "nuevo" | "existente") {
+    modoSeleccionado.value = modo;
+    currentStep.value = 1;
+    if (modo === "existente") {
+      existingStudent.value = null;
+    }
+  }
+
+  function goBackToModeSelection() {
+    modoSeleccionado.value = null;
+    existingStudent.value = null;
+    estudianteId.value = null;
+    currentStep.value = 1;
+  }
 
   const estudianteForm = reactive<EstudianteForm>({
     apellido: "",
@@ -86,6 +111,113 @@ export function useMatricula() {
   const selectedParalelo = computed(() =>
     paralelos.value.find((p) => p.id === matriculaForm.paraleloId),
   );
+
+  const availableCursos = computed(() => {
+    let filtered = cursos.value;
+    if (existingStudent.value && existingStudent.value.matriculas) {
+      // 1. Filter out courses where the student is already actively enrolled
+      const enrolledCursoIds = new Set(
+        existingStudent.value.matriculas
+          .filter((m) => m.estado)
+          .map((m) => {
+            const id1 = m.paralelo?.cursoId;
+            const id2 = (m.paralelo?.cursos as any)?.id;
+            const id3 = (m as any).curso?.id;
+            return id1 || id2 || id3;
+          })
+          .filter(Boolean)
+      );
+      
+      filtered = filtered.filter((c) => !enrolledCursoIds.has(c.id));
+
+      // 2. Filter out courses where ALL paralelos overlap with the student's active schedule
+      const now = new Date();
+      const activeMatriculas = existingStudent.value.matriculas.filter((m) => {
+        if (!m.estado) return false;
+        const curso = m.paralelo?.cursos as any;
+        if (curso?.fechaFin) {
+          const fin = new Date(curso.fechaFin);
+          if (fin < now) return false;
+        }
+        return true;
+      });
+
+      const activeHorarios = activeMatriculas.flatMap(
+        (m) => m.paralelo?.horarios || []
+      );
+
+      if (activeHorarios.length > 0) {
+        filtered = filtered.filter((c: any) => {
+          if (!c.paralelos || c.paralelos.length === 0) return true; // Keep if we don't know paralelos
+
+          const hasValidParalelo = c.paralelos.some((p: any) => {
+            const horarios = p.horarios_curso || p.horarios || [];
+            if (horarios.length === 0) return true;
+
+            const hasConflict = horarios.some((h1: any) => {
+              return activeHorarios.some((h2: any) => {
+                if (h1.diaSemana === h2.diaSemana) {
+                  return h1.horaInicio < h2.horaFin && h1.horaFin > h2.horaInicio;
+                }
+                return false;
+              });
+            });
+
+            return !hasConflict;
+          });
+
+          return hasValidParalelo;
+        });
+      }
+    }
+    return filtered;
+  });
+
+  const availableParalelos = computed(() => {
+    let filtered = paralelos.value;
+    if (existingStudent.value && existingStudent.value.matriculas) {
+      const enrolledParaleloIds = new Set(
+        existingStudent.value.matriculas
+          .filter(m => m.estado)
+          .map(m => m.paraleloId || m.paralelo?.id)
+          .filter(Boolean)
+      );
+      
+      filtered = filtered.filter(p => !enrolledParaleloIds.has(p.id));
+
+      const now = new Date();
+      const activeMatriculas = existingStudent.value.matriculas.filter((m) => {
+        if (!m.estado) return false;
+        const curso = m.paralelo?.cursos as any;
+        if (curso?.fechaFin) {
+          const fin = new Date(curso.fechaFin);
+          if (fin < now) return false;
+        }
+        return true;
+      });
+
+      const activeHorarios = activeMatriculas.flatMap(
+        (m) => m.paralelo?.horarios || [],
+      );
+
+      if (activeHorarios.length > 0) {
+        filtered = filtered.filter((p) => {
+          if (!p.horarios || p.horarios.length === 0) return true;
+          for (const h1 of p.horarios) {
+            for (const h2 of activeHorarios) {
+              if (h1.diaSemana === h2.diaSemana) {
+                if (h1.horaInicio < h2.horaFin && h1.horaFin > h2.horaInicio) {
+                  return false; // Conflict found, filter out this paralelo
+                }
+              }
+            }
+          }
+          return true;
+        });
+      }
+    }
+    return filtered;
+  });
 
   const cursoCosto = computed(() => {
     const costo = selectedCurso.value?.costo;
@@ -139,7 +271,19 @@ export function useMatricula() {
   const loadCursos = async () => {
     loadingCursos.value = true;
     try {
-      const response = await matriculaService.getCursos();
+      let periodoId: string | undefined = undefined;
+      try {
+        const periodRes = await matriculaService.getPeriodoActual();
+        if (periodRes.success && periodRes.data) {
+          periodoId = periodRes.data.id;
+        }
+      } catch (e) {
+        console.warn(
+          "No se pudo obtener el periodo académico actual, cargando todos los cursos activos",
+          e,
+        );
+      }
+      const response = await matriculaService.getCursos({ periodoId });
       if (response.success) {
         cursos.value = response.data;
       }
@@ -154,6 +298,12 @@ export function useMatricula() {
       loadingCursos.value = false;
     }
   };
+
+  watch(() => estudianteForm.ci, () => {
+    if (modoSeleccionado.value === 'nuevo' && existingStudent.value) {
+      existingStudent.value = null;
+    }
+  });
 
   const loadParalelos = async (cursoId: string) => {
     loadingParalelos.value = true;
@@ -390,10 +540,11 @@ export function useMatricula() {
     checkingCi.value = true;
     try {
       const response = await matriculaService.checkCiExists(ci);
-      if (response.exists) {
-        fieldErrors.value["estudiante.ci"] =
-          "Ya existe un estudiante con esta cédula";
+      if (response.exists && response.estudiante) {
+        existingStudent.value = response.estudiante;
+        delete fieldErrors.value["estudiante.ci"];
       } else {
+        existingStudent.value = null;
         delete fieldErrors.value["estudiante.ci"];
       }
     } catch {
@@ -436,7 +587,7 @@ export function useMatricula() {
     clearAllErrors();
     let hasError = false;
 
-    contactos.forEach((c, i) => {
+    contactos.forEach((_, i) => {
       const nameErr = validateContactoNombre(i);
       if (nameErr) {
         fieldErrors.value[`contactos.${i}.nombreCompleto`] = nameErr;
@@ -483,12 +634,55 @@ export function useMatricula() {
     return !hasError;
   };
 
-  const nextStep = () => {
-    if (currentStep.value === 1 && !validateStep1()) return;
-    if (currentStep.value === 2 && !validateStep2()) return;
-    if (currentStep.value === 3 && !validateStep3()) return;
+  const confirmExistingStudent = () => {
+    if (!existingStudent.value) return;
+    const estudiante = existingStudent.value;
+    estudianteForm.apellido = estudiante.apellido || "";
+    estudianteForm.segundoApellido = estudiante.segundoApellido || "";
+    estudianteForm.nombre = estudiante.nombre || "";
+    estudianteForm.ci = estudiante.ci || "";
+    estudianteForm.correo = estudiante.correo || "";
+    estudianteForm.telefono = estudiante.telefono || "";
+    estudianteForm.genero = estudiante.genero;
+    estudianteForm.fechaNacimientoDate = estudiante.fechaNacimiento
+      ? new Date(estudiante.fechaNacimiento)
+      : null;
+    estudianteForm.departamentoNacimiento = estudiante.lugarNacimiento || "";
+    if (estudiante.contactos && estudiante.contactos.length > 0) {
+      contactos.length = 0;
+      estudiante.contactos.forEach((c) => {
+        contactos.push({
+          id: c.id,
+          nombreCompleto: c.nombreCompleto,
+          relacion: c.relacion,
+          telefono: c.telefono,
+        });
+      });
+    }
+    estudianteId.value = estudiante.id;
+    currentStep.value = 2;
+  };
 
-    if (currentStep.value < totalSteps) {
+  const onStudentFound = (estudiante: Estudiante) => {
+    existingStudent.value = estudiante;
+  };
+
+  const nextStep = () => {
+    if (currentStep.value === 1 && modoSeleccionado.value === "existente") {
+      if (!existingStudent.value) return;
+      confirmExistingStudent();
+      return;
+    }
+    if (currentStep.value === 1 && !validateStep1()) return;
+    if (
+      currentStep.value === 2 &&
+      modoSeleccionado.value !== "existente" &&
+      !validateStep2()
+    )
+      return;
+    if (currentStep.value === totalSteps.value - 1 && !validateStep3()) return;
+
+    if (currentStep.value < totalSteps.value) {
       currentStep.value++;
     }
   };
@@ -507,6 +701,11 @@ export function useMatricula() {
 
   const getCompletedSteps = () => {
     let completed = 0;
+    if (modoSeleccionado.value === "existente") {
+      if (existingStudent.value) completed++;
+      if (matriculaForm.cursoId && matriculaForm.paraleloId) completed++;
+      return completed;
+    }
     const req1 = [
       "ci",
       "apellido",
@@ -539,6 +738,7 @@ export function useMatricula() {
       if (path.startsWith("estudiante.")) {
         const field = path.replace("estudiante.", "");
         mapped[field] = err.message;
+        mapped[path] = err.message;
       } else if (path.startsWith("contactos.")) {
         const parts = path.split(".");
         const index = parseInt(parts[1]);
@@ -557,61 +757,92 @@ export function useMatricula() {
     submitted.value = true;
 
     try {
-      const formData = new FormData();
+      if (modoSeleccionado.value === "existente") {
+        const payload: CreateMatriculaRequest = {
+          estudianteId: estudianteId.value!,
+          paraleloId: matriculaForm.paraleloId,
+          tipoPago: matriculaForm.tipoPago,
+        };
+        const response = await matriculaService.createMatricula(payload);
+        if (response.success) {
+          matriculaResult.value = response.data;
+          matriculaId.value = response.data.id;
+          toast.add({
+            severity: "success",
+            summary: "Éxito",
+            detail: "Matrícula registrada exitosamente",
+            life: 5000,
+          });
+          bypassGuard.value = true;
+          router.push("/estudiantes");
+        }
+      } else {
+        const formData = new FormData();
 
-      formData.append("ci", estudianteForm.ci);
-      formData.append("apellido", estudianteForm.apellido);
-      formData.append("segundoApellido", estudianteForm.segundoApellido);
-      formData.append("nombre", estudianteForm.nombre);
-      formData.append("correo", estudianteForm.correo);
-      formData.append("telefono", estudianteForm.telefono);
-      formData.append("genero", estudianteForm.genero);
-      formData.append(
-        "fechaNacimiento",
-        estudianteForm.fechaNacimientoDate!.toISOString(),
-      );
-      formData.append("lugarNacimiento", lugarNacimiento.value);
-      if (estudianteForm.imagen) {
-        formData.append("imagen", estudianteForm.imagen);
-      }
+        formData.append("ci", estudianteForm.ci);
+        formData.append("apellido", estudianteForm.apellido);
+        formData.append("segundoApellido", estudianteForm.segundoApellido);
+        formData.append("nombre", estudianteForm.nombre);
+        formData.append("correo", estudianteForm.correo);
+        formData.append("telefono", estudianteForm.telefono);
+        formData.append("genero", estudianteForm.genero);
+        formData.append(
+          "fechaNacimiento",
+          estudianteForm.fechaNacimientoDate!.toISOString(),
+        );
+        formData.append("lugarNacimiento", lugarNacimiento.value);
+        if (estudianteForm.imagen) {
+          formData.append("imagen", estudianteForm.imagen);
+        }
 
-      formData.append(
-        "contactos",
-        JSON.stringify(
-          contactos.map((c) => ({
-            nombreCompleto: c.nombreCompleto,
-            relacion: c.relacion,
-            telefono: c.telefono,
-          })),
-        ),
-      );
-      formData.append("paraleloId", matriculaForm.paraleloId);
-      formData.append("tipoPago", matriculaForm.tipoPago);
-      const response = await matriculaService.createMatriculaWithFile(formData);
-      if (response.success) {
-        matriculaResult.value = response.data;
-        matriculaId.value = response.data.id;
-        toast.add({
-          severity: "success",
-          summary: "Éxito",
-          detail: "Matrícula registrada exitosamente",
-          life: 5000,
-        });
-        router.push("/estudiantes");
+        formData.append(
+          "contactos",
+          JSON.stringify(
+            contactos.map((c) => ({
+              nombreCompleto: c.nombreCompleto,
+              relacion: c.relacion,
+              telefono: c.telefono,
+            })),
+          ),
+        );
+        formData.append("paraleloId", matriculaForm.paraleloId);
+        formData.append("tipoPago", matriculaForm.tipoPago);
+        const response =
+          await matriculaService.createMatriculaWithFile(formData);
+        if (response.success) {
+          matriculaResult.value = response.data;
+          matriculaId.value = response.data.id;
+          toast.add({
+            severity: "success",
+            summary: "Éxito",
+            detail: "Matrícula registrada exitosamente",
+            life: 5000,
+          });
+          bypassGuard.value = true;
+          router.push("/estudiantes");
+        }
       }
     } catch (error: any) {
+      let errorDetail =
+        error.response?.data?.message || "Error al registrar matrícula";
       if (
         error.response?.data?.errors &&
         Array.isArray(error.response.data.errors)
       ) {
         fieldErrors.value = parseServerErrors(error.response.data.errors);
+        const errMsgs = error.response.data.errors
+          .map((e: any) => `${e.path}: ${e.message}`)
+          .join(", ");
+        if (errMsgs) {
+          errorDetail = `Error de validación: ${errMsgs}`;
+        }
       }
 
       toast.add({
         severity: "error",
         summary: "Error",
-        detail: error.response?.data?.message || "Error al registrar matrícula",
-        life: 5000,
+        detail: errorDetail,
+        life: 7000,
       });
     } finally {
       loading.value = false;
@@ -640,6 +871,8 @@ export function useMatricula() {
       paraleloId: "",
       tipoPago: "CONTADO",
     });
+    modoSeleccionado.value = null;
+    existingStudent.value = null;
     estudianteId.value = null;
     matriculaId.value = null;
     matriculaResult.value = null;
@@ -663,11 +896,19 @@ export function useMatricula() {
   return {
     currentStep,
     totalSteps,
+    modo,
+    modoSeleccionado,
+    existingStudent,
+    seleccionarModo,
+    goBackToModeSelection,
+    onStudentFound,
     estudianteForm,
     contactos,
     matriculaForm,
     cursos,
+    availableCursos,
     paralelos,
+    availableParalelos,
     loadingCursos,
     loadingParalelos,
     submitted,
@@ -697,6 +938,7 @@ export function useMatricula() {
     validateField,
     validateContactoField,
     checkCiUnique,
+    confirmExistingStudent,
     validateAge,
     validatePhone,
     validateEmail,

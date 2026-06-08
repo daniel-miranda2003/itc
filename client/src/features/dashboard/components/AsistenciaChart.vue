@@ -45,10 +45,9 @@ const option = computed(() => ({
     bottom: 0,
   },
   grid: {
-    left: "3%",
-    right: "4%",
-    bottom: "20%",
-    containLabel: true,
+    left: "8%",
+    right: "6%",
+    bottom: "22%",
   },
   xAxis: {
     type: "category" as const,

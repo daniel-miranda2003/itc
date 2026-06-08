@@ -36,7 +36,6 @@ import PaginationBar from "@/shared/components/table/PaginationBar.vue";
 import { useAulas } from "@/modules/aulas/composables/useAulas";
 import { aulaService } from "@/modules/aulas/services/aulaService";
 import type { Aula, AulaForm } from "@/modules/aulas/types";
-
 const toast = useToast();
 const estadoChipItems = estadoChips();
 const { items, loading, lazyParams, fetchItems, onFilter, onSort } = useAulas();

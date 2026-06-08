@@ -13,10 +13,13 @@ export class CursoController {
         periodoId,
         programaId,
         modalidadId,
+        aulaId,
         estado,
       } = req.query as Record<string, string | string[]>;
 
-      const getString = (val: string | string[] | undefined): string | undefined => (Array.isArray(val) ? val[0] : val);
+      const getString = (
+        val: string | string[] | undefined,
+      ): string | undefined => (Array.isArray(val) ? val[0] : val);
 
       const result = await CursoService.getAll({
         search: getString(search),
@@ -26,12 +29,14 @@ export class CursoController {
         periodoId: getString(periodoId),
         programaId: getString(programaId),
         modalidadId: getString(modalidadId),
+        aulaId: getString(aulaId),
         estado: getString(estado),
       });
 
       res.json({ success: true, data: result });
     } catch (error: unknown) {
-      const msg = error instanceof Error ? error.message : "Error al listar cursos";
+      const msg =
+        error instanceof Error ? error.message : "Error al listar cursos";
       res.status(500).json({ success: false, message: msg });
     }
   }
@@ -48,6 +53,7 @@ export class CursoController {
         periodoId,
         programaId,
         modalidadId,
+        aulaId,
         estado,
       } = req.query as Record<string, string | string[]>;
 
@@ -65,6 +71,7 @@ export class CursoController {
         periodoId: getString(periodoId),
         programaId: getString(programaId),
         modalidadId: getString(modalidadId),
+        aulaId: getString(aulaId),
         estado: getString(estado),
       });
 

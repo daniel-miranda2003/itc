@@ -12,6 +12,7 @@ import { useToast } from "primevue/usetoast";
 import Tag from "primevue/tag";
 import Dialog from "primevue/dialog";
 import ToggleSwitch from "primevue/toggleswitch";
+import Select from "primevue/select";
 import { cursoService } from "@/modules/cursos/services/cursoService";
 import DetalleCursoDialog from "@/modules/cursos/components/DetalleCursoDialog.vue";
 import PaginationBar from "@/shared/components/table/PaginationBar.vue";
@@ -33,7 +34,6 @@ import StatusPill from "@/shared/components/table/StatusPill.vue";
 import RowActions from "@/shared/components/table/RowActions.vue";
 import EntityCell from "@/shared/components/table/EntityCell.vue";
 import RowsPerPage from "@/shared/components/table/RowsPerPage.vue";
-
 const router = useRouter();
 const toast = useToast();
 const estadoChipItems = estadoChips();
@@ -42,6 +42,11 @@ const {
   loading,
   lazyParams,
   isTableView,
+  periodos,
+  programas,
+  aulas,
+  docentes,
+  loadingFilters,
   fetchCursos,
   onFilter,
   onSort,
@@ -277,6 +282,74 @@ const executeDelete = async () => {
             :chips="estadoChipItems"
             @change="onFilter"
           />
+        </div>
+        <div class="table-toolbar-row">
+          <div class="flex flex-wrap items-center gap-3 w-full">
+            <div class="filter-group">
+              <label class="filter-label">Gestión</label>
+              <Select
+                v-model="lazyParams.periodoId"
+                :options="periodos"
+                optionLabel="nombre"
+                optionValue="id"
+                placeholder="Todas"
+                showClear
+                @change="onFilter"
+                :loading="loadingFilters"
+                class="filter-select"
+              />
+            </div>
+            <div class="filter-group">
+              <label class="filter-label">Programa</label>
+              <Select
+                v-model="lazyParams.programaId"
+                :options="programas"
+                optionLabel="nombre"
+                optionValue="id"
+                placeholder="Todos"
+                showClear
+                @change="onFilter"
+                :loading="loadingFilters"
+                class="filter-select"
+              />
+            </div>
+            <div class="filter-group">
+              <label class="filter-label">Aula</label>
+              <Select
+                v-model="lazyParams.aulaId"
+                :options="aulas"
+                optionLabel="nombre"
+                optionValue="id"
+                placeholder="Todas"
+                showClear
+                @change="onFilter"
+                :loading="loadingFilters"
+                class="filter-select"
+              >
+                <template #option="slotProps">
+                  <div class="flex items-center gap-2">
+                    <span class="font-medium">{{ slotProps.option.codigo }}</span>
+                    <span class="text-gray-400 text-sm">·</span>
+                    <span>{{ slotProps.option.nombre }}</span>
+                  </div>
+                </template>
+              </Select>
+            </div>
+            <div class="filter-group">
+              <label class="filter-label">Docente</label>
+              <Select
+                v-model="lazyParams.docenteId"
+                :options="docentes"
+                optionLabel="nombre"
+                optionValue="id"
+                placeholder="Todos"
+                showClear
+                @change="onFilter"
+                :loading="loadingFilters"
+                class="filter-select"
+              />
+            </div>
+          </div>
         </div>
       </div>
 
@@ -712,5 +785,37 @@ const executeDelete = async () => {
 .dark :deep(.custom-dialog .p-dialog-footer) {
   background: #161616;
   color: white;
+}
+
+.filter-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 170px;
+  flex: 1 1 0%;
+}
+
+.filter-label {
+  font-size: 9px;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: #9ca3af;
+  padding-left: 4px;
+}
+
+.filter-select :deep(.p-select-label) {
+  font-size: 13px;
+  font-weight: 600;
+  padding-top: 6px;
+  padding-bottom: 6px;
+}
+
+.filter-select :deep(.p-select-dropdown) {
+  width: 2rem;
+}
+
+.filter-select :deep(.p-select-clear-icon) {
+  font-size: 12px;
 }
 </style>

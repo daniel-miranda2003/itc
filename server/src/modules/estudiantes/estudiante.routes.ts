@@ -7,6 +7,7 @@ const router = Router();
 router.use(passport.authenticate("jwt", { session: false }));
 
 router.get("/", EstudianteController.getAll);
+router.get("/check-ci/:ci", EstudianteController.checkCi);
 router.post("/", EstudianteController.handleImageUpload, EstudianteController.create);
 router.patch("/", EstudianteController.bulkDisable);
 router.get("/:id", EstudianteController.getById);

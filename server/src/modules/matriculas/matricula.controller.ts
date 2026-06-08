@@ -1,4 +1,4 @@
-﻿import path from "path";
+import path from "path";
 import { Request, Response, NextFunction } from "express";
 import { MatriculaService } from "@/modules/matriculas/matricula.service";
 import {
@@ -92,30 +92,34 @@ export class MatriculaController {
         body.contactos = JSON.parse(body.contactos);
       }
 
-      const fechaNac = body.fechaNacimiento
-        ? new Date(body.fechaNacimiento)
-        : undefined;
+      if (!body.estudianteId) {
+        const fechaNac = body.fechaNacimiento
+          ? new Date(body.fechaNacimiento)
+          : undefined;
 
-      body.estudiante = {
-        apellido: String(body.apellido || "").trim(),
-        segundoApellido: String(body.segundoApellido || "").trim(),
-        nombre: String(body.nombre || "").trim(),
-        ci: String(body.ci || "").trim(),
-        correo: String(body.correo || "").trim(),
-        telefono: String(body.telefono || "").trim(),
-        genero: String(body.genero || "").trim(),
-        fechaNacimiento: fechaNac,
-        lugarNacimiento: body.lugarNacimiento
-          ? String(body.lugarNacimiento).trim()
-          : undefined,
-      };
+        body.estudiante = {
+          apellido: String(body.apellido || "").trim(),
+          segundoApellido: String(body.segundoApellido || "").trim(),
+          nombre: String(body.nombre || "").trim(),
+          ci: String(body.ci || "").trim(),
+          correo: String(body.correo || "").trim(),
+          telefono: String(body.telefono || "").trim(),
+          genero: String(body.genero || "").trim(),
+          fechaNacimiento: fechaNac,
+          lugarNacimiento: body.lugarNacimiento
+            ? String(body.lugarNacimiento).trim()
+            : undefined,
+        };
 
-      if ((req as any).file) {
-        const file = (req as any).file;
-        const relativePath = file.path
-          .replace(process.cwd() + path.sep, "")
-          .replace(/\\/g, "/");
-        body.estudiante.imagen = relativePath;
+        if ((req as any).file) {
+          const file = (req as any).file;
+          const relativePath = file.path
+            .replace(process.cwd() + path.sep, "")
+            .replace(/\\/g, "/");
+          body.estudiante.imagen = relativePath;
+        }
+      } else {
+        delete body.estudiante;
       }
 
       const data = createMatriculaDto.parse(body);
@@ -143,9 +147,18 @@ export class MatriculaController {
           errors: (error as any).errors,
         });
       }
-      const msg =
+      const rawMsg =
         error instanceof Error ? error.message : "Error al registrar matrícula";
-      res.status(500).json({ success: false, message: msg });
+      if (rawMsg.startsWith("SCHEDULE_CONFLICT:")) {
+        const conflictingCourse = rawMsg.replace("SCHEDULE_CONFLICT:", "");
+        return res.status(409).json({
+          success: false,
+          message:
+            "El estudiante ya tiene un curso activo con horarios que se superponen",
+          conflictingCourse,
+        });
+      }
+      res.status(500).json({ success: false, message: rawMsg });
     }
   }
 
@@ -167,13 +180,22 @@ export class MatriculaController {
           errors: (error as any).errors,
         });
       }
-      const msg =
+      const rawMsg =
         error instanceof Error
           ? error.message
           : "Error al actualizar matrícula";
+      if (rawMsg.startsWith("SCHEDULE_CONFLICT:")) {
+        const conflictingCourse = rawMsg.replace("SCHEDULE_CONFLICT:", "");
+        return res.status(409).json({
+          success: false,
+          message:
+            "El estudiante ya tiene un curso activo con horarios que se superponen",
+          conflictingCourse,
+        });
+      }
       res
-        .status(msg.includes("no encontrada") ? 404 : 500)
-        .json({ success: false, message: msg });
+        .status(rawMsg.includes("no encontrada") ? 404 : 500)
+        .json({ success: false, message: rawMsg });
     }
   }
 

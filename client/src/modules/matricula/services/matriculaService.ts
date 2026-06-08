@@ -1,4 +1,4 @@
-﻿import { apiClient } from "@/core/http/axios";
+import { apiClient } from "@/core/http/axios";
 import type {
   CreateEstudianteRequest,
   CreateContactoRequest,
@@ -71,16 +71,11 @@ export const matriculaService = {
     return response.data;
   },
 
-  checkCiExists: async (ci: string): Promise<{ exists: boolean }> => {
-    const response = await apiClient.get("/estudiantes", {
-      params: { search: ci, limit: 1 },
-    });
-    const data = response.data.data;
-    const estudiantes = Array.isArray(data.estudiantes) ? data.estudiantes : [];
-    const exists = estudiantes.some(
-      (e: Estudiante) => e.ci && e.ci.toLowerCase() === ci.toLowerCase(),
-    );
-    return { exists };
+  checkCiExists: async (
+    ci: string,
+  ): Promise<{ exists: boolean; estudiante?: Estudiante }> => {
+    const response = await apiClient.get(`/estudiantes/check-ci/${ci}`);
+    return response.data;
   },
 
   getMatricula: async (id: string): Promise<ApiResponse<MatriculaResponse>> => {
@@ -108,10 +103,15 @@ export const matriculaService = {
     return response.data;
   },
 
-  getCursos: async (): Promise<ApiResponse<CursoSelect[]>> => {
+  getCursos: async (params?: { periodoId?: string }): Promise<ApiResponse<CursoSelect[]>> => {
     const response = await apiClient.get("/cursos", {
-      params: { estado: "true" },
+      params: { estado: "true", ...params },
     });
+    return response.data;
+  },
+
+  getPeriodoActual: async (): Promise<ApiResponse<any>> => {
+    const response = await apiClient.get("/periodos-academicos/actual");
     return response.data;
   },
 

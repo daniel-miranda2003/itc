@@ -31,7 +31,6 @@ import PaginationBar from "@/shared/components/table/PaginationBar.vue";
 import { usePermisos } from "@/modules/permisos/composables/usePermisos";
 import { permisoService } from "@/modules/permisos/services/permisoService";
 import type { Permiso, PermisoForm } from "@/modules/permisos/types";
-
 const toast = useToast();
 const estadoChipItems = estadoChips();
 const { permisos, loading, lazyParams, fetchPermisos, onSort } = usePermisos();
@@ -360,9 +359,6 @@ const onFilter = () => {
             ><template #body><Skeleton width="100px" /></template
           ></Column>
         </DataTable>
-      </div>
-      <div
-        v-else-if="permisos.length === 0"
       </div>
       <div
         v-else-if="permisos.length === 0"

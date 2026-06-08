@@ -1,4 +1,4 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 import { computed, ref, watch } from "vue";
 import {
   Clock,
@@ -11,7 +11,7 @@ import {
 } from "lucide-vue-next";
 import Select from "primevue/select";
 import RadioButton from "primevue/radiobutton";
-import type { CursoSelect, ParaleloSelect } from "@/modules/matricula/types";
+import type { CursoSelect, ParaleloSelect, Estudiante } from "@/modules/matricula/types";
 
 const props = defineProps<{
   cursos: CursoSelect[];
@@ -26,6 +26,7 @@ const props = defineProps<{
   loadingParalelos: boolean;
   fieldErrors: Record<string, string>;
   getError: (field: string) => string;
+  existingStudent?: Estudiante | null;
 }>();
 
 const emit = defineEmits<{
@@ -101,6 +102,46 @@ function formatDateRaw(raw: string | undefined): string {
   } catch {
     return "";
   }
+}
+
+// --- Schedule conflict detection ---
+function timesOverlap(aStart: string, aEnd: string, bStart: string, bEnd: string): boolean {
+  return aStart < bEnd && aEnd > bStart;
+}
+
+const selectedCursoPeriodoId = computed(() => selectedCursoObj.value?.periodoId ?? null);
+
+/** Returns the conflicting course name if the paralelo has a schedule conflict with the student's active enrollments in the same gestión, or null if no conflict. */
+function getParaleloConflict(p: ParaleloSelect): string | null {
+  if (!props.existingStudent?.matriculas?.length) return null;
+  if (!selectedCursoPeriodoId.value) return null;
+  if (!p.horarios?.length) return null;
+
+  const now = new Date();
+
+  for (const matricula of props.existingStudent.matriculas) {
+    if (!matricula.estado) continue;
+    const curso = matricula.paralelo?.cursos;
+    if (!curso) continue;
+
+    // Only check same gestión
+    const existingPeriodoId = curso.periodos_academicos?.id;
+    if (!existingPeriodoId || existingPeriodoId !== selectedCursoPeriodoId.value) continue;
+
+    // Skip finished courses
+    if (curso.fechaFin && new Date(curso.fechaFin) < now) continue;
+
+    // Check horario overlap
+    const existingHorarios = matricula.paralelo?.horarios ?? [];
+    for (const h1 of p.horarios) {
+      for (const h2 of existingHorarios) {
+        if (h1.diaSemana === h2.diaSemana && timesOverlap(h1.horaInicio, h1.horaFin, h2.horaInicio, h2.horaFin)) {
+          return curso.nombre;
+        }
+      }
+    }
+  }
+  return null;
 }
 </script>
 
@@ -291,9 +332,13 @@ function formatDateRaw(raw: string | undefined): string {
           'relative rounded-xl border-2 p-4 transition-all cursor-pointer',
           isParaleloFull(p)
             ? 'border-red-200 dark:border-red-900/30 bg-red-50/50 dark:bg-red-900/10 opacity-60 cursor-not-allowed'
-            : matriculaForm.paraleloId === p.id
-              ? 'border-primary-500 bg-primary-50 dark:bg-primary-900/20 shadow-md'
-              : 'border-gray-200 dark:border-white/10 hover:border-gray-300 dark:hover:border-white/20 hover:shadow-sm',
+            : getParaleloConflict(p)
+              ? matriculaForm.paraleloId === p.id
+                ? 'border-amber-500 bg-amber-50 dark:bg-amber-900/20 shadow-md'
+                : 'border-amber-300 dark:border-amber-700/50 hover:border-amber-400 dark:hover:border-amber-600 hover:shadow-sm'
+              : matriculaForm.paraleloId === p.id
+                ? 'border-primary-500 bg-primary-50 dark:bg-primary-900/20 shadow-md'
+                : 'border-gray-200 dark:border-white/10 hover:border-gray-300 dark:hover:border-white/20 hover:shadow-sm',
         ]"
       >
         <div
@@ -303,17 +348,18 @@ function formatDateRaw(raw: string | undefined): string {
           Lleno
         </div>
         <div
-          v-if="matriculaForm.paraleloId === p.id"
-          class="absolute -top-2 -right-2 bg-primary-500 text-white text-[9px] font-black uppercase px-2 py-0.5 rounded-full tracking-wider"
+          v-else-if="matriculaForm.paraleloId === p.id"
+          :class="[
+            'absolute -top-2 -right-2 text-white text-[9px] font-black uppercase px-2 py-0.5 rounded-full tracking-wider',
+            getParaleloConflict(p) ? 'bg-amber-500' : 'bg-primary-500'
+          ]"
         >
           Seleccionado
         </div>
 
         <div class="flex items-center gap-2 mb-2">
           <User class="w-4 h-4 text-primary-500" />
-          <span class="text-sm font-bold text-gray-800 dark:text-white">{{
-            p.nombre
-          }}</span>
+          <span class="text-sm font-bold text-gray-800 dark:text-white">{{ p.nombre }}</span>
           <span
             class="text-xs px-2 py-0.5 rounded-full bg-primary-100 dark:bg-primary-900/30 text-primary-700 dark:text-primary-400 font-semibold"
           >
@@ -325,9 +371,7 @@ function formatDateRaw(raw: string | undefined): string {
           <div class="flex items-center gap-1">
             <span>Docente:</span>
             <span class="font-semibold text-gray-700 dark:text-gray-300">
-              {{
-                p.docente ? `${p.docente.nombre} ${p.docente.apellido}` : "—"
-              }}
+              {{ p.docente ? `${p.docente.nombre} ${p.docente.apellido}` : "—" }}
             </span>
           </div>
           <div class="flex items-center gap-1">
@@ -363,6 +407,17 @@ function formatDateRaw(raw: string | undefined): string {
                 <span class="text-gray-400">{{ h.aula?.codigo }}</span>
               </span>
             </div>
+          </div>
+
+          <!-- Conflict warning -->
+          <div
+            v-if="getParaleloConflict(p)"
+            class="flex items-start gap-1.5 mt-2 pt-2 border-t border-amber-200 dark:border-amber-700/40"
+          >
+            <AlertTriangle class="w-3.5 h-3.5 text-amber-500 shrink-0 mt-0.5" />
+            <span class="text-amber-600 dark:text-amber-400 font-semibold leading-tight">
+              Conflicto con <span class="font-black">{{ getParaleloConflict(p) }}</span>
+            </span>
           </div>
         </div>
       </div>

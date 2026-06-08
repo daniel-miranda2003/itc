@@ -32,13 +32,7 @@ export class AuthService {
         throw new Error("Credenciales incorrectas");
       }
 
-      const token = jwt.sign(
-        { id: usuario.id, tipo: "usuario", rol: usuario.roles?.nombre },
-        env.JWT_SECRET as Secret,
-        { expiresIn: env.JWT_EXPIRES_IN } as SignOptions,
-      );
-
-      await db.sesiones_login.create({
+      const sesion = await db.sesiones_login.create({
         data: {
           usuarioId: usuario.id,
           ip,
@@ -47,6 +41,17 @@ export class AuthService {
           actualizadoEn: new Date(),
         },
       });
+
+      const token = jwt.sign(
+        {
+          id: usuario.id,
+          tipo: "usuario",
+          rol: usuario.roles?.nombre,
+          sid: sesion.id,
+        },
+        env.JWT_SECRET as Secret,
+        { expiresIn: env.JWT_EXPIRES_IN } as SignOptions,
+      );
 
       return {
         usuario: {
@@ -81,8 +86,18 @@ export class AuthService {
       throw new Error("Credenciales incorrectas");
     }
 
+    const sesion = await db.sesiones_login.create({
+      data: {
+        usuarioId: docente.id,
+        ip,
+        agenteUsuario,
+        iniciadaEn: new Date(),
+        actualizadoEn: new Date(),
+      },
+    });
+
     const token = jwt.sign(
-      { id: docente.id, tipo: "docente", rol: "DOCENTE" },
+      { id: docente.id, tipo: "docente", rol: "DOCENTE", sid: sesion.id },
       env.JWT_SECRET as Secret,
       { expiresIn: env.JWT_EXPIRES_IN } as SignOptions,
     );
@@ -102,9 +117,14 @@ export class AuthService {
     };
   }
 
-  static async refresh(userId: string, rol: string, tipo?: string) {
+  static async refresh(
+    userId: string,
+    rol: string,
+    tipo?: string,
+    sid?: string,
+  ) {
     const token = jwt.sign(
-      { id: userId, rol, tipo: tipo || "usuario" },
+      { id: userId, rol, tipo: tipo || "usuario", sid },
       env.JWT_SECRET as Secret,
       { expiresIn: env.JWT_EXPIRES_IN } as SignOptions,
     );

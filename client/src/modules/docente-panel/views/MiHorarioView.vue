@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onMounted, computed, ref } from "vue";
-import { useRouter } from "vue-router";
+
 import { useDocentePanel } from "@/modules/docente-panel/composables/useDocentePanel";
 import Skeleton from "primevue/skeleton";
 import {
@@ -12,7 +12,6 @@ import {
 } from "lucide-vue-next";
 import type { HorarioInfo } from "@/modules/docente-panel/types";
 
-const router = useRouter();
 const { horario, loading, fetchMiHorario } = useDocentePanel();
 
 type ViewMode = "day" | "week" | "month";
@@ -223,20 +222,6 @@ onMounted(() => {
     <div
       class="rounded-2xl bg-white dark:bg-[#161616] border border-gray-200 dark:border-[#222] p-6"
     >
-      <div
-        class="flex items-center gap-2 text-sm text-gray-400 dark:text-gray-500 mb-3"
-      >
-        <button
-          @click="router.push('/docente-panel/inicio')"
-          class="hover:text-[var(--p-primary-700)] dark:hover:text-[var(--p-primary-400)] transition-colors font-medium"
-        >
-          Docente Panel
-        </button>
-        <ChevronLeft class="w-3 h-3 rotate-180" />
-        <span class="text-gray-900 dark:text-white font-semibold"
-          >Horarios</span
-        >
-      </div>
       <div class="flex items-center justify-between">
         <div class="flex items-center gap-4">
           <div

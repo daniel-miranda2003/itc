@@ -5,6 +5,7 @@ import { useDark, useToggle, useFullscreen } from "@vueuse/core";
 import { useAuthStore } from "@/modules/auth/stores/authStore";
 import { authService } from "@/modules/auth/services/authService";
 import Menu from "primevue/menu";
+import BreadcrumbBar from "@/shared/components/BreadcrumbBar.vue";
 import {
   Moon,
   Sun,
@@ -183,6 +184,9 @@ onMounted(() => {
         </router-link>
       </div>
     </transition>
+    <div class="px-6 pt-2 pb-1">
+      <BreadcrumbBar />
+    </div>
     <main class="flex-1 overflow-y-auto">
       <RouterView />
     </main>

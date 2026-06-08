@@ -20,6 +20,16 @@ const opts: StrategyOptions = {
 passport.use(
   new JwtStrategy(opts, async (jwtPayload, done) => {
     try {
+      if (jwtPayload.sid) {
+        const sesion = await db.sesiones_login.findUnique({
+          where: { id: jwtPayload.sid },
+          select: { finalizadaEn: true },
+        });
+        if (!sesion || sesion.finalizadaEn) {
+          return done(null, false);
+        }
+      }
+
       if (jwtPayload.tipo === "docente") {
         const docente = await db.docentes.findUnique({
           where: { id: jwtPayload.id },

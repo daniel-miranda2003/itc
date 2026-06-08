@@ -13,6 +13,7 @@ interface CursoListParams {
   periodoId?: string;
   programaId?: string;
   modalidadId?: string;
+  aulaId?: string;
   estado?: string | boolean;
 }
 
@@ -28,6 +29,7 @@ export class CursoService {
       periodoId,
       programaId,
       modalidadId,
+      aulaId,
       estado,
     } = params;
     const skip = (page - 1) * limit;
@@ -41,6 +43,15 @@ export class CursoService {
     if (periodoId) where.periodoId = periodoId;
     if (programaId) where.programaId = programaId;
     if (modalidadId) where.modalidadId = modalidadId;
+    if (aulaId) {
+      where.paralelos = {
+        some: {
+          horarios_curso: {
+            some: { aulaId },
+          },
+        },
+      };
+    }
     if (estado !== undefined && estado !== "") {
       const estadoBool = String(estado) === "true";
       where.estado = estadoBool;
@@ -122,6 +133,7 @@ export class CursoService {
     periodoId?: string;
     programaId?: string;
     modalidadId?: string;
+    aulaId?: string;
     estado?: string | boolean;
   }) {
     const where: Prisma.cursosWhereInput = {};
@@ -131,6 +143,15 @@ export class CursoService {
     if (params?.periodoId) where.periodoId = params.periodoId;
     if (params?.programaId) where.programaId = params.programaId;
     if (params?.modalidadId) where.modalidadId = params.modalidadId;
+    if (params?.aulaId) {
+      where.paralelos = {
+        some: {
+          horarios_curso: {
+            some: { aulaId: params.aulaId },
+          },
+        },
+      };
+    }
     if (params?.estado !== undefined && params.estado !== "") {
       const estadoBool = String(params.estado) === "true";
       where.estado = estadoBool;
@@ -347,7 +368,10 @@ export class CursoService {
       if (existing)
         throw new Error("Ya existe un curso con este nombre en el periodo");
     }
-    const updateData: any = { actualizadoPor: userId, actualizadoEn: new Date() };
+    const updateData: any = {
+      actualizadoPor: userId,
+      actualizadoEn: new Date(),
+    };
     if (data.nombre !== undefined)
       updateData.nombre = data.nombre.toUpperCase();
     if (data.descripcion !== undefined)
@@ -594,7 +618,9 @@ export class CursoService {
       creadoEn: formatDateTime(c.creadoEn),
       actualizadoEn: formatDateTime(c.actualizadoEn),
       fechaInicio: formatDate(c.fechaInicio),
-      fechaInicioRaw: c.fechaInicio ? new Date(c.fechaInicio).toISOString() : null,
+      fechaInicioRaw: c.fechaInicio
+        ? new Date(c.fechaInicio).toISOString()
+        : null,
       fechaFin: formatDate(c.fechaFin),
       fechaFinRaw: c.fechaFin ? new Date(c.fechaFin).toISOString() : null,
       modalidad: (c as any).modalidades,
@@ -602,10 +628,16 @@ export class CursoService {
       periodo: (c as any).periodos_academicos,
       docente: (c as any).docentes || (c.paralelos?.[0] as any)?.docentes,
       creadoPorUser: c.creadoPorUser
-        ? { id: c.creadoPorUser.id, nombreUsuario: c.creadoPorUser.nombreUsuario }
+        ? {
+            id: c.creadoPorUser.id,
+            nombreUsuario: c.creadoPorUser.nombreUsuario,
+          }
         : null,
       actualizadoPorUser: c.actualizadoPorUser
-        ? { id: c.actualizadoPorUser.id, nombreUsuario: c.actualizadoPorUser.nombreUsuario }
+        ? {
+            id: c.actualizadoPorUser.id,
+            nombreUsuario: c.actualizadoPorUser.nombreUsuario,
+          }
         : null,
       paralelos: c.paralelos?.map((p: any) => ({
         ...p,

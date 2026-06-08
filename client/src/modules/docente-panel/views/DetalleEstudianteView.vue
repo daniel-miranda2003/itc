@@ -17,7 +17,6 @@ import {
   GridComponent,
 } from "echarts/components";
 import {
-  ChevronLeft,
   Mail,
   Phone,
   GraduationCap,
@@ -179,43 +178,6 @@ onMounted(() => {
 
 <template>
   <div class="p-4 lg:p-6 max-w-full space-y-5">
-    <!-- Breadcrumb -->
-    <div
-      class="rounded-2xl bg-white dark:bg-[#161616] border border-gray-200 dark:border-[#222] p-5"
-    >
-      <div
-        class="flex items-center gap-2 text-sm text-gray-400 dark:text-gray-500 mb-3 pb-3 border-b border-gray-100 dark:border-[#222]"
-      >
-        <button
-          @click="router.push('/docente-panel/inicio')"
-          class="hover:text-[var(--p-primary-700)] dark:hover:text-[var(--p-primary-400)] transition-colors font-medium"
-        >
-          Docente Panel
-        </button>
-        <ChevronLeft class="w-3 h-3 rotate-180 shrink-0" />
-        <button
-          @click="router.push('/docente-panel/cursos')"
-          class="hover:text-[var(--p-primary-700)] dark:hover:text-[var(--p-primary-400)] transition-colors font-medium"
-        >
-          Mis Cursos
-        </button>
-        <ChevronLeft class="w-3 h-3 rotate-180 shrink-0" />
-        <button
-          @click="router.push(`/docente-panel/cursos/${paraleloId}`)"
-          class="hover:text-[var(--p-primary-700)] dark:hover:text-[var(--p-primary-400)] transition-colors font-medium"
-        >
-          {{ detalleParalelo?.paraleloNombre || "Paralelo" }}
-        </button>
-        <ChevronLeft class="w-3 h-3 rotate-180 shrink-0" />
-        <span class="text-gray-900 dark:text-white font-semibold truncate">{{
-          estudiante
-            ? `${estudiante.apellido} ${estudiante.segundoApellido || ""}, ${estudiante.nombre}`
-            : "Estudiante"
-        }}</span>
-      </div>
-      <div class="flex items-center gap-3"></div>
-    </div>
-
     <!-- Loading -->
     <div v-if="loading" class="space-y-5">
       <div class="flex items-center gap-4">
