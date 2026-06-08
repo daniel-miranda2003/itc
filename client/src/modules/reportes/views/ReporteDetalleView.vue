@@ -18,6 +18,7 @@ import BadgeEstado from "../components/BadgeEstado.vue";
 import SkeletonTabla from "../components/SkeletonTabla.vue";
 import ExportToolbar from "../components/ExportToolbar.vue";
 import PaginationBar from "@/shared/components/table/PaginationBar.vue";
+import BreadcrumbBar from "@/shared/components/BreadcrumbBar.vue";
 import {
   Filter,
   FileText,
@@ -258,6 +259,9 @@ function handleExportarWord() {
 
 <template>
   <div class="space-y-8 animate-in fade-in duration-700">
+    <!-- Breadcrumb -->
+    <BreadcrumbBar />
+    
     <header class="flex flex-col md:flex-row md:items-center justify-between gap-6">
       <div>
         <h1

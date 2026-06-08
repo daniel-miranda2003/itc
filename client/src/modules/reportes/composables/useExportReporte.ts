@@ -41,13 +41,38 @@ export function useExportReporte() {
       const titulo = TITULOS[params.tipo];
       const pageW = doc.internal.pageSize.getWidth();
 
+      // Load and embed logo
+      const logoPath = "/images/logos/logo-light-itc.webp";
+      let logoImg: HTMLImageElement | null = null;
+      
+      try {
+        logoImg = await new Promise<HTMLImageElement>((resolve, reject) => {
+          const img = new Image();
+          img.crossOrigin = "anonymous";
+          img.onload = () => resolve(img);
+          img.onerror = reject;
+          img.src = logoPath;
+        });
+      } catch (e) {
+        console.warn("No se pudo cargar el logo, usando texto alternativo");
+      }
+
       doc.setFillColor(30, 58, 95);
       doc.rect(0, 0, pageW, 22, "F");
-      doc.setFontSize(7);
-      doc.setTextColor(255, 255, 255);
-      doc.setFont("helvetica", "bold");
-      doc.text("ITC", 10, 12);
+      
+      if (logoImg) {
+        const logoWidth = 15;
+        const logoHeight = 15;
+        doc.addImage(logoImg, "WEBP", 10, 4, logoWidth, logoHeight);
+      } else {
+        doc.setFontSize(7);
+        doc.setTextColor(255, 255, 255);
+        doc.setFont("helvetica", "bold");
+        doc.text("ITC", 10, 12);
+      }
+      
       doc.setFontSize(13);
+      doc.setTextColor(255, 255, 255);
       doc.text(INSTITUTO, pageW / 2, 9, { align: "center" });
       doc.setFontSize(9);
       doc.setFont("helvetica", "normal");
@@ -287,8 +312,8 @@ function buildTableData(
   switch (tipo) {
     case "MATRICULADOS_POR_CURSO":
       return {
-        head: [["#", "CI", "Ap. Paterno", "Ap. Materno", "Nombres", "Género", "F. Matrícula", "Pago", "Curso", "Paralelo", "Turno", "Docente", "Estado"]],
-        body: (datos as FilaMatriculado[]).map((r) => [r.numero, r.ci, r.apellidoPaterno, r.apellidoMaterno, r.nombres, r.genero, r.fechaMatricula, r.tipoPago, r.curso, r.paralelo, r.turno, r.docente, r.estado]),
+        head: [["#", "CI", "Ap. Paterno", "Ap. Materno", "Nombres", "Género", "F. Matrícula", "Pago", "Curso", "Paralelo", "Turno", "Docente", "Estado", "Resultado"]],
+        body: (datos as FilaMatriculado[]).map((r) => [r.numero, r.ci, r.apellidoPaterno, r.apellidoMaterno, r.nombres, r.genero, r.fechaMatricula, r.tipoPago, r.curso, r.paralelo, r.turno, r.docente, r.estadoMatricula, r.aprobado === null ? "Sin datos" : r.aprobado ? "Aprobado" : "Reprobado"]),
       };
     case "ASISTENCIA_CONSOLIDADA":
       return {
