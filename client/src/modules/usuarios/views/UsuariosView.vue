@@ -36,9 +36,12 @@ import EntityCell from "@/shared/components/table/EntityCell.vue";
 import DetalleUsuarioDialog from "@/modules/usuarios/components/DetalleUsuarioDialog.vue";
 import RowsPerPage from "@/shared/components/table/RowsPerPage.vue";
 import PaginationBar from "@/shared/components/table/PaginationBar.vue";
+import PermisoBadge from "@/shared/components/PermisoBadge.vue";
+import { usePermiso } from "@/shared/composables/usePermiso";
 const toast = useToast();
 const estadoChipItems = estadoChips();
 const { user: currentUser } = usePerfil();
+const { tiene } = usePermiso();
 const {
   users,
   loading,
@@ -265,9 +268,12 @@ const canEdit = (user: Usuario) => {
 <template>
   <div class="space-y-8 animate-in fade-in duration-700">
     <header class="flex flex-col md:flex-row md:items-center justify-between gap-6">
-      <div>
-        <h1 class="text-3xl font-black text-gray-900 dark:text-white tracking-tight">Gestión de Usuarios</h1>
-        <p class="text-gray-500 dark:text-gray-400 font-medium mt-1">Administración de accesos y perfiles.</p>
+      <div class="flex items-center gap-3">
+        <div>
+          <h1 class="text-3xl font-black text-gray-900 dark:text-white tracking-tight">Gestión de Usuarios</h1>
+          <p class="text-gray-500 dark:text-gray-400 font-medium mt-1">Administración de accesos y perfiles.</p>
+        </div>
+        <PermisoBadge v-if="!tiene('USUARIOS_CREAR', 'USUARIOS_EDITAR', 'USUARIOS_ESTADO')" />
       </div>
 
       <div class="flex items-center gap-3">
@@ -280,6 +286,7 @@ const canEdit = (user: Usuario) => {
           </Button>
         </div>
         <Button
+          v-if="tiene('USUARIOS_CREAR')"
           @click="openNew"
           label="Nuevo Usuario"
           class="!bg-gray-900 dark:!bg-white !text-white dark:!text-gray-900 !border-none !rounded-xl !px-6 !py-3 !font-black !shadow-lg hover:!scale-105 transition-transform shrink-0"
@@ -289,7 +296,7 @@ const canEdit = (user: Usuario) => {
       </div>
     </header>
 
-    <div v-if="selectedUsers.length > 0" class="p-4 bg-gray-900 dark:bg-white rounded-2xl flex items-center justify-between shadow-2xl animate-in slide-in-from-top duration-500">
+    <div v-if="selectedUsers.length > 0 && tiene('USUARIOS_ESTADO')" class="p-4 bg-gray-900 dark:bg-white rounded-2xl flex items-center justify-between shadow-2xl animate-in slide-in-from-top duration-500">
       <div class="flex items-center gap-4 text-white dark:text-gray-900">
         <div class="w-10 h-10 rounded-xl bg-white/10 dark:bg-gray-900/10 flex items-center justify-center font-black">
           {{ selectedUsers.length }}
@@ -366,7 +373,7 @@ const canEdit = (user: Usuario) => {
           dataKey="id"
           responsiveLayout="scroll"
         >
-          <Column selectionMode="multiple" headerStyle="width: 4rem; padding-left: 1.5rem"></Column>
+          <Column v-if="tiene('USUARIOS_ESTADO')" selectionMode="multiple" headerStyle="width: 4rem; padding-left: 1.5rem"></Column>
           <Column header="USUARIO">
             <template #body="slotProps">
               <EntityCell
@@ -384,7 +391,7 @@ const canEdit = (user: Usuario) => {
           </Column>
           <Column field="estado" header="ESTADO" sortable>
             <template #body="slotProps">
-              <StatusPill :active="slotProps.data.estado" @click="confirmToggleStatus(slotProps.data)" />
+              <StatusPill :active="slotProps.data.estado" :readonly="!tiene('USUARIOS_ESTADO')" @click="tiene('USUARIOS_ESTADO') && confirmToggleStatus(slotProps.data)" />
             </template>
           </Column>
           <Column field="creadoEn" header="REGISTRO" sortable class="hidden lg:table-cell">
@@ -404,7 +411,11 @@ const canEdit = (user: Usuario) => {
           </Column>
           <Column header="" headerStyle="width: 7.5rem; text-align: right">
             <template #body="slotProps">
-              <RowActions @view="viewUser(slotProps.data)" @edit="editUser(slotProps.data)" />
+              <RowActions
+                :showEdit="tiene('USUARIOS_EDITAR')"
+                @view="viewUser(slotProps.data)"
+                @edit="editUser(slotProps.data)"
+              />
             </template>
           </Column>
         </DataTable>
@@ -450,7 +461,7 @@ const canEdit = (user: Usuario) => {
             </div>
 
             <div class="mt-auto flex items-center justify-between pt-3 border-t border-gray-50 dark:border-white/5">
-              <button @click.stop="confirmToggleStatus(user)" class="flex items-center gap-1.5 cursor-pointer">
+              <button @click.stop="tiene('USUARIOS_ESTADO') && confirmToggleStatus(user)" class="flex items-center gap-1.5 cursor-pointer">
                 <ToggleSwitch :modelValue="user.estado" :readonly="true" class="scale-75 pointer-events-none" />
                 <span :class="['text-xs font-black uppercase transition-colors', user.estado ? 'text-[#1D9E75]' : 'text-gray-400']">{{ user.estado ? "Activo" : "Inactivo" }}</span>
               </button>
@@ -459,7 +470,7 @@ const canEdit = (user: Usuario) => {
                   <Eye class="w-3.5 h-3.5 shrink-0" />
                   <span>Ver</span>
                 </button>
-                <button v-if="canEdit(user)" @click.stop="editUser(user)" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-gray-900 dark:bg-white text-white dark:text-gray-900 text-xs font-black hover:opacity-80 transition-opacity border border-transparent">
+                <button v-if="tiene('USUARIOS_EDITAR') && canEdit(user)" @click.stop="editUser(user)" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-gray-900 dark:bg-white text-white dark:text-gray-900 text-xs font-black hover:opacity-80 transition-opacity border border-transparent">
                   <Edit2 class="w-3.5 h-3.5 shrink-0" />
                   <span>Editar</span>
                 </button>

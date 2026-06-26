@@ -140,8 +140,8 @@ export class AuditoriaService {
           sseEmitter.emit("evento", evento);
           this.ultimoIdEmitido = e.id;
         }
-      } catch {
-        // ignore polling errors
+      } catch (error) {
+        console.error("[AuditoriaService] Error en polling SSE:", error);
       }
     }, 10000);
 

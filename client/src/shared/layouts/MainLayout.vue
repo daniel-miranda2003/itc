@@ -1,4 +1,4 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 import { ref, reactive, computed, onMounted, onUnmounted } from "vue";
 import { useDark, useToggle } from "@vueuse/core";
 import { useRouter } from "vue-router";
@@ -32,6 +32,9 @@ import {
   Radio,
   ShieldAlert,
   FileText,
+  UserCircle,
+  Lock,
+  HardDrive,
 } from "lucide-vue-next";
 import Menu from "primevue/menu";
 import BreadcrumbBar from "@/shared/components/BreadcrumbBar.vue";
@@ -74,18 +77,19 @@ const extendSession = async () => {
 };
 
 const menuItems = ref([
-  { icon: Home, label: "Inicio", route: "/inicio" },
+  { icon: Home, label: "Inicio", route: "/inicio", permisos: ["DASHBOARD_LEER"] },
 
-  { isSection: true, label: "Seguridad" },
+  { isSection: true, label: "Seguridad", permisos: ["USUARIOS_LEER", "ROLES_LEER", "PERMISOS_LEER"] },
   {
     icon: Shield,
     label: "Usuarios",
     isAccordion: true,
     isOpen: false,
+    permisos: ["USUARIOS_LEER", "ROLES_LEER", "PERMISOS_LEER"],
     subItems: [
-      { icon: User, label: "Usuarios", route: "/usuarios" },
-      { icon: Key, label: "Roles", route: "/roles" },
-      { icon: ShieldAlert, label: "Permisos", route: "/permisos" },
+      { icon: User, label: "Usuarios", route: "/usuarios", permisos: ["USUARIOS_LEER"] },
+      { icon: Key, label: "Roles", route: "/roles", permisos: ["ROLES_LEER"] },
+      { icon: ShieldAlert, label: "Permisos", route: "/permisos", permisos: ["PERMISOS_LEER"] },
     ],
   },
   {
@@ -93,64 +97,91 @@ const menuItems = ref([
     label: "Docentes",
     isAccordion: true,
     isOpen: false,
-    subItems: [{ icon: GraduationCap, label: "Docentes", route: "/docentes" }],
+    permisos: ["DOCENTES_LEER"],
+    subItems: [
+      { icon: GraduationCap, label: "Docentes", route: "/docentes", permisos: ["DOCENTES_LEER"] },
+      { icon: UserCircle, label: "Panel Docente", route: "/docentes/panel", permisos: ["DOCENTES_LEER"] },
+    ],
   },
 
-  { isSection: true, label: "Plan Académico" },
-  { icon: CalendarDays, label: "Periodos", route: "/periodos-academicos" },
-  { icon: BookOpen, label: "Modalidades", route: "/modalidades" },
-  { icon: GraduationCap, label: "Programas", route: "/programas" },
-  { icon: Library, label: "Cursos", route: "/cursos" },
-  { icon: DoorOpen, label: "Aulas", route: "/aulas" },
-  { icon: PartyPopper, label: "Feriados", route: "/feriados-academicos" },
+  { isSection: true, label: "Plan Académico", permisos: ["PLAN_ACADEMICO_LEER"] },
+  { icon: CalendarDays, label: "Periodos", route: "/periodos-academicos", permisos: ["PLAN_ACADEMICO_LEER"] },
+  { icon: BookOpen, label: "Modalidades", route: "/modalidades", permisos: ["PLAN_ACADEMICO_LEER"] },
+  { icon: GraduationCap, label: "Programas", route: "/programas", permisos: ["PLAN_ACADEMICO_LEER"] },
+  { icon: Library, label: "Cursos", route: "/cursos", permisos: ["PLAN_ACADEMICO_LEER"] },
+  { icon: DoorOpen, label: "Aulas", route: "/aulas", permisos: ["PLAN_ACADEMICO_LEER"] },
+  { icon: PartyPopper, label: "Feriados", route: "/feriados-academicos", permisos: ["PLAN_ACADEMICO_LEER"] },
 
-  { isSection: true, label: "Estudiantes" },
-  { icon: User, label: "Estudiantes", route: "/estudiantes" },
-  { icon: UserPlus, label: "Matrícula", route: "/matricula" },
+  { isSection: true, label: "Estudiantes", permisos: ["ESTUDIANTES_LEER", "MATRICULA_LEER"] },
+  { icon: User, label: "Estudiantes", route: "/estudiantes", permisos: ["ESTUDIANTES_LEER"] },
+  { icon: UserPlus, label: "Matrícula", route: "/matricula", permisos: ["MATRICULA_LEER"] },
 
-  { isSection: true, label: "Seguimiento" },
-  { icon: CalendarDays, label: "Asistencias", route: "/asistencias" },
-  { icon: GraduationCap, label: "Calificaciones", route: "/calificaciones" },
+  { isSection: true, label: "Seguimiento", permisos: ["ASISTENCIAS_LEER", "CALIFICACIONES_LEER"] },
+  { icon: CalendarDays, label: "Asistencias", route: "/asistencias", permisos: ["ASISTENCIAS_LEER"] },
+  { icon: GraduationCap, label: "Calificaciones", route: "/calificaciones", permisos: ["CALIFICACIONES_LEER"] },
 
   {
     isSection: true,
     label: "Reportes",
-    rolRequerido: ["ADMINISTRADOR", "GERENTE"],
+    permisos: ["REPORTES_LEER"],
   },
   {
     icon: FileText,
     label: "Reportes Cierre",
     route: "/reportes",
-    rolRequerido: ["ADMINISTRADOR", "GERENTE"],
+    permisos: ["REPORTES_LEER"],
   },
 
   {
     isSection: true,
     label: "Monitoreo",
-    rolRequerido: ["ADMINISTRADOR", "GERENTE"],
+    permisos: ["MONITOREO_LEER"],
   },
   {
     icon: Radio,
     label: "Sesiones",
     route: "/sesiones",
-    rolRequerido: ["ADMINISTRADOR", "GERENTE"],
+    permisos: ["MONITOREO_LEER"],
   },
   {
     icon: ShieldAlert,
     label: "Auditoría",
     route: "/auditoria",
-    rolRequerido: ["ADMINISTRADOR"],
+    permisos: ["MONITOREO_LEER"],
+  },
+
+  {
+    isSection: true,
+    label: "Sistema",
+    permisos: ["BACKUPS_LEER"],
+  },
+  {
+    icon: HardDrive,
+    label: "Respaldos",
+    route: "/backups",
+    permisos: ["BACKUPS_LEER"],
   },
 ]);
 
 const userRol = computed(() => currentUser.value?.rol?.nombre);
 
+const userPermisos = computed(() => {
+  const permisos = currentUser.value?.rol?.permisos;
+  if (!Array.isArray(permisos)) return [];
+  return permisos.map((p: any) => p.nombre);
+});
+
+const isAdministrador = computed(() => userRol.value === "ADMINISTRADOR");
+
+function tienePermiso(permisos: string[]): boolean {
+  if (isAdministrador.value) return true;
+  if (!permisos || permisos.length === 0) return true;
+  return permisos.some((p) => userPermisos.value.includes(p));
+}
+
 const menuItemsFiltrados = computed(() => {
   return menuItems.value.reduce((acc: any[], item: any) => {
-    if (item.rolRequerido) {
-      if (userRol.value && item.rolRequerido.includes(userRol.value)) {
-        acc.push({ ...item, isOpen: accordionState.get(item.label) ?? false });
-      }
+    if (item.permisos && !tienePermiso(item.permisos)) {
       return acc;
     }
     if (item.isSection) {
@@ -159,8 +190,8 @@ const menuItemsFiltrados = computed(() => {
     }
     if (item.subItems) {
       const hijosVisibles = item.subItems.filter((sub: any) => {
-        if (sub.rolRequerido) {
-          return userRol.value && sub.rolRequerido.includes(userRol.value);
+        if (sub.permisos) {
+          return tienePermiso(sub.permisos);
         }
         return true;
       });

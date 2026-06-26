@@ -19,6 +19,10 @@ import PaginationBar from "@/shared/components/table/PaginationBar.vue";
 import DetalleSesion from "@/features/sesiones/components/DetalleSesion.vue";
 import ConfirmarFinalizarSesion from "@/features/sesiones/components/ConfirmarFinalizarSesion.vue";
 import TarjetaSesion from "@/features/sesiones/components/TarjetaSesion.vue";
+import PermisoBadge from "@/shared/components/PermisoBadge.vue";
+import { usePermiso } from "@/shared/composables/usePermiso";
+
+const { tiene } = usePermiso();
 
 const {
   sesiones,

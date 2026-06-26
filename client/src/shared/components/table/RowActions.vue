@@ -1,14 +1,18 @@
 <script setup lang="ts">
-import { IconEye, IconEdit, IconTrash } from "@tabler/icons-vue";
+import { IconEye, IconEdit, IconTrash, IconUserCircle } from "@tabler/icons-vue";
 
 withDefaults(
   defineProps<{
     showView?: boolean;
+    showEdit?: boolean;
     showDelete?: boolean;
+    showDetail?: boolean;
   }>(),
   {
     showView: true,
+    showEdit: true,
     showDelete: false,
+    showDetail: false,
   },
 );
 
@@ -16,11 +20,22 @@ const emit = defineEmits<{
   view: [];
   edit: [];
   delete: [];
+  detail: [];
 }>();
 </script>
 
 <template>
   <div class="table-row-actions" @click.stop>
+    <button
+      v-if="showDetail"
+      type="button"
+      class="table-row-action-btn"
+      aria-label="Panel"
+      title="Ver panel completo"
+      @click="emit('detail')"
+    >
+      <IconUserCircle :size="18" stroke="1.75" />
+    </button>
     <button
       v-if="showView"
       type="button"
@@ -31,6 +46,7 @@ const emit = defineEmits<{
       <IconEye :size="18" stroke="1.75" />
     </button>
     <button
+      v-if="showEdit"
       type="button"
       class="table-row-action-btn"
       aria-label="Editar"

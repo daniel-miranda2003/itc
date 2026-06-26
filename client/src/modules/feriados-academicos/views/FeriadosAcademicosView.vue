@@ -25,8 +25,11 @@ import { useFeriadosAcademicos } from "@/modules/feriados-academicos/composables
 import { feriadoAcademicoService } from "@/modules/feriados-academicos/services/feriadoAcademicoService";
 import type { FeriadoAcademico } from "@/modules/feriados-academicos/types";
 import { estadoChips } from "@/shared/constants/table";
+import PermisoBadge from "@/shared/components/PermisoBadge.vue";
+import { usePermiso } from "@/shared/composables/usePermiso";
 
 const toast = useToast();
+const { tiene } = usePermiso();
 const {
   items,
   loading,

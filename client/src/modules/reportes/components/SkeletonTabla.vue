@@ -1,34 +1,50 @@
 <script setup lang="ts">
-defineProps<{ filas?: number; columnas?: number }>();
+defineProps<{
+  filas?: number;
+  columnas?: number;
+  etiquetas?: string[];
+}>();
 </script>
 
 <template>
-  <div class="overflow-x-auto rounded-xl border border-slate-700/50">
-    <table class="w-full">
+  <div class="overflow-x-auto rounded-xl">
+    <table class="w-full text-left text-sm">
       <thead>
-        <tr class="border-b border-slate-700/50" style="background:#0F1623">
+        <tr>
           <th
-            v-for="i in (columnas ?? 7)"
+            v-for="(label, i) in etiquetas ?? []"
             :key="i"
-            class="px-4 py-3"
+            class="px-5 py-4 animate-pulse border-b border-gray-100 dark:border-[#262626]"
+            style="background: var(--color-background-secondary)"
           >
-            <div class="h-3 bg-slate-700/60 rounded animate-pulse" :style="`width: ${60 + (i * 13) % 40}%`" />
+            <span class="text-transparent select-none">{{ label }}</span>
+          </th>
+          <th
+            v-for="i in !etiquetas ? (columnas ?? 7) : 0"
+            :key="'g-' + i"
+            class="px-5 py-4 animate-pulse border-b border-gray-100 dark:border-[#262626]"
+            style="background: var(--color-background-secondary)"
+          >
+            <span class="text-transparent select-none">Columna</span>
           </th>
         </tr>
       </thead>
       <tbody>
         <tr
-          v-for="r in (filas ?? 8)"
+          v-for="r in filas ?? 8"
           :key="r"
-          class="border-b border-slate-800/40"
-          :class="r % 2 === 0 ? 'bg-slate-800/20' : ''"
+          class="border-b border-gray-100 dark:border-[#262626] last:border-b-0"
         >
-          <td v-for="c in (columnas ?? 7)" :key="c" class="px-4 py-3">
-            <div
-              class="h-3 bg-slate-700/40 rounded animate-pulse"
-              :style="`width: ${50 + (r * c * 7) % 50}%; animation-delay: ${(r + c) * 0.05}s`"
-            />
-          </td>
+          <td
+            v-for="c in etiquetas?.length ?? columnas ?? 7"
+            :key="c"
+            class="px-5 py-4 animate-pulse"
+            :class="
+              r % 2 === 0
+                ? 'bg-gray-50/80 dark:bg-white/[0.02]'
+                : ''
+            "
+          />
         </tr>
       </tbody>
     </table>

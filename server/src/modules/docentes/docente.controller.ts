@@ -80,6 +80,24 @@ export class DocenteController {
     }
   }
 
+  static async getDetalle(req: Request, res: Response) {
+    try {
+      const { id } = req.params;
+
+      const detalle = await DocenteService.getDetalle(id as string);
+
+      res.json({
+        success: true,
+        data: detalle,
+      });
+    } catch (error: any) {
+      res.status(404).json({
+        success: false,
+        message: error.message || "Docente no encontrado",
+      });
+    }
+  }
+
   static async create(req: Request, res: Response) {
     try {
       const createDocenteData = createDocenteDto.parse(req.body);

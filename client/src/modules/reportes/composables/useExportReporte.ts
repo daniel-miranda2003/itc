@@ -24,6 +24,7 @@ export function useExportReporte() {
   const exportandoPdf = ref(false);
   const exportandoExcel = ref(false);
   const exportandoWord = ref(false);
+  const errorExport = ref<string | null>(null);
 
   async function exportarPdf(params: {
     tipo: TipoReporte;
@@ -32,6 +33,7 @@ export function useExportReporte() {
     columnasActividades?: ColumnaActividad[];
     resumen?: ResumenEjecutivo | null;
   }) {
+    errorExport.value = null;
     exportandoPdf.value = true;
     try {
       const { default: jsPDF } = await import("jspdf");
@@ -41,36 +43,31 @@ export function useExportReporte() {
       const titulo = TITULOS[params.tipo];
       const pageW = doc.internal.pageSize.getWidth();
 
-      // Load and embed logo
-      const logoPath = "/images/logos/logo-light-itc.webp";
-      let logoImg: HTMLImageElement | null = null;
-      
+      // Load and embed logo at high resolution
+      let logoDataUrl: string | null = null;
+      let logoAspectRatio = 1;
       try {
-        logoImg = await new Promise<HTMLImageElement>((resolve, reject) => {
-          const img = new Image();
-          img.crossOrigin = "anonymous";
-          img.onload = () => resolve(img);
-          img.onerror = reject;
-          img.src = logoPath;
-        });
+        const resultado = await cargarLogoComoPng();
+        logoDataUrl = resultado.dataUrl;
+        logoAspectRatio = resultado.aspectRatio;
       } catch (e) {
         console.warn("No se pudo cargar el logo, usando texto alternativo");
       }
 
       doc.setFillColor(30, 58, 95);
       doc.rect(0, 0, pageW, 22, "F");
-      
-      if (logoImg) {
-        const logoWidth = 15;
-        const logoHeight = 15;
-        doc.addImage(logoImg, "WEBP", 10, 4, logoWidth, logoHeight);
+
+      if (logoDataUrl) {
+        const logoHeight = 16;
+        const logoWidth = logoHeight * logoAspectRatio;
+        doc.addImage(logoDataUrl, "PNG", 10, 4, logoWidth, logoHeight);
       } else {
         doc.setFontSize(7);
         doc.setTextColor(255, 255, 255);
         doc.setFont("helvetica", "bold");
         doc.text("ITC", 10, 12);
       }
-      
+
       doc.setFontSize(13);
       doc.setTextColor(255, 255, 255);
       doc.text(INSTITUTO, pageW / 2, 9, { align: "center" });
@@ -84,31 +81,36 @@ export function useExportReporte() {
       doc.text(`Generado: ${params.meta.generadoEn}`, pageW - 10, 28, { align: "right" });
       doc.text(`Por: ${params.meta.generadoPor}`, pageW - 10, 33, { align: "right" });
 
-      const { head, body } = buildTableData(params.tipo, params.datos as FilaMatriculado[], params.columnasActividades);
+      if (params.tipo === "RESUMEN_EJECUTIVO_GESTION") {
+        renderResumenEjecutivo(doc, autoTable, params);
+      } else {
+        const { head, body } = buildTableData(params.tipo, params.datos as FilaMatriculado[], params.columnasActividades);
+        autoTable(doc, {
+          head,
+          body,
+          startY: 38,
+          styles: { fontSize: 7, cellPadding: 2 },
+          headStyles: { fillColor: [30, 58, 95], textColor: 255, fontStyle: "bold" },
+          alternateRowStyles: { fillColor: [248, 250, 252] },
+          margin: { left: 10, right: 10 },
+        });
+      }
 
-      autoTable(doc, {
-        head,
-        body,
-        startY: 38,
-        styles: { fontSize: 7, cellPadding: 2 },
-        headStyles: { fillColor: [30, 58, 95], textColor: 255, fontStyle: "bold" },
-        alternateRowStyles: { fillColor: [248, 250, 252] },
-        margin: { left: 10, right: 10 },
-        didDrawPage: (data) => {
-          const pageCount = doc.getNumberOfPages();
-          const pageNum = data.pageNumber;
-          doc.setFontSize(7);
-          doc.setTextColor(150);
-          doc.text(
-            `Generado el ${params.meta.generadoEn} | Sistema Académico ITC | Página ${pageNum} de ${pageCount}`,
-            pageW / 2,
-            doc.internal.pageSize.getHeight() - 5,
-            { align: "center" },
-          );
-        },
-      });
+      // Footer on all pages
+      const totalPages = doc.getNumberOfPages();
+      for (let i = 1; i <= totalPages; i++) {
+        doc.setPage(i);
+        doc.setFontSize(7);
+        doc.setTextColor(150);
+        doc.text(
+          `Generado el ${params.meta.generadoEn} | Sistema Académico ITC | Página ${i} de ${totalPages}`,
+          pageW / 2,
+          doc.internal.pageSize.getHeight() - 5,
+          { align: "center" },
+        );
+      }
 
-      doc.save(`${params.tipo}_${Date.now()}.pdf`);
+      return doc.output("blob");
     } finally {
       exportandoPdf.value = false;
     }
@@ -120,6 +122,7 @@ export function useExportReporte() {
     datos: FilaMatriculado[] | FilaAsistencia[] | FilaCalificacion[] | FilaDocente[];
     columnasActividades?: ColumnaActividad[];
   }) {
+    errorExport.value = null;
     exportandoExcel.value = true;
     try {
       const ExcelJS = await import("exceljs");
@@ -179,13 +182,7 @@ export function useExportReporte() {
       (sheet.views as any) = [{ state: "frozen", ySplit: 5 }];
 
       const buffer = await workbook.xlsx.writeBuffer();
-      const blob = new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `${params.tipo}_${Date.now()}.xlsx`;
-      a.click();
-      URL.revokeObjectURL(url);
+      return new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
     } finally {
       exportandoExcel.value = false;
     }
@@ -197,6 +194,7 @@ export function useExportReporte() {
     datos: FilaMatriculado[] | FilaAsistencia[] | FilaCalificacion[] | FilaDocente[];
     columnasActividades?: ColumnaActividad[];
   }) {
+    errorExport.value = null;
     exportandoWord.value = true;
     try {
       const {
@@ -289,19 +287,56 @@ export function useExportReporte() {
         ],
       });
 
-      const blob = await Packer.toBlob(doc);
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `${params.tipo}_${Date.now()}.docx`;
-      a.click();
-      URL.revokeObjectURL(url);
+      return await Packer.toBlob(doc);
     } finally {
       exportandoWord.value = false;
     }
   }
 
-  return { exportandoPdf, exportandoExcel, exportandoWord, exportarPdf, exportarExcel, exportarWord };
+  function descargar(blob: Blob, nombre: string) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = nombre;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
+
+  return {
+    exportandoPdf,
+    exportandoExcel,
+    exportandoWord,
+    errorExport,
+    exportarPdf,
+    exportarExcel,
+    exportarWord,
+    descargar,
+  };
+}
+
+async function cargarLogoComoPng(): Promise<{ dataUrl: string; aspectRatio: number }> {
+  const logoPath = "/images/logos/logo-light-itc.webp";
+  const response = await fetch(logoPath);
+  const blob = await response.blob();
+  const dataUrl = await new Promise<string>((resolve) => {
+    const reader = new FileReader();
+    reader.onloadend = () => resolve(reader.result as string);
+    reader.readAsDataURL(blob);
+  });
+  const img = new Image();
+  img.src = dataUrl;
+  await img.decode();
+  const aspectRatio = img.naturalWidth / img.naturalHeight;
+  const canvas = document.createElement("canvas");
+  canvas.width = img.naturalWidth * 2;
+  canvas.height = img.naturalHeight * 2;
+  const ctx = canvas.getContext("2d")!;
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+  return { dataUrl: canvas.toDataURL("image/png"), aspectRatio };
 }
 
 function buildTableData(
@@ -335,6 +370,111 @@ function buildTableData(
     default:
       return { head: [], body: [] };
   }
+}
+
+function renderResumenEjecutivo(
+  doc: import("jspdf").jsPDF,
+  autoTable: Function,
+  params: {
+    tipo: TipoReporte;
+    meta: ReporteMeta;
+    resumen?: ResumenEjecutivo | null;
+  },
+) {
+  const resumen = params.resumen;
+  if (!resumen) return;
+
+  const pageW = doc.internal.pageSize.getWidth();
+  const margin = 10;
+  const contentW = pageW - margin * 2;
+
+  // KPIs
+  const kpis = [
+    { label: "Estudiantes Matriculados", value: resumen.kpis.totalMatriculados },
+    { label: "Docentes Activos", value: resumen.kpis.totalDocentes },
+    { label: "Cursos Impartidos", value: resumen.kpis.totalCursos },
+    { label: "Paralelos Habilitados", value: resumen.kpis.totalParalelos },
+  ];
+
+  doc.setFontSize(8);
+  doc.setTextColor(100);
+  let y = 38;
+  const kpiW = contentW / 4;
+  kpis.forEach((kpi, i) => {
+    const x = margin + i * kpiW;
+    doc.setFillColor(248, 250, 252);
+    doc.rect(x, y, kpiW - 3, 18, "F");
+    doc.setFont("helvetica", "bold");
+    doc.setTextColor(60);
+    doc.setFontSize(5);
+    doc.text(kpi.label.toUpperCase(), x + 3, y + 5);
+    doc.setFontSize(16);
+    doc.setTextColor(30);
+    doc.text(String(kpi.value), x + 3, y + 15);
+  });
+
+  // Program table
+  y += 26;
+  if (resumen.tablaPrograma.length) {
+    autoTable(doc, {
+      head: [[{ content: "Programa de Estudio", styles: { halign: "left" } }, "Cursos", "Paralelos", { content: "Matriculados", styles: { halign: "right" } }]],
+      body: resumen.tablaPrograma.map((p) => [
+        { content: p.programa, styles: { fontStyle: "bold" } },
+        { content: String(p.cursos), styles: { halign: "center" } },
+        { content: String(p.paralelos), styles: { halign: "center" } },
+        { content: String(p.matriculados), styles: { halign: "right", fontStyle: "bold" } },
+      ]),
+      startY: y,
+      styles: { fontSize: 7, cellPadding: 2 },
+      headStyles: { fillColor: [30, 58, 95], textColor: 255, fontStyle: "bold" },
+      alternateRowStyles: { fillColor: [248, 250, 252] },
+      margin: { left: margin, right: margin },
+    });
+    y = (doc as any).lastAutoTable.finalY + 10;
+  }
+
+  // Gender & Turno stats
+  doc.setFontSize(7);
+  doc.setTextColor(60);
+  doc.setFont("helvetica", "bold");
+  doc.text("Distribución por Género", margin, y);
+  y += 5;
+  const generoTotal = resumen.kpis.totalMatriculados || 1;
+  const generos = [
+    { label: "Femenino", value: resumen.generoCount.FEMENINO, color: [16, 185, 129] },
+    { label: "Masculino", value: resumen.generoCount.MASCULINO, color: [59, 130, 246] },
+    { label: "Otro", value: resumen.generoCount.OTRO, color: [139, 92, 246] },
+  ];
+  generos.forEach((g) => {
+    const pct = (g.value / generoTotal) * 100;
+    doc.setFontSize(6);
+    doc.setFont("helvetica", "normal");
+    doc.setTextColor(80);
+    doc.text(`${g.label}: ${g.value} (${pct.toFixed(1)}%)`, margin, y);
+    doc.setFillColor(g.color[0], g.color[1], g.color[2]);
+    const barW = Math.max((pct / 100) * (contentW / 2), 0);
+    doc.rect(margin + 60, y - 2, barW, 3, "F");
+    y += 6;
+  });
+
+  y += 4;
+  doc.setFontSize(7);
+  doc.setFont("helvetica", "bold");
+  doc.setTextColor(60);
+  doc.text("Estudiantes por Turno", margin, y);
+  y += 5;
+  const turnos = Object.entries(resumen.turnoCount);
+  turnos.forEach(([turno, count]) => {
+    const pct = (count / generoTotal) * 100;
+    doc.setFontSize(6);
+    doc.setFont("helvetica", "normal");
+    doc.setTextColor(80);
+    doc.text(`${turno.charAt(0).toUpperCase() + turno.slice(1).toLowerCase()}: ${count} (${pct.toFixed(1)}%)`, margin, y);
+    doc.setFillColor(245, 158, 11);
+    const barW = Math.max((pct / 100) * (contentW / 2), 0);
+    doc.rect(margin + 60, y - 2, barW, 3, "F");
+    y += 6;
+  });
 }
 
 function buildExcelData(

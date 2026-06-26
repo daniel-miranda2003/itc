@@ -15,6 +15,8 @@ const cookieExtractor = (req: Request) => {
 const opts: StrategyOptions = {
   jwtFromRequest: cookieExtractor,
   secretOrKey: env.JWT_SECRET,
+  algorithms: ["HS256"],
+  ignoreExpiration: false,
 };
 
 passport.use(
@@ -35,7 +37,7 @@ passport.use(
           where: { id: jwtPayload.id },
         });
         if (docente) {
-          return done(null, { ...docente, tipo: "docente" } as any);
+          return done(null, { ...docente, tipo: "docente", rol: { nombre: "DOCENTE" } } as any);
         }
         return done(null, false);
       }

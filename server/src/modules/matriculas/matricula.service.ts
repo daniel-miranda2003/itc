@@ -297,11 +297,9 @@ export class MatriculaService {
             ? existingCursoFechaFin < now
             : false;
 
-          // Skip check if the course belongs to a different academic period (gestión)
           if (!isSamePeriod) {
             continue;
           }
-          // Skip check if the existing course has already ended
           if (isFinished) {
             continue;
           }
@@ -450,7 +448,6 @@ export class MatriculaService {
       if (newHorarios.length > 0) {
         for (const em of existingActiveMatriculas) {
           const curso = em.paralelos?.cursos;
-          // Skip check if the course belongs to a different academic period (gestión)
           if (curso && newPeriodoId && curso.periodoId !== newPeriodoId) {
             continue;
           }

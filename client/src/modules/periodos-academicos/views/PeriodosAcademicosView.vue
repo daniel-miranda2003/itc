@@ -33,8 +33,11 @@ import PaginationBar from "@/shared/components/table/PaginationBar.vue";
 import { usePeriodosAcademicos } from "@/modules/periodos-academicos/composables/usePeriodosAcademicos";
 import { periodoAcademicoService } from "@/modules/periodos-academicos/services/periodoAcademicoService";
 import type { PeriodoAcademico } from "@/modules/periodos-academicos/types";
+import PermisoBadge from "@/shared/components/PermisoBadge.vue";
+import { usePermiso } from "@/shared/composables/usePermiso";
 const toast = useToast();
 const estadoChipItems = estadoChips();
+const { tiene } = usePermiso();
 const { items, loading, lazyParams, fetchItems, onFilter, onSort } =
   usePeriodosAcademicos();
 

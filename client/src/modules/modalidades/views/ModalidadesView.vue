@@ -24,8 +24,11 @@ import PaginationBar from "@/shared/components/table/PaginationBar.vue";
 import { useModalidades } from "@/modules/modalidades/composables/useModalidades";
 import { modalidadService } from "@/modules/modalidades/services/modalidadService";
 import type { Modalidad, ModalidadForm } from "@/modules/modalidades/types";
+import PermisoBadge from "@/shared/components/PermisoBadge.vue";
+import { usePermiso } from "@/shared/composables/usePermiso";
 const toast = useToast();
 const estadoChipItems = estadoChips();
+const { tiene } = usePermiso();
 const { items, loading, lazyParams, fetchItems, onFilter, onSort } =
   useModalidades();
 const selectedItems = ref<Modalidad[]>([]);

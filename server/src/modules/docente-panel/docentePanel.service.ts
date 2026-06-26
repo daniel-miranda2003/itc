@@ -27,6 +27,8 @@ export class DocentePanelService {
           modalidadNombre: r.cursos?.modalidades?.nombre,
           programaNombre: r.cursos?.programas?.nombre,
           periodoNombre: r.cursos?.periodos_academicos?.nombre,
+          fechaInicio: r.cursos?.fechaInicio?.toISOString() ?? null,
+          fechaFin: r.cursos?.fechaFin?.toISOString() ?? null,
           estudiantesCount: r._count?.matriculas ?? 0,
         }),
     );

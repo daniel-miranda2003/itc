@@ -17,40 +17,23 @@ import Button from "primevue/button";
 import BadgeEstado from "../components/BadgeEstado.vue";
 import SkeletonTabla from "../components/SkeletonTabla.vue";
 import ExportToolbar from "../components/ExportToolbar.vue";
+import ExportModal from "../components/ExportModal.vue";
+import type {
+  PreviewColumna,
+  PreviewFila,
+} from "../components/ExportModal.vue";
 import PaginationBar from "@/shared/components/table/PaginationBar.vue";
-import BreadcrumbBar from "@/shared/components/BreadcrumbBar.vue";
-import {
-  Filter,
-  FileText,
-  RefreshCw,
-  AlertTriangle,
-  Users,
-  CalendarCheck,
-  GraduationCap,
-  BookUser,
-  BarChart3,
-} from "lucide-vue-next";
+import { Filter, FileText, RefreshCw, AlertTriangle } from "lucide-vue-next";
 
 const route = useRoute();
 const router = useRouter();
 
-const tipoReporte = route.params.tipo as TipoReporte;
+const tipoReporte = (route.params.tipo as string)
+  .toUpperCase()
+  .replace(/-/g, "_") as TipoReporte;
 
 const infoReporte = computed(() => {
   return CATALOGO_REPORTES.find((r) => r.tipo === tipoReporte);
-});
-
-const iconMap: Record<string, any> = {
-  Users,
-  CalendarCheck,
-  GraduationCap,
-  BookUser,
-  BarChart3,
-};
-
-const iconComponent = computed(() => {
-  if (!infoReporte.value) return FileText;
-  return iconMap[infoReporte.value.icono] || FileText;
 });
 
 const {
@@ -85,12 +68,21 @@ const {
   exportandoPdf,
   exportandoExcel,
   exportandoWord,
+  errorExport,
   exportarPdf,
   exportarExcel,
   exportarWord,
+  descargar,
 } = useExportReporte();
 
 const errorValidacion = ref<string | null>(null);
+const modalExportVisible = ref(false);
+const modalFormato = ref<"PDF" | "Excel" | "Word" | null>(null);
+const blobPendiente = ref<Blob | null>(null);
+const urlDocumentoPendiente = ref<string | null>(null);
+const nombrePendiente = ref("");
+const previewColumnas = ref<PreviewColumna[]>([]);
+const previewFilas = ref<PreviewFila[]>([]);
 
 const ESTADOS_MATRICULA = [
   { label: "Todos", value: "todos" },
@@ -156,6 +148,22 @@ const docentesPaginados = computed(() => {
   return datosPaginados.value as FilaDocente[];
 });
 
+const columnasSkeleton = computed<string[]>(() => {
+  const comunes = ["#", "CI", "Estudiante", "Curso", "Paralelo", "Estado"];
+  switch (tipoReporte) {
+    case "MATRICULADOS_POR_CURSO":
+      return ["#", "CI", "Estudiante", "Curso", "Paralelo", "Resultado"];
+    case "ASISTENCIA_CONSOLIDADA":
+      return ["#", "CI", "Estudiante", "Clases", "% Asist.", "Estado"];
+    case "CALIFICACIONES_FINALES":
+      return ["#", "CI", "Estudiante", "Ponderado", "Estado"];
+    case "DOCENTES_POR_PERIODO":
+      return ["#", "CI", "Docente", "Especialidad", "Cursos", "Estudiantes"];
+    default:
+      return comunes;
+  }
+});
+
 async function handleGenerar() {
   errorValidacion.value = null;
 
@@ -174,8 +182,6 @@ async function handleGenerar() {
       return;
     }
   }
-
-  // Map Date objects to filter strings
   filtros.value.fechaDesde = fechaDesdeVal.value
     ? fechaDesdeVal.value.toISOString()
     : undefined;
@@ -198,79 +204,232 @@ function handleLimpiar() {
   fechaHastaVal.value = null;
 }
 
-function handleExportarPdf() {
-  if (!meta.value) return;
-  const data =
-    tipoReporte === "MATRICULADOS_POR_CURSO"
-      ? datosMatriculados.value
-      : tipoReporte === "ASISTENCIA_CONSOLIDADA"
-        ? datosAsistencia.value
-        : tipoReporte === "CALIFICACIONES_FINALES"
-          ? datosCalificaciones.value
-          : datosDocentes.value;
-
-  exportarPdf({
-    tipo: tipoReporte,
-    meta: meta.value,
-    datos: data as any,
-    columnasActividades: columnasActividades.value,
-    resumen: datosResumen.value,
-  });
+function obtenerDatos() {
+  if (!meta.value) return null;
+  switch (tipoReporte) {
+    case "MATRICULADOS_POR_CURSO":
+      return datosMatriculados.value;
+    case "ASISTENCIA_CONSOLIDADA":
+      return datosAsistencia.value;
+    case "CALIFICACIONES_FINALES":
+      return datosCalificaciones.value;
+    case "DOCENTES_POR_PERIODO":
+      return datosDocentes.value;
+    default:
+      return null;
+  }
 }
 
-function handleExportarExcel() {
-  if (!meta.value) return;
-  const data =
-    tipoReporte === "MATRICULADOS_POR_CURSO"
-      ? datosMatriculados.value
-      : tipoReporte === "ASISTENCIA_CONSOLIDADA"
-        ? datosAsistencia.value
-        : tipoReporte === "CALIFICACIONES_FINALES"
-          ? datosCalificaciones.value
-          : datosDocentes.value;
+function construirPreview(): {
+  columnas: PreviewColumna[];
+  filas: PreviewFila[];
+} {
+  const data = obtenerDatos() as any[];
+  if (!data || data.length === 0) return { columnas: [], filas: [] };
+  const previewRows = data.slice(0, 5);
 
-  exportarExcel({
-    tipo: tipoReporte,
-    meta: meta.value,
-    datos: data as any,
-    columnasActividades: columnasActividades.value,
-  });
+  switch (tipoReporte) {
+    case "MATRICULADOS_POR_CURSO": {
+      const cols: PreviewColumna[] = [
+        { label: "#" },
+        { label: "CI" },
+        { label: "Estudiante" },
+        { label: "Curso" },
+        { label: "Paralelo" },
+        { label: "Resultado" },
+      ];
+      const rows: PreviewFila[] = previewRows.map((r: any) => ({
+        celdas: [
+          r.numero,
+          r.ci,
+          `${r.apellidoPaterno} ${r.nombres}`,
+          r.curso,
+          r.paralelo,
+          r.aprobado === null ? "—" : r.aprobado ? "Aprobado" : "Reprobado",
+        ],
+      }));
+      return { columnas: cols, filas: rows };
+    }
+    case "ASISTENCIA_CONSOLIDADA": {
+      const cols: PreviewColumna[] = [
+        { label: "#" },
+        { label: "CI" },
+        { label: "Estudiante" },
+        { label: "Presentes" },
+        { label: "Ausentes" },
+        { label: "% Asist." },
+      ];
+      const rows: PreviewFila[] = previewRows.map((r: any) => ({
+        celdas: [
+          r.numero,
+          r.ci,
+          `${r.apellidoPaterno} ${r.nombres}`,
+          r.presentes,
+          r.ausentes,
+          `${r.pctAsistencia}%`,
+        ],
+      }));
+      return { columnas: cols, filas: rows };
+    }
+    case "CALIFICACIONES_FINALES": {
+      const cols: PreviewColumna[] = [
+        { label: "#" },
+        { label: "CI" },
+        { label: "Estudiante" },
+        { label: "Promedio" },
+        { label: "Estado" },
+      ];
+      const rows: PreviewFila[] = previewRows.map((r: any) => ({
+        celdas: [
+          r.numero,
+          r.ci,
+          `${r.apellidoPaterno} ${r.nombres}`,
+          r.promedioPonderado,
+          r.estado,
+        ],
+      }));
+      return { columnas: cols, filas: rows };
+    }
+    case "DOCENTES_POR_PERIODO": {
+      const cols: PreviewColumna[] = [
+        { label: "#" },
+        { label: "CI" },
+        { label: "Docente" },
+        { label: "Especialidad" },
+        { label: "Teléfono" },
+      ];
+      const rows: PreviewFila[] = previewRows.map((r: any) => ({
+        celdas: [
+          r.numero,
+          r.ci,
+          `${r.apellidoPaterno} ${r.nombres}`,
+          r.especialidad,
+          r.telefono,
+        ],
+      }));
+      return { columnas: cols, filas: rows };
+    }
+    default:
+      return { columnas: [], filas: [] };
+  }
 }
 
-function handleExportarWord() {
-  if (!meta.value) return;
-  const data =
-    tipoReporte === "MATRICULADOS_POR_CURSO"
-      ? datosMatriculados.value
-      : tipoReporte === "ASISTENCIA_CONSOLIDADA"
-        ? datosAsistencia.value
-        : tipoReporte === "CALIFICACIONES_FINALES"
-          ? datosCalificaciones.value
-          : datosDocentes.value;
+async function handleExportarPdf() {
+  const datos = obtenerDatos();
+  if (!datos || !meta.value) return;
+  errorExport.value = null;
+  try {
+    const blob = await exportarPdf({
+      tipo: tipoReporte,
+      meta: meta.value,
+      datos: datos as any,
+      columnasActividades: columnasActividades.value,
+      resumen: datosResumen.value,
+    });
+    if (blob) {
+      const preview = construirPreview();
+      previewColumnas.value = preview.columnas;
+      previewFilas.value = preview.filas;
+      blobPendiente.value = blob;
+      urlDocumentoPendiente.value = URL.createObjectURL(blob);
+      nombrePendiente.value = `${tipoReporte}_${Date.now()}.pdf`;
+      modalFormato.value = "PDF";
+      modalExportVisible.value = true;
+    }
+  } catch {
+    errorExport.value = "Error al generar PDF.";
+  }
+}
 
-  exportarWord({
-    tipo: tipoReporte,
-    meta: meta.value,
-    datos: data as any,
-    columnasActividades: columnasActividades.value,
-  });
+async function handleExportarExcel() {
+  const datos = obtenerDatos();
+  if (!datos || !meta.value) return;
+  errorExport.value = null;
+  try {
+    const blob = await exportarExcel({
+      tipo: tipoReporte,
+      meta: meta.value,
+      datos: datos as any,
+      columnasActividades: columnasActividades.value,
+    });
+    if (blob) {
+      const preview = construirPreview();
+      previewColumnas.value = preview.columnas;
+      previewFilas.value = preview.filas;
+      blobPendiente.value = blob;
+      urlDocumentoPendiente.value = URL.createObjectURL(blob);
+      nombrePendiente.value = `${tipoReporte}_${Date.now()}.xlsx`;
+      modalFormato.value = "Excel";
+      modalExportVisible.value = true;
+    }
+  } catch {
+    errorExport.value = "Error al generar Excel.";
+  }
+}
+
+async function handleExportarWord() {
+  const datos = obtenerDatos();
+  if (!datos || !meta.value) return;
+  errorExport.value = null;
+  try {
+    const blob = await exportarWord({
+      tipo: tipoReporte,
+      meta: meta.value,
+      datos: datos as any,
+      columnasActividades: columnasActividades.value,
+    });
+    if (blob) {
+      const preview = construirPreview();
+      previewColumnas.value = preview.columnas;
+      previewFilas.value = preview.filas;
+      blobPendiente.value = blob;
+      urlDocumentoPendiente.value = URL.createObjectURL(blob);
+      nombrePendiente.value = `${tipoReporte}_${Date.now()}.docx`;
+      modalFormato.value = "Word";
+      modalExportVisible.value = true;
+    }
+  } catch {
+    errorExport.value = "Error al generar Word.";
+  }
+}
+
+function handleDescargarModal() {
+  if (blobPendiente.value && nombrePendiente.value) {
+    descargar(blobPendiente.value, nombrePendiente.value);
+  }
+  cerrarModal();
+}
+
+function formatearTurno(valor: string): string {
+  return valor.replace(/Manana/gi, "Mañana");
+}
+
+function cerrarModal() {
+  modalExportVisible.value = false;
+  modalFormato.value = null;
+  if (urlDocumentoPendiente.value) {
+    URL.revokeObjectURL(urlDocumentoPendiente.value);
+  }
+  blobPendiente.value = null;
+  urlDocumentoPendiente.value = null;
+  nombrePendiente.value = "";
+  previewColumnas.value = [];
+  previewFilas.value = [];
+  errorExport.value = null;
 }
 </script>
 
 <template>
   <div class="space-y-8 animate-in fade-in duration-700">
     <!-- Breadcrumb -->
-    <BreadcrumbBar />
-    
-    <header class="flex flex-col md:flex-row md:items-center justify-between gap-6">
+
+    <header
+      class="flex flex-col md:flex-row md:items-center justify-between gap-6"
+    >
       <div>
         <h1
-          class="text-3xl font-black text-gray-900 dark:text-white tracking-tight flex items-center gap-3"
+          class="text-3xl font-black text-gray-900 dark:text-white tracking-tight"
         >
-          <component
-            :is="iconComponent"
-            class="w-7 h-7 text-[var(--p-primary-700)] dark:text-[var(--p-primary-400)]"
-          />
           {{ infoReporte?.titulo }}
         </h1>
         <p class="text-gray-500 dark:text-gray-400 font-medium mt-1">
@@ -278,8 +437,6 @@ function handleExportarWord() {
         </p>
       </div>
     </header>
-
-    <!-- Filters Panel -->
     <div
       class="bg-white dark:bg-[#161616] border border-gray-200 dark:border-[#222] rounded-2xl p-6 shadow-sm"
     >
@@ -312,8 +469,6 @@ function handleExportarWord() {
             class="w-full !rounded-xl"
           />
         </div>
-
-        <!-- Curso dropdown -->
         <div
           v-if="
             tipoReporte === 'MATRICULADOS_POR_CURSO' ||
@@ -338,8 +493,6 @@ function handleExportarWord() {
             class="w-full !rounded-xl"
           />
         </div>
-
-        <!-- Paralelo dropdown -->
         <div
           v-if="
             tipoReporte === 'MATRICULADOS_POR_CURSO' ||
@@ -370,8 +523,6 @@ function handleExportarWord() {
             class="w-full !rounded-xl"
           />
         </div>
-
-        <!-- Estado dropdown (only MATRICULADOS_POR_CURSO) -->
         <div
           v-if="tipoReporte === 'MATRICULADOS_POR_CURSO'"
           class="flex flex-col gap-2"
@@ -390,8 +541,6 @@ function handleExportarWord() {
             class="w-full !rounded-xl"
           />
         </div>
-
-        <!-- Fecha Desde (only ASISTENCIA_CONSOLIDADA) -->
         <div
           v-if="tipoReporte === 'ASISTENCIA_CONSOLIDADA'"
           class="flex flex-col gap-2"
@@ -408,8 +557,6 @@ function handleExportarWord() {
             class="!rounded-xl [&_input]:!py-2 [&_input]:!text-sm"
           />
         </div>
-
-        <!-- Fecha Hasta (only ASISTENCIA_CONSOLIDADA) -->
         <div
           v-if="tipoReporte === 'ASISTENCIA_CONSOLIDADA'"
           class="flex flex-col gap-2"
@@ -427,8 +574,6 @@ function handleExportarWord() {
           />
         </div>
       </div>
-
-      <!-- Action buttons -->
       <div
         class="flex flex-col sm:flex-row items-center justify-between gap-4 mt-6 pt-4 border-t border-gray-100 dark:border-[#222]"
       >
@@ -446,7 +591,7 @@ function handleExportarWord() {
             @click="handleGenerar"
             :loading="cargando"
             label="Generar Reporte"
-            class="!bg-slate-900 dark:!bg-white !text-white dark:!text-slate-900 !border-none !font-black !text-xs !uppercase !tracking-widest !px-6 !py-3 !rounded-xl shadow-md flex-1 sm:flex-initial"
+            class="!bg-gray-900 dark:!bg-white !text-white dark:!text-gray-900 !border-none !font-black !text-xs !uppercase !tracking-widest !px-6 !py-3 !rounded-xl shadow-md flex-1 sm:flex-initial"
           >
             <template #icon>
               <RefreshCw class="w-4 h-4 mr-2 animate-spin-slow" />
@@ -454,8 +599,6 @@ function handleExportarWord() {
           </Button>
         </div>
       </div>
-
-      <!-- Validation Error -->
       <div
         v-if="errorValidacion"
         class="mt-4 p-4 bg-red-500/10 border border-red-500/20 text-red-500 rounded-xl flex items-center gap-2 text-xs font-bold"
@@ -463,8 +606,6 @@ function handleExportarWord() {
         <AlertTriangle class="w-4 h-4 shrink-0" />
         {{ errorValidacion }}
       </div>
-
-      <!-- API Error -->
       <div
         v-if="error"
         class="mt-4 p-4 bg-red-500/10 border border-red-500/20 text-red-500 rounded-xl flex items-center gap-2 text-xs font-bold"
@@ -473,19 +614,19 @@ function handleExportarWord() {
         {{ error }}
       </div>
     </div>
-
-    <!-- Output Panel -->
     <div
       v-if="cargando"
       class="bg-white dark:bg-[#161616] border border-gray-200 dark:border-[#222] rounded-2xl p-6 shadow-sm"
     >
       <SkeletonTabla
-        :columnas="tipoReporte === 'RESUMEN_EJECUTIVO_GESTION' ? 4 : undefined"
+        :etiquetas="
+          tipoReporte === 'RESUMEN_EJECUTIVO_GESTION'
+            ? ['Programa', 'Cursos', 'Paralelos', 'Matriculados']
+            : columnasSkeleton
+        "
       />
     </div>
-
     <div v-else-if="hayDatos" class="space-y-6">
-      <!-- Metadata and exports -->
       <div
         class="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white dark:bg-[#161616] border border-gray-200 dark:border-[#222] rounded-2xl p-4 shadow-sm"
       >
@@ -516,40 +657,41 @@ function handleExportarWord() {
           :exportando-pdf="exportandoPdf"
           :exportando-excel="exportandoExcel"
           :exportando-word="exportandoWord"
+          :formatos="
+            tipoReporte === 'RESUMEN_EJECUTIVO_GESTION' ? ['PDF'] : undefined
+          "
           @pdf="handleExportarPdf"
           @excel="handleExportarExcel"
           @word="handleExportarWord"
         />
       </div>
-
-      <!-- Tables and customized views based on report type -->
       <div
         class="bg-white dark:bg-[#161616] border border-gray-200 dark:border-[#222] rounded-2xl overflow-hidden shadow-sm"
       >
-        <!-- MATRICULADOS_POR_CURSO table -->
         <div
           v-if="tipoReporte === 'MATRICULADOS_POR_CURSO'"
           class="overflow-x-auto"
         >
-          <table class="w-full text-left text-xs">
+          <table class="w-full text-left text-xs whitespace-nowrap">
             <thead
-              class="bg-gray-50 dark:bg-[#111] border-b border-gray-100 dark:border-[#222] text-gray-500 dark:text-gray-400 font-bold uppercase"
+              class="border-b border-gray-100 dark:border-[#222]"
+              style="background: var(--color-background-secondary); color: var(--color-text-tertiary)"
             >
               <tr>
-                <th class="px-6 py-4">#</th>
-                <th class="px-6 py-4">CI</th>
-                <th class="px-6 py-4">Estudiante</th>
-                <th class="px-6 py-4">Género</th>
-                <th class="px-6 py-4">F. Matrícula</th>
-                <th class="px-6 py-4">Pago</th>
-                <th class="px-6 py-4">Curso</th>
-                <th class="px-6 py-4">Paralelo</th>
-                <th class="px-6 py-4">Turno</th>
-                <th class="px-6 py-4">Docente</th>
-                <th class="px-6 py-4">Matrícula</th>
-                <th class="px-6 py-4 text-center">Nota</th>
-                <th class="px-6 py-4 text-center">Asist.</th>
-                <th class="px-6 py-4 text-center">Resultado</th>
+                <th class="px-6 py-4 font-bold uppercase text-[11px] tracking-wider">#</th>
+                <th class="px-6 py-4 font-bold uppercase text-[11px] tracking-wider">CI</th>
+                <th class="px-6 py-4 font-bold uppercase text-[11px] tracking-wider">Estudiante</th>
+                <th class="px-6 py-4 font-bold uppercase text-[11px] tracking-wider">Género</th>
+                <th class="px-6 py-4 font-bold uppercase text-[11px] tracking-wider">F. Matrícula</th>
+                <th class="px-6 py-4 font-bold uppercase text-[11px] tracking-wider">Pago</th>
+                <th class="px-6 py-4 font-bold uppercase text-[11px] tracking-wider">Curso</th>
+                <th class="px-6 py-4 font-bold uppercase text-[11px] tracking-wider">Paralelo</th>
+                <th class="px-6 py-4 font-bold uppercase text-[11px] tracking-wider">Turno</th>
+                <th class="px-6 py-4 font-bold uppercase text-[11px] tracking-wider">Docente</th>
+                <th class="px-6 py-4 font-bold uppercase text-[11px] tracking-wider">Matrícula</th>
+                <th class="px-6 py-4 font-bold uppercase text-[11px] tracking-wider text-center">Nota</th>
+                <th class="px-6 py-4 font-bold uppercase text-[11px] tracking-wider text-center">Asist.</th>
+                <th class="px-6 py-4 font-bold uppercase text-[11px] tracking-wider text-center">Resultado</th>
               </tr>
             </thead>
             <tbody
@@ -584,13 +726,13 @@ function handleExportarWord() {
                 >
                   {{ fila.paralelo }}
                 </td>
-                <td class="px-6 py-4">{{ fila.turno }}</td>
+                <td class="px-6 py-4">
+                  {{ formatearTurno(fila.turno ?? "") }}
+                </td>
                 <td class="px-6 py-4 text-gray-500">{{ fila.docente }}</td>
-                <!-- Estado Matrícula -->
                 <td class="px-6 py-4">
                   <BadgeEstado :estado="fila.estadoMatricula" />
                 </td>
-                <!-- Nota Final -->
                 <td class="px-6 py-4 text-center">
                   <span
                     v-if="fila.notaFinal !== null"
@@ -601,89 +743,104 @@ function handleExportarWord() {
                     :title="`Mínimo: ${fila.notaMin}`"
                   >
                     {{ fila.notaFinal }}
-                    <span class="text-[9px] font-normal opacity-60">/{{ fila.notaMin }}</span>
+                    <span class="text-[9px] font-normal opacity-60"
+                      >/{{ fila.notaMin }}</span
+                    >
                   </span>
                   <span v-else class="text-gray-400 text-[10px]">—</span>
                 </td>
-                <!-- Asistencia -->
                 <td class="px-6 py-4 text-center">
                   <span
                     v-if="fila.pctAsistencia !== null"
                     :class="[
                       'text-xs font-black',
-                      fila.apruebaAsistencia ? 'text-emerald-500' : 'text-red-500',
+                      fila.apruebaAsistencia
+                        ? 'text-emerald-500'
+                        : 'text-red-500',
                     ]"
                     :title="`Mínimo: ${fila.asistenciaMin}%`"
                   >
                     {{ fila.pctAsistencia }}%
-                    <span class="text-[9px] font-normal opacity-60">/{{ fila.asistenciaMin }}%</span>
+                    <span class="text-[9px] font-normal opacity-60"
+                      >/{{ fila.asistenciaMin }}%</span
+                    >
                   </span>
                   <span v-else class="text-gray-400 text-[10px]">—</span>
                 </td>
-                <!-- Resultado Académico -->
                 <td class="px-6 py-4 text-center">
-                  <div v-if="fila.aprobado === null" class="flex justify-center">
-                    <span class="px-2 py-1 rounded-lg bg-gray-100 dark:bg-[#222] text-gray-400 text-[10px] font-black uppercase tracking-wider">
+                  <div
+                    v-if="fila.aprobado === null"
+                    class="flex justify-center"
+                  >
+                    <span
+                      class="px-2 py-1 rounded-lg bg-gray-100 dark:bg-[#222] text-gray-400 text-[10px] font-black uppercase tracking-wider"
+                    >
                       Sin datos
                     </span>
                   </div>
                   <div v-else-if="fila.aprobado" class="flex justify-center">
-                    <span class="px-2 py-1 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-[10px] font-black uppercase tracking-wider border border-emerald-500/20">
+                    <span
+                      class="px-2 py-1 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-[10px] font-black uppercase tracking-wider border border-emerald-500/20"
+                    >
                       ✓ Aprobado
                     </span>
                   </div>
                   <div v-else class="flex flex-col items-center gap-0.5">
-                    <span class="px-2 py-1 rounded-lg bg-red-500/10 text-red-600 dark:text-red-400 text-[10px] font-black uppercase tracking-wider border border-red-500/20">
+                    <span
+                      class="px-2 py-1 rounded-lg bg-red-500/10 text-red-600 dark:text-red-400 text-[10px] font-black uppercase tracking-wider border border-red-500/20"
+                    >
                       ✗ Reprobado
                     </span>
                     <span
                       v-if="!fila.apruebaNota && !fila.apruebaAsistencia"
                       class="text-[9px] text-red-400 font-medium"
-                    >nota + asist.</span>
+                      >nota + asist.</span
+                    >
                     <span
                       v-else-if="!fila.apruebaNota"
                       class="text-[9px] text-red-400 font-medium"
-                    >nota insuf.</span>
+                      >nota insuf.</span
+                    >
                     <span
                       v-else-if="!fila.apruebaAsistencia"
                       class="text-[9px] text-red-400 font-medium"
-                    >asist. insuf.</span>
+                      >asist. insuf.</span
+                    >
                   </div>
                 </td>
               </tr>
             </tbody>
           </table>
         </div>
-
-        <!-- ASISTENCIA_CONSOLIDADA table -->
         <div
           v-else-if="tipoReporte === 'ASISTENCIA_CONSOLIDADA'"
           class="overflow-x-auto"
         >
-          <table class="w-full text-left text-xs">
+          <table class="w-full text-left text-xs whitespace-nowrap">
             <thead
-              class="bg-gray-50 dark:bg-slate-900 border-b border-gray-100 dark:border-slate-800 text-gray-500 dark:text-gray-400 font-bold uppercase"
+              class="border-b border-gray-100 dark:border-[#222]"
+              style="background: var(--color-background-secondary); color: var(--color-text-tertiary)"
             >
               <tr>
-                <th class="px-6 py-4">#</th>
-                <th class="px-6 py-4">CI</th>
-                <th class="px-6 py-4">Estudiante</th>
-                <th class="px-6 py-4 text-center">Clases</th>
-                <th class="px-6 py-4 text-center text-emerald-500">P</th>
-                <th class="px-6 py-4 text-center text-red-500">A</th>
-                <th class="px-6 py-4 text-center text-amber-500">T</th>
-                <th class="px-6 py-4 text-center text-blue-500">L</th>
-                <th class="px-6 py-4 text-center">% Asistencia</th>
-                <th class="px-6 py-4">Estado</th>
+                <th class="px-6 py-4 font-bold uppercase text-[11px] tracking-wider">#</th>
+                <th class="px-6 py-4 font-bold uppercase text-[11px] tracking-wider">CI</th>
+                <th class="px-6 py-4 font-bold uppercase text-[11px] tracking-wider">Estudiante</th>
+                <th class="px-6 py-4 font-bold uppercase text-[11px] tracking-wider">Clases</th>
+                <th class="px-6 py-4 font-bold uppercase text-[11px] tracking-wider text-primary-600 dark:text-primary-400">P</th>
+                <th class="px-6 py-4 font-bold uppercase text-[11px] tracking-wider text-red-500">A</th>
+                <th class="px-6 py-4 font-bold uppercase text-[11px] tracking-wider text-amber-500">T</th>
+                <th class="px-6 py-4 font-bold uppercase text-[11px] tracking-wider text-blue-500">L</th>
+                <th class="px-6 py-4 font-bold uppercase text-[11px] tracking-wider">% Asistencia</th>
+                <th class="px-6 py-4 font-bold uppercase text-[11px] tracking-wider">Estado</th>
               </tr>
             </thead>
             <tbody
-              class="divide-y divide-gray-100 dark:divide-slate-800/40 text-gray-700 dark:text-gray-300"
+              class="divide-y divide-gray-100 dark:divide-[#262626] text-gray-700 dark:text-gray-300"
             >
               <tr
                 v-for="fila in asistenciaPaginada"
                 :key="fila.numero"
-                class="hover:bg-gray-50/50 dark:hover:bg-slate-800/10"
+                class="hover:bg-gray-50/50 dark:hover:bg-white/5"
               >
                 <td class="px-6 py-4 font-bold text-gray-400">
                   {{ String(fila.numero).padStart(2, "0") }}
@@ -731,24 +888,23 @@ function handleExportarWord() {
             </tbody>
           </table>
         </div>
-
-        <!-- CALIFICACIONES_FINALES table -->
         <div
           v-else-if="tipoReporte === 'CALIFICACIONES_FINALES'"
           class="overflow-x-auto"
         >
-          <table class="w-full text-left text-xs">
+          <table class="w-full text-left text-xs whitespace-nowrap">
             <thead
-              class="bg-gray-50 dark:bg-slate-900 border-b border-gray-100 dark:border-slate-800 text-gray-500 dark:text-gray-400 font-bold uppercase"
+              class="border-b border-gray-100 dark:border-[#222]"
+              style="background: var(--color-background-secondary); color: var(--color-text-tertiary)"
             >
               <tr>
-                <th class="px-6 py-4">#</th>
-                <th class="px-6 py-4">CI</th>
-                <th class="px-6 py-4">Estudiante</th>
+                <th class="px-6 py-4 font-bold uppercase text-[11px] tracking-wider">#</th>
+                <th class="px-6 py-4 font-bold uppercase text-[11px] tracking-wider">CI</th>
+                <th class="px-6 py-4 font-bold uppercase text-[11px] tracking-wider">Estudiante</th>
                 <th
                   v-for="col in columnasActividades"
                   :key="col.id"
-                  class="px-6 py-4 text-center"
+                  class="px-6 py-4 font-bold uppercase text-[11px] tracking-wider text-center"
                 >
                   <span
                     class="block truncate max-w-[120px]"
@@ -760,17 +916,17 @@ function handleExportarWord() {
                     >({{ col.pesoPct }}%)</span
                   >
                 </th>
-                <th class="px-6 py-4 text-center">Ponderado</th>
-                <th class="px-6 py-4">Estado</th>
+                <th class="px-6 py-4 font-bold uppercase text-[11px] tracking-wider text-center">Ponderado</th>
+                <th class="px-6 py-4 font-bold uppercase text-[11px] tracking-wider">Estado</th>
               </tr>
             </thead>
             <tbody
-              class="divide-y divide-gray-100 dark:divide-slate-800/40 text-gray-700 dark:text-gray-300"
+              class="divide-y divide-gray-100 dark:divide-[#262626] text-gray-700 dark:text-gray-300"
             >
               <tr
                 v-for="fila in calificacionesPaginadas"
                 :key="fila.numero"
-                class="hover:bg-gray-50/50 dark:hover:bg-slate-800/10"
+                class="hover:bg-gray-50/50 dark:hover:bg-white/5"
               >
                 <td class="px-6 py-4 font-bold text-gray-400">
                   {{ String(fila.numero).padStart(2, "0") }}
@@ -802,37 +958,36 @@ function handleExportarWord() {
             </tbody>
           </table>
         </div>
-
-        <!-- DOCENTES_POR_PERIODO table -->
         <div
           v-else-if="tipoReporte === 'DOCENTES_POR_PERIODO'"
           class="overflow-x-auto"
         >
-          <table class="w-full text-left text-xs">
+          <table class="w-full text-left text-xs whitespace-nowrap">
             <thead
-              class="bg-gray-50 dark:bg-slate-900 border-b border-gray-100 dark:border-slate-800 text-gray-500 dark:text-gray-400 font-bold uppercase"
+              class="border-b border-gray-100 dark:border-[#222]"
+              style="background: var(--color-background-secondary); color: var(--color-text-tertiary)"
             >
               <tr>
-                <th class="px-6 py-4">#</th>
-                <th class="px-6 py-4">CI</th>
-                <th class="px-6 py-4">Docente</th>
-                <th class="px-6 py-4">Género</th>
-                <th class="px-6 py-4">Especialidad</th>
-                <th class="px-6 py-4">Grado</th>
-                <th class="px-6 py-4">Teléfono</th>
-                <th class="px-6 py-4">Correo</th>
-                <th class="px-6 py-4">Cursos Asignados</th>
-                <th class="px-6 py-4">Paralelos</th>
-                <th class="px-6 py-4 text-center">Total Est.</th>
+                <th class="px-6 py-4 font-bold uppercase text-[11px] tracking-wider">#</th>
+                <th class="px-6 py-4 font-bold uppercase text-[11px] tracking-wider">CI</th>
+                <th class="px-6 py-4 font-bold uppercase text-[11px] tracking-wider">Docente</th>
+                <th class="px-6 py-4 font-bold uppercase text-[11px] tracking-wider">Género</th>
+                <th class="px-6 py-4 font-bold uppercase text-[11px] tracking-wider">Especialidad</th>
+                <th class="px-6 py-4 font-bold uppercase text-[11px] tracking-wider">Grado</th>
+                <th class="px-6 py-4 font-bold uppercase text-[11px] tracking-wider">Teléfono</th>
+                <th class="px-6 py-4 font-bold uppercase text-[11px] tracking-wider">Correo</th>
+                <th class="px-6 py-4 font-bold uppercase text-[11px] tracking-wider">Cursos Asignados</th>
+                <th class="px-6 py-4 font-bold uppercase text-[11px] tracking-wider">Paralelos</th>
+                <th class="px-6 py-4 font-bold uppercase text-[11px] tracking-wider text-center">Total Est.</th>
               </tr>
             </thead>
             <tbody
-              class="divide-y divide-gray-100 dark:divide-slate-800/40 text-gray-700 dark:text-gray-300"
+              class="divide-y divide-gray-100 dark:divide-[#262626] text-gray-700 dark:text-gray-300"
             >
               <tr
                 v-for="fila in docentesPaginados"
                 :key="fila.numero"
-                class="hover:bg-gray-50/50 dark:hover:bg-slate-800/10"
+                class="hover:bg-gray-50/50 dark:hover:bg-white/5"
               >
                 <td class="px-6 py-4 font-bold text-gray-400">
                   {{ String(fila.numero).padStart(2, "0") }}
@@ -866,76 +1021,82 @@ function handleExportarWord() {
             </tbody>
           </table>
         </div>
-
-        <!-- RESUMEN_EJECUTIVO_GESTION Dashboard -->
         <div
           v-else-if="
             tipoReporte === 'RESUMEN_EJECUTIVO_GESTION' && datosResumen
           "
           class="p-6 space-y-8"
         >
-          <!-- 4 KPIs Grid -->
           <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
             <div
-              class="bg-gray-50 dark:bg-[#1a1a1a] border border-gray-100 dark:border-[#262626] p-5 rounded-2xl"
+              class="border border-gray-100 dark:border-[#262626] p-5 rounded-2xl"
+              style="background: var(--color-background-secondary)"
             >
               <div
                 class="text-[9px] font-black uppercase tracking-[0.2em] text-gray-400 mb-1"
               >
                 Estudiantes Matriculados
               </div>
-              <div class="text-3xl font-black text-gray-900 dark:text-white leading-none">
+              <div
+                class="text-3xl font-black text-gray-900 dark:text-white leading-none"
+              >
                 {{ datosResumen.kpis.totalMatriculados }}
               </div>
             </div>
-
             <div
-              class="bg-gray-50 dark:bg-[#1a1a1a] border border-gray-100 dark:border-[#262626] p-5 rounded-2xl"
+              class="border border-gray-100 dark:border-[#262626] p-5 rounded-2xl"
+              style="background: var(--color-background-secondary)"
             >
               <div
                 class="text-[9px] font-black uppercase tracking-[0.2em] text-gray-400 mb-1"
               >
                 Docentes Activos
               </div>
-              <div class="text-3xl font-black text-gray-900 dark:text-white leading-none">
+              <div
+                class="text-3xl font-black text-gray-900 dark:text-white leading-none"
+              >
                 {{ datosResumen.kpis.totalDocentes }}
               </div>
             </div>
-
             <div
-              class="bg-gray-50 dark:bg-[#1a1a1a] border border-gray-100 dark:border-[#262626] p-5 rounded-2xl"
+              class="border border-gray-100 dark:border-[#262626] p-5 rounded-2xl"
+              style="background: var(--color-background-secondary)"
             >
               <div
                 class="text-[9px] font-black uppercase tracking-[0.2em] text-gray-400 mb-1"
               >
                 Cursos Impartidos
               </div>
-              <div class="text-3xl font-black text-gray-900 dark:text-white leading-none">
+              <div
+                class="text-3xl font-black text-gray-900 dark:text-white leading-none"
+              >
                 {{ datosResumen.kpis.totalCursos }}
               </div>
             </div>
-
             <div
-              class="bg-gray-50 dark:bg-[#1a1a1a] border border-gray-100 dark:border-[#262626] p-5 rounded-2xl"
+              class="border border-gray-100 dark:border-[#262626] p-5 rounded-2xl"
+              style="background: var(--color-background-secondary)"
             >
               <div
                 class="text-[9px] font-black uppercase tracking-[0.2em] text-gray-400 mb-1"
               >
                 Paralelos Habilitados
               </div>
-              <div class="text-3xl font-black text-gray-900 dark:text-white leading-none">
+              <div
+                class="text-3xl font-black text-gray-900 dark:text-white leading-none"
+              >
                 {{ datosResumen.kpis.totalParalelos }}
               </div>
             </div>
           </div>
-
-          <!-- Double Columns Grid -->
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            <!-- Program Table -->
             <div
-              class="lg:col-span-8 bg-gray-50 dark:bg-[#1a1a1a] border border-gray-100 dark:border-[#262626] rounded-2xl overflow-hidden"
+              class="lg:col-span-8 border border-gray-100 dark:border-[#262626] rounded-2xl overflow-hidden"
+              style="background: var(--color-background-secondary)"
             >
-              <div class="px-5 py-4 border-b border-gray-100 dark:border-[#262626]">
+              <div
+                class="px-5 py-4 border-b border-gray-100 dark:border-[#262626]"
+              >
                 <h3
                   class="text-xs font-black uppercase tracking-wider text-gray-700 dark:text-gray-300"
                 >
@@ -943,9 +1104,10 @@ function handleExportarWord() {
                 </h3>
               </div>
               <div class="overflow-x-auto">
-                <table class="w-full text-left text-xs">
+                <table class="w-full text-left text-xs whitespace-nowrap">
                   <thead
-                    class="bg-gray-100 dark:bg-[#222] text-gray-500 dark:text-gray-400 font-bold uppercase text-[9px] tracking-wider border-b border-gray-200 dark:border-[#333]"
+                    class="border-b border-gray-200 dark:border-[#333]"
+                    style="background: var(--color-background-primary); color: var(--color-text-tertiary)"
                   >
                     <tr>
                       <th class="px-5 py-3.5">Programa de Estudio</th>
@@ -954,7 +1116,9 @@ function handleExportarWord() {
                       <th class="px-5 py-3.5 text-right">Matriculados</th>
                     </tr>
                   </thead>
-                  <tbody class="divide-y divide-gray-100 dark:divide-[#262626] text-gray-700 dark:text-gray-300">
+                  <tbody
+                    class="divide-y divide-gray-100 dark:divide-[#262626] text-gray-700 dark:text-gray-300"
+                  >
                     <tr
                       v-for="prog in datosResumen.tablaPrograma"
                       :key="prog.programa"
@@ -981,12 +1145,10 @@ function handleExportarWord() {
                 </table>
               </div>
             </div>
-
-            <!-- Demographics and distribution info -->
             <div class="lg:col-span-4 space-y-6">
-              <!-- Gender stats -->
               <div
-                class="bg-gray-50 dark:bg-[#1a1a1a] border border-gray-100 dark:border-[#262626] p-5 rounded-2xl space-y-4"
+                class="border border-gray-100 dark:border-[#262626] p-5 rounded-2xl space-y-4"
+                style="background: var(--color-background-secondary)"
               >
                 <h3
                   class="text-xs font-black uppercase tracking-wider text-gray-700 dark:text-gray-300"
@@ -1062,10 +1224,9 @@ function handleExportarWord() {
                   </div>
                 </div>
               </div>
-
-              <!-- Turnos stats -->
               <div
-                class="bg-gray-50 dark:bg-[#1a1a1a] border border-gray-100 dark:border-[#262626] p-5 rounded-2xl space-y-4"
+                class="border border-gray-100 dark:border-[#262626] p-5 rounded-2xl space-y-4"
+                style="background: var(--color-background-secondary)"
               >
                 <h3
                   class="text-xs font-black uppercase tracking-wider text-gray-700 dark:text-gray-300"
@@ -1081,7 +1242,7 @@ function handleExportarWord() {
                       class="flex justify-between text-xs font-bold mb-1 text-gray-600 dark:text-gray-400"
                     >
                       <span class="capitalize">{{
-                        turno.toLowerCase()
+                        formatearTurno(turno).toLowerCase()
                       }}</span>
                       <span>{{ count }}</span>
                     </div>
@@ -1104,9 +1265,6 @@ function handleExportarWord() {
             </div>
           </div>
         </div>
-
-
-        <!-- Pagination for list-based reports -->
         <PaginationBar
           v-if="tipoReporte !== 'RESUMEN_EJECUTIVO_GESTION'"
           :total="totalDatos"
@@ -1116,8 +1274,6 @@ function handleExportarWord() {
         />
       </div>
     </div>
-
-    <!-- Empty state -->
     <div
       v-else
       class="bg-white dark:bg-[#161616] border border-gray-200 dark:border-[#222] rounded-2xl py-16 px-4 text-center shadow-sm"
@@ -1135,6 +1291,19 @@ function handleExportarWord() {
         "Generar Reporte" para visualizar el informe.
       </p>
     </div>
+    <ExportModal
+      :visible="modalExportVisible"
+      :formato="modalFormato"
+      :error="errorExport"
+      :url-documento="urlDocumentoPendiente"
+      :titulo="infoReporte?.titulo"
+      :periodo-s="meta?.periodoNombre"
+      :generado-en="meta?.generadoEn"
+      :columnas="previewColumnas"
+      :filas="previewFilas"
+      @close="cerrarModal"
+      @descargar="handleDescargarModal"
+    />
   </div>
 </template>
 

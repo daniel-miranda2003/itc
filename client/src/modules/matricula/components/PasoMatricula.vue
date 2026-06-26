@@ -11,7 +11,11 @@ import {
 } from "lucide-vue-next";
 import Select from "primevue/select";
 import RadioButton from "primevue/radiobutton";
-import type { CursoSelect, ParaleloSelect, Estudiante } from "@/modules/matricula/types";
+import type {
+  CursoSelect,
+  ParaleloSelect,
+  Estudiante,
+} from "@/modules/matricula/types";
 
 const props = defineProps<{
   cursos: CursoSelect[];
@@ -104,14 +108,19 @@ function formatDateRaw(raw: string | undefined): string {
   }
 }
 
-// --- Schedule conflict detection ---
-function timesOverlap(aStart: string, aEnd: string, bStart: string, bEnd: string): boolean {
+function timesOverlap(
+  aStart: string,
+  aEnd: string,
+  bStart: string,
+  bEnd: string,
+): boolean {
   return aStart < bEnd && aEnd > bStart;
 }
 
-const selectedCursoPeriodoId = computed(() => selectedCursoObj.value?.periodoId ?? null);
+const selectedCursoPeriodoId = computed(
+  () => selectedCursoObj.value?.periodoId ?? null,
+);
 
-/** Returns the conflicting course name if the paralelo has a schedule conflict with the student's active enrollments in the same gestión, or null if no conflict. */
 function getParaleloConflict(p: ParaleloSelect): string | null {
   if (!props.existingStudent?.matriculas?.length) return null;
   if (!selectedCursoPeriodoId.value) return null;
@@ -124,18 +133,20 @@ function getParaleloConflict(p: ParaleloSelect): string | null {
     const curso = matricula.paralelo?.cursos;
     if (!curso) continue;
 
-    // Only check same gestión
     const existingPeriodoId = curso.periodos_academicos?.id;
-    if (!existingPeriodoId || existingPeriodoId !== selectedCursoPeriodoId.value) continue;
-
-    // Skip finished courses
+    if (
+      !existingPeriodoId ||
+      existingPeriodoId !== selectedCursoPeriodoId.value
+    )
+      continue;
     if (curso.fechaFin && new Date(curso.fechaFin) < now) continue;
-
-    // Check horario overlap
     const existingHorarios = matricula.paralelo?.horarios ?? [];
     for (const h1 of p.horarios) {
       for (const h2 of existingHorarios) {
-        if (h1.diaSemana === h2.diaSemana && timesOverlap(h1.horaInicio, h1.horaFin, h2.horaInicio, h2.horaFin)) {
+        if (
+          h1.diaSemana === h2.diaSemana &&
+          timesOverlap(h1.horaInicio, h1.horaFin, h2.horaInicio, h2.horaFin)
+        ) {
           return curso.nombre;
         }
       }
@@ -170,7 +181,11 @@ function getParaleloConflict(p: ParaleloSelect): string | null {
         :loading="loadingCursos"
         optionLabel="nombre"
         filter
-        :filterFields="['nombre', 'programas.nombre', 'periodos_academicos.nombre']"
+        :filterFields="[
+          'nombre',
+          'programas.nombre',
+          'periodos_academicos.nombre',
+        ]"
         filterPlaceholder="Buscar por nombre, programa o periodo..."
         :class="selectClass('cursoId')"
         panelClass="!rounded-xl !p-1.5 !w-[520px] !shadow-xl !border !border-gray-100 dark:!border-white/10"
@@ -185,34 +200,66 @@ function getParaleloConflict(p: ParaleloSelect): string | null {
             class="px-4 py-3 rounded-xl hover:bg-gray-50 dark:hover:bg-white/5 transition-colors cursor-pointer border-b border-gray-50 dark:border-white/5 last:border-b-0"
           >
             <div class="flex items-center gap-2.5 mb-1.5">
-              <div class="w-8 h-8 rounded-lg bg-primary-100 dark:bg-primary-900/30 flex items-center justify-center shrink-0">
-                <BookOpen class="w-4 h-4 text-primary-600 dark:text-primary-400" />
+              <div
+                class="w-8 h-8 rounded-lg bg-primary-100 dark:bg-primary-900/30 flex items-center justify-center shrink-0"
+              >
+                <BookOpen
+                  class="w-4 h-4 text-primary-600 dark:text-primary-400"
+                />
               </div>
               <div class="min-w-0 flex-1">
                 <span
                   class="text-sm font-bold text-gray-800 dark:text-white block truncate"
-                >{{ slotProps.option.nombre }}</span
+                  >{{ slotProps.option.nombre }}</span
                 >
               </div>
             </div>
-            <div class="flex items-center justify-between gap-2 text-[11px] text-gray-500 dark:text-gray-400 ml-[2.625rem]">
+            <div
+              class="flex items-center justify-between gap-2 text-[11px] text-gray-500 dark:text-gray-400 ml-[2.625rem]"
+            >
               <div class="flex items-center gap-x-3 gap-y-1 flex-wrap min-w-0">
-                <span v-if="slotProps.option.programas?.nombre" class="inline-flex items-center gap-1">
+                <span
+                  v-if="slotProps.option.programas?.nombre"
+                  class="inline-flex items-center gap-1"
+                >
                   <span class="w-1 h-1 rounded-full bg-primary-400"></span>
                   {{ slotProps.option.programas.nombre }}
                 </span>
-                <span v-if="slotProps.option.periodos_academicos?.nombre" class="inline-flex items-center gap-1">
+                <span
+                  v-if="slotProps.option.periodos_academicos?.nombre"
+                  class="inline-flex items-center gap-1"
+                >
                   <span class="w-1 h-1 rounded-full bg-amber-400"></span>
                   {{ slotProps.option.periodos_academicos.nombre }}
                 </span>
               </div>
               <div class="flex items-center gap-3 shrink-0">
-                <span v-if="formatDateRaw(slotProps.option.fechaInicioRaw || slotProps.option.fechaInicio)" class="inline-flex items-center gap-1 whitespace-nowrap">
+                <span
+                  v-if="
+                    formatDateRaw(
+                      slotProps.option.fechaInicioRaw ||
+                        slotProps.option.fechaInicio,
+                    )
+                  "
+                  class="inline-flex items-center gap-1 whitespace-nowrap"
+                >
                   <Calendar class="w-3 h-3 text-gray-400" />
-                  {{ formatDateRaw(slotProps.option.fechaInicioRaw || slotProps.option.fechaInicio) }}
+                  {{
+                    formatDateRaw(
+                      slotProps.option.fechaInicioRaw ||
+                        slotProps.option.fechaInicio,
+                    )
+                  }}
                 </span>
-                <span class="text-xs font-black text-primary-600 dark:text-primary-400 whitespace-nowrap bg-primary-50 dark:bg-primary-900/20 px-2.5 py-1 rounded-lg">
-                  Bs. {{ typeof slotProps.option.costo === "number" ? slotProps.option.costo.toFixed(2) : Number(slotProps.option.costo || 0).toFixed(2) }}
+                <span
+                  class="text-xs font-black text-primary-600 dark:text-primary-400 whitespace-nowrap bg-primary-50 dark:bg-primary-900/20 px-2.5 py-1 rounded-lg"
+                >
+                  Bs.
+                  {{
+                    typeof slotProps.option.costo === "number"
+                      ? slotProps.option.costo.toFixed(2)
+                      : Number(slotProps.option.costo || 0).toFixed(2)
+                  }}
                 </span>
               </div>
             </div>
@@ -351,7 +398,7 @@ function getParaleloConflict(p: ParaleloSelect): string | null {
           v-else-if="matriculaForm.paraleloId === p.id"
           :class="[
             'absolute -top-2 -right-2 text-white text-[9px] font-black uppercase px-2 py-0.5 rounded-full tracking-wider',
-            getParaleloConflict(p) ? 'bg-amber-500' : 'bg-primary-500'
+            getParaleloConflict(p) ? 'bg-amber-500' : 'bg-primary-500',
           ]"
         >
           Seleccionado
@@ -359,7 +406,9 @@ function getParaleloConflict(p: ParaleloSelect): string | null {
 
         <div class="flex items-center gap-2 mb-2">
           <User class="w-4 h-4 text-primary-500" />
-          <span class="text-sm font-bold text-gray-800 dark:text-white">{{ p.nombre }}</span>
+          <span class="text-sm font-bold text-gray-800 dark:text-white">{{
+            p.nombre
+          }}</span>
           <span
             class="text-xs px-2 py-0.5 rounded-full bg-primary-100 dark:bg-primary-900/30 text-primary-700 dark:text-primary-400 font-semibold"
           >
@@ -371,7 +420,9 @@ function getParaleloConflict(p: ParaleloSelect): string | null {
           <div class="flex items-center gap-1">
             <span>Docente:</span>
             <span class="font-semibold text-gray-700 dark:text-gray-300">
-              {{ p.docente ? `${p.docente.nombre} ${p.docente.apellido}` : "—" }}
+              {{
+                p.docente ? `${p.docente.nombre} ${p.docente.apellido}` : "—"
+              }}
             </span>
           </div>
           <div class="flex items-center gap-1">
@@ -415,8 +466,11 @@ function getParaleloConflict(p: ParaleloSelect): string | null {
             class="flex items-start gap-1.5 mt-2 pt-2 border-t border-amber-200 dark:border-amber-700/40"
           >
             <AlertTriangle class="w-3.5 h-3.5 text-amber-500 shrink-0 mt-0.5" />
-            <span class="text-amber-600 dark:text-amber-400 font-semibold leading-tight">
-              Conflicto con <span class="font-black">{{ getParaleloConflict(p) }}</span>
+            <span
+              class="text-amber-600 dark:text-amber-400 font-semibold leading-tight"
+            >
+              Conflicto con
+              <span class="font-black">{{ getParaleloConflict(p) }}</span>
             </span>
           </div>
         </div>

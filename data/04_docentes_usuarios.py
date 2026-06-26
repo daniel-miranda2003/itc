@@ -53,7 +53,7 @@ try:
         ci = generar_ci_unico(usados_ci)
         telefono = generar_telefono()
         correo = generar_correo_docente_unico(nombre, apellido, usados_correo)
-        pass_hash = hash_password("Columbia2024!")
+        pass_hash = hash_password("itc123*")
         lugar = random.choice(CIUDADES_DOCENTES)
         anio = random.randint(1968, 1990)
         mes = random.randint(1, 12)

@@ -47,7 +47,7 @@ export class RolController {
   ): Promise<void> {
     try {
       const data = createRolDto.parse(req.body);
-      const rol = await RolService.create(data);
+      const rol = await RolService.create(data, req.user?.id);
       created(res, rol, "Rol creado exitosamente");
     } catch (error: any) {
       if (error.message === "El rol ya existe") {
@@ -66,7 +66,8 @@ export class RolController {
     try {
       const id = req.params.id as string;
       const data = updateRolDto.parse(req.body);
-      const rol = await RolService.update(id, data);
+      console.log("[ROL UPDATE] userId:", (req.user as any)?.id, "tipo:", (req.user as any)?.tipo);
+      const rol = await RolService.update(id, data, (req.user as any)?.id);
       ok(res, rol, "Rol actualizado exitosamente");
     } catch (error: any) {
       if (

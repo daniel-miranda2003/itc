@@ -1,4 +1,3 @@
-/* PrimeVue DataTable — listados CRUD (solo tabla) */
 .table-datatable.p-datatable {
   font-weight: 400;
 }
@@ -113,7 +112,9 @@
   color: var(--color-text-secondary);
   cursor: pointer;
   padding: 0;
-  transition: background-color 120ms ease, color 120ms ease;
+  transition:
+    background-color 120ms ease,
+    color 120ms ease;
 }
 
 .table-row-action-btn:hover {
@@ -230,7 +231,10 @@
   padding: 6px 14px;
   border-radius: 20px;
   cursor: pointer;
-  transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease;
+  transition:
+    background-color 120ms ease,
+    color 120ms ease,
+    border-color 120ms ease;
 }
 
 .table-chip:hover {

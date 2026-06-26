@@ -1,6 +1,7 @@
 import nodemailer from "nodemailer";
 import { env } from "@/config/env";
 import { getWelcomeUserTemplate } from "@/modules/mail/templates/welcomeUser";
+import { getMfaCodeTemplate } from "@/modules/mail/templates/mfaCode";
 
 const transporter = nodemailer.createTransport({
   host: env.SMTP_HOST,
@@ -25,6 +26,22 @@ export class MailService {
       console.log(`Correo enviado a ${email}`);
     } catch (error) {
       console.error("Error enviando correo:", error);
+      throw error;
+    }
+  }
+
+  static async sendMfaCode(email: string, codigo: string, nombreUsuario: string) {
+    const html = getMfaCodeTemplate(codigo, nombreUsuario);
+    try {
+      await transporter.sendMail({
+        from: `"${env.APP_NAME}" <${env.SMTP_FROM}>`,
+        to: email,
+        subject: `Tu código de verificación - ${env.APP_NAME}`,
+        html,
+      });
+      console.log(`Código MFA enviado a ${email}`);
+    } catch (error) {
+      console.error("Error enviando código MFA:", error);
       throw error;
     }
   }

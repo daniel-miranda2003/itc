@@ -28,7 +28,12 @@ export function useAulas() {
       };
       const response = await aulaService.getAll(params);
       const apiData = response.data as any;
-      if (apiData && apiData.success && apiData.data && Array.isArray(apiData.data.aulas)) {
+      if (
+        apiData &&
+        apiData.success &&
+        apiData.data &&
+        Array.isArray(apiData.data.aulas)
+      ) {
         items.value = apiData.data.aulas as Aula[];
       } else if (apiData && Array.isArray(apiData.data)) {
         items.value = apiData.data as Aula[];
@@ -50,7 +55,7 @@ export function useAulas() {
     }
   };
 
-interface SortEvent {
+  interface SortEvent {
     sortField: string | undefined;
     sortOrder: number | undefined;
   }
@@ -72,7 +77,11 @@ interface SortEvent {
 
   fetchItems();
 
-  watch(() => lazyParams.filters, () => onFilter(), { deep: true });
+  watch(
+    () => lazyParams.filters,
+    () => onFilter(),
+    { deep: true },
+  );
 
   return {
     items,

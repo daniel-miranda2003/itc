@@ -6,6 +6,7 @@ import passport from "passport";
 import cookieParser from "cookie-parser";
 import path from "path";
 import { errorMiddleware } from "@/middlewares/error.middleware";
+import { securityAuditMiddleware } from "@/middlewares/securityAudit.middleware";
 import { env } from "@/config/env";
 import "@/config/passport";
 import router from "@/routes/index";
@@ -26,13 +27,49 @@ app.use(
     credentials: true,
   }),
 );
-app.use(helmet({ crossOriginResourcePolicy: { policy: "cross-origin" } }));
+app.use(
+  helmet({
+    contentSecurityPolicy: {
+      directives: {
+        defaultSrc: ["'self'"],
+        scriptSrc: ["'self'"],
+        styleSrc: ["'self'", "'unsafe-inline'"],
+        imgSrc: ["'self'", "data:", "blob:"],
+        connectSrc: ["'self'"],
+        fontSrc: ["'self'"],
+        objectSrc: ["'none'"],
+        mediaSrc: ["'none'"],
+        frameSrc: ["'none'"],
+        baseUri: ["'self'"],
+        formAction: ["'self'"],
+        ...(env.NODE_ENV === "production" && {
+          upgradeInsecureRequests: [],
+        }),
+      },
+    },
+    hsts: env.NODE_ENV === "production"
+      ? { maxAge: 31536000, includeSubDomains: true, preload: true }
+      : false,
+    referrerPolicy: { policy: "strict-origin-when-cross-origin" },
+    crossOriginResourcePolicy: { policy: "same-origin" },
+    crossOriginOpenerPolicy: { policy: "same-origin" },
+    crossOriginEmbedderPolicy: false,
+    frameguard: { action: "deny" },
+    noSniff: true,
+    xssFilter: true,
+    hidePoweredBy: true,
+    permittedCrossDomainPolicies: { permittedPolicies: "none" },
+  }),
+);
 app.use(morgan(cleanLogFormat));
 app.use(express.json());
 app.use(cookieParser());
 app.use(passport.initialize());
+app.use(securityAuditMiddleware);
 app.use("/storage", (req, res, next) => {
   res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("Content-Disposition", "inline");
   next();
 }, express.static(path.join(process.cwd(), "storage")));
 app.use("/api", router);

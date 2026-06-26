@@ -507,7 +507,7 @@ watch(fechaFinVal, (newVal) => {
                 class="text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em] ml-1"
                 >Programa Académico *</label
               >
-               <Select
+              <Select
                 v-model="cursoForm.programaId"
                 :options="programas"
                 optionLabel="nombre"
@@ -516,9 +516,11 @@ watch(fechaFinVal, (newVal) => {
                 class="w-full !rounded-2xl"
                 :class="{ 'p-invalid': getFieldError('programaId') }"
               />
-              <small v-if="getFieldError('programaId')" class="text-red-500 ml-1">{{
-                getFieldError("programaId")
-              }}</small>
+              <small
+                v-if="getFieldError('programaId')"
+                class="text-red-500 ml-1"
+                >{{ getFieldError("programaId") }}</small
+              >
             </div>
 
             <!-- Periodo -->
@@ -536,9 +538,11 @@ watch(fechaFinVal, (newVal) => {
                 class="w-full !rounded-2xl"
                 :class="{ 'p-invalid': getFieldError('periodoId') }"
               />
-              <small v-if="getFieldError('periodoId')" class="text-red-500 ml-1">{{
-                getFieldError("periodoId")
-              }}</small>
+              <small
+                v-if="getFieldError('periodoId')"
+                class="text-red-500 ml-1"
+                >{{ getFieldError("periodoId") }}</small
+              >
             </div>
 
             <!-- Costo -->
@@ -588,9 +592,11 @@ watch(fechaFinVal, (newVal) => {
                   >
                 </div>
               </div>
-              <small v-if="getFieldError('modalidadId')" class="text-red-500 ml-1">{{
-                getFieldError("modalidadId")
-              }}</small>
+              <small
+                v-if="getFieldError('modalidadId')"
+                class="text-red-500 ml-1"
+                >{{ getFieldError("modalidadId") }}</small
+              >
             </div>
 
             <!-- Fechas -->
@@ -606,9 +612,11 @@ watch(fechaFinVal, (newVal) => {
                 inputClass="!py-4 !rounded-2xl !bg-gray-50 dark:!bg-[#1a1a1a] !border-none"
                 :class="{ 'p-invalid': getFieldError('fechaInicio') }"
               />
-              <small v-if="getFieldError('fechaInicio')" class="text-red-500 ml-1">{{
-                getFieldError("fechaInicio")
-              }}</small>
+              <small
+                v-if="getFieldError('fechaInicio')"
+                class="text-red-500 ml-1"
+                >{{ getFieldError("fechaInicio") }}</small
+              >
             </div>
 
             <div class="flex flex-col gap-2.5">

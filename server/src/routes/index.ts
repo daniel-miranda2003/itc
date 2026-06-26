@@ -19,6 +19,7 @@ import adminPanelRoutes from "@/modules/admin-panel/adminPanel.routes";
 import auditoriaRoutes from "@/modules/auditoria/auditoria.routes";
 import sesionesRoutes from "@/modules/sesiones/sesion.routes";
 import reportesRoutes from "@/modules/reportes/reporte.routes";
+import backupRoutes from "@/modules/backups/backup.routes";
 
 const router = Router();
 
@@ -46,5 +47,6 @@ router.use("/dashboard", dashboardRoutes);
 router.use("/auditoria", auditoriaRoutes);
 router.use("/sesiones", sesionesRoutes);
 router.use("/reportes", reportesRoutes);
+router.use("/backups", backupRoutes);
 
 export default router;

@@ -33,9 +33,12 @@ import { estadoChips } from "@/shared/constants/table";
 import { rolService } from "../services/rolService";
 import type { Rol, RolForm } from "../types";
 import { usePermisos } from "@/modules/permisos/composables/usePermisos";
+import PermisoBadge from "@/shared/components/PermisoBadge.vue";
+import { usePermiso } from "@/shared/composables/usePermiso";
 const toast = useToast();
 const { roles, loading, lazyParams, isTableView, fetchRoles, onSort } = useRoles();
 const { permisos, fetchPermisos } = usePermisos();
+const { tiene } = usePermiso();
 
 const estadoChipItems = estadoChips();
 
@@ -232,15 +235,18 @@ const summaryMetrics = computed(() => {
     <header
       class="flex flex-col md:flex-row md:items-center justify-between gap-6"
     >
-      <div>
-        <h1
-          class="text-3xl font-black text-gray-900 dark:text-white tracking-tight"
-        >
-          Gestión de Roles
-        </h1>
-        <p class="text-gray-500 dark:text-gray-400 font-medium mt-1">
-          Administración de perfiles y accesos.
-        </p>
+      <div class="flex items-center gap-3">
+        <div>
+          <h1
+            class="text-3xl font-black text-gray-900 dark:text-white tracking-tight"
+          >
+            Gestión de Roles
+          </h1>
+          <p class="text-gray-500 dark:text-gray-400 font-medium mt-1">
+            Administración de perfiles y accesos.
+          </p>
+        </div>
+        <PermisoBadge v-if="!tiene('ROLES_CREAR', 'ROLES_EDITAR', 'ROLES_ESTADO')" />
       </div>
 
       <div class="flex items-center gap-3">
@@ -273,6 +279,7 @@ const summaryMetrics = computed(() => {
           </Button>
         </div>
         <Button
+          v-if="tiene('ROLES_CREAR')"
           @click="openNew"
           label="Nuevo Rol"
           class="!bg-[var(--p-primary-900)] dark:!bg-white !text-white dark:!text-[var(--p-primary-900)] !border-none !rounded-xl !px-6 !py-3 !font-black !shadow-lg hover:!scale-105 transition-transform shrink-0"
@@ -283,7 +290,7 @@ const summaryMetrics = computed(() => {
     </header>
 
     <div
-      v-if="selectedRoles.length > 0"
+      v-if="selectedRoles.length > 0 && tiene('ROLES_ESTADO')"
       class="p-4 bg-gray-900 dark:bg-white rounded-2xl flex items-center justify-between shadow-2xl animate-in slide-in-from-top duration-500"
     >
       <div class="flex items-center gap-4 text-white dark:text-gray-900">
@@ -376,6 +383,7 @@ const summaryMetrics = computed(() => {
           responsiveLayout="scroll"
         >
           <Column
+            v-if="tiene('ROLES_ESTADO')"
             selectionMode="multiple"
             headerStyle="width: 4rem; padding-left: 1.5rem"
           ></Column>
@@ -400,7 +408,8 @@ const summaryMetrics = computed(() => {
             <template #body="slotProps">
               <StatusPill
                 :active="slotProps.data.estado"
-                @click="confirmToggleStatus(slotProps.data)"
+                :readonly="!tiene('ROLES_ESTADO')"
+                @click="tiene('ROLES_ESTADO') && confirmToggleStatus(slotProps.data)"
               />
             </template>
           </Column>
@@ -438,6 +447,7 @@ const summaryMetrics = computed(() => {
           <Column header="" headerStyle="width: 7.5rem; text-align: right">
             <template #body="slotProps">
               <RowActions
+                :showEdit="tiene('ROLES_EDITAR')"
                 @view="viewRol(slotProps.data)"
                 @edit="editRol(slotProps.data)"
               />
@@ -528,7 +538,7 @@ const summaryMetrics = computed(() => {
             </div>
 
             <div class="mt-auto flex items-center justify-between pt-3 border-t border-gray-50 dark:border-white/5">
-              <button @click.stop="confirmToggleStatus(rol)" class="flex items-center gap-1.5 cursor-pointer">
+              <button @click.stop="tiene('ROLES_ESTADO') && confirmToggleStatus(rol)" class="flex items-center gap-1.5 cursor-pointer">
                 <ToggleSwitch :modelValue="rol.estado" :readonly="true" class="scale-75 pointer-events-none" />
                 <span :class="['text-xs font-black uppercase transition-colors', rol.estado ? 'text-[#1D9E75]' : 'text-gray-400']">{{ rol.estado ? "Activo" : "Inactivo" }}</span>
               </button>
@@ -537,7 +547,7 @@ const summaryMetrics = computed(() => {
                   <Eye class="w-3.5 h-3.5 shrink-0" />
                   <span>Ver</span>
                 </button>
-                <button @click.stop="editRol(rol)" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-gray-900 dark:bg-white text-white dark:text-gray-900 text-xs font-black hover:opacity-80 transition-opacity border border-transparent">
+                <button v-if="tiene('ROLES_EDITAR')" @click.stop="editRol(rol)" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-gray-900 dark:bg-white text-white dark:text-gray-900 text-xs font-black hover:opacity-80 transition-opacity border border-transparent">
                   <Edit2 class="w-3.5 h-3.5 shrink-0" />
                   <span>Editar</span>
                 </button>

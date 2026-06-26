@@ -12,6 +12,10 @@ import FiltrosAuditoria from "@/features/auditoria/components/FiltrosAuditoria.v
 import DetalleEvento from "@/features/auditoria/components/DetalleEvento.vue";
 import RowsPerPage from "@/shared/components/table/RowsPerPage.vue";
 import PaginationBar from "@/shared/components/table/PaginationBar.vue";
+import PermisoBadge from "@/shared/components/PermisoBadge.vue";
+import { usePermiso } from "@/shared/composables/usePermiso";
+
+const { tiene } = usePermiso();
 
 const {
   eventos,

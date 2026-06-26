@@ -3,7 +3,20 @@ import { db } from "@/config/db";
 
 const RUTAS_EXCLUIDAS = ["/api/health"];
 
-const CAMPOS_SENSIBLES = new Set(["contrasena", "password", "token", "secreto"]);
+const CAMPOS_SENSIBLES = new Set([
+  "contrasena",
+  "password",
+  "token",
+  "secreto",
+  "contrasenaActual",
+  "contrasenaNueva",
+  "codigo",
+  "tokenTemporal",
+  "codigoHash",
+  "secret",
+  "apiKey",
+  "refreshToken",
+]);
 
 function sanitizarCarga(body: Record<string, any>): Record<string, any> {
   if (!body || typeof body !== "object") return body;
@@ -43,8 +56,8 @@ export const auditoriaMiddleware = (req: Request, res: Response, next: NextFunct
           actualizadoEn: new Date(),
         },
       });
-    } catch {
-      // ignore audit logging errors
+    } catch (error) {
+      console.error("[AuditoriaMiddleware] Error registrando evento de auditoría:", error);
     }
   });
 

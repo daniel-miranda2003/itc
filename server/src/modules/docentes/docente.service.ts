@@ -1,5 +1,6 @@
 import bcrypt from "bcryptjs";
 import { env } from "@/config/env";
+import { db } from "@/config/db";
 import { MailService } from "@/modules/mail/mail.service";
 import {
   CreateDocenteDto,
@@ -227,6 +228,102 @@ export class DocenteService {
   static async bulkDisable(ids: string[]) {
     const result = await DocenteRepository.updateMany(ids, { estado: false });
     return { modified: result.count };
+  }
+
+  static async getDetalle(id: string) {
+    const docente = await DocenteRepository.findById(id);
+    if (!docente) throw new Error("Docente no encontrado");
+
+    const paralelos = await db.paralelos.findMany({
+      where: { docenteId: id, estado: true },
+      include: {
+        cursos: {
+          include: {
+            modalidades: { select: { nombre: true } },
+            programas: { select: { nombre: true } },
+            periodos_academicos: { select: { nombre: true } },
+          },
+        },
+        horarios_curso: {
+          include: {
+            aulas: { select: { id: true, nombre: true, codigo: true } },
+          },
+          orderBy: [{ diaSemana: "asc" }, { horaInicio: "asc" }],
+        },
+        _count: { select: { matriculas: { where: { estado: true } } } },
+      },
+      orderBy: [{ cursos: { nombre: "asc" } }, { nombre: "asc" }],
+    });
+
+    const actividades = await db.actividades.findMany({
+      where: { docenteId: id, estado: true },
+      include: {
+        paralelos: { select: { id: true, nombre: true, codigo: true } },
+        _count: { select: { calificaciones: true } },
+      },
+      orderBy: { creadoEn: "desc" },
+    });
+
+    const totalEstudiantes = paralelos.reduce(
+      (sum, p) => sum + (p._count?.matriculas ?? 0),
+      0,
+    );
+
+    const actividadesPublicadas = actividades.filter((a) => a.publicada).length;
+
+    const paralelosData = paralelos.map((p) => ({
+      id: p.id,
+      codigo: p.codigo,
+      nombre: p.nombre,
+      turno: p.turno,
+      capacidadMaxima: p.capacidadMaxima,
+      cursoId: p.cursoId,
+      cursoNombre: p.cursos?.nombre ?? "",
+      descripcion: p.cursos?.descripcion ?? "",
+      costo: p.cursos?.costo?.toString() ?? "0",
+      fechaInicio: p.cursos?.fechaInicio?.toISOString() ?? null,
+      fechaFin: p.cursos?.fechaFin?.toISOString() ?? null,
+      modalidad: p.cursos?.modalidades?.nombre ?? "",
+      programa: p.cursos?.programas?.nombre ?? "",
+      periodo: p.cursos?.periodos_academicos?.nombre ?? "",
+      horarios: p.horarios_curso.map((h) => ({
+        id: h.id,
+        diaSemana: h.diaSemana,
+        horaInicio: h.horaInicio,
+        horaFin: h.horaFin,
+        aulaId: h.aulaId,
+        aulaNombre: h.aulas?.nombre ?? "",
+        aulaCodigo: h.aulas?.codigo ?? "",
+      })),
+      estudiantesCount: p._count?.matriculas ?? 0,
+    }));
+
+    const actividadesData = actividades.map((a) => ({
+      id: a.id,
+      titulo: a.titulo,
+      descripcion: a.descripcion,
+      tipo: a.tipo,
+      pesoPct: a.pesoPct ? Number(a.pesoPct) : null,
+      fechaEntrega: a.fechaEntrega?.toISOString() ?? null,
+      publicada: a.publicada,
+      creadoEn: a.creadoEn.toISOString(),
+      paraleloId: a.paraleloId,
+      paraleloNombre: a.paralelos?.nombre ?? "",
+      paraleloCodigo: a.paralelos?.codigo ?? "",
+      calificacionesCount: a._count?.calificaciones ?? 0,
+    }));
+
+    return {
+      docente: serializeDocente(docente),
+      resumen: {
+        totalParalelos: paralelos.length,
+        totalEstudiantes,
+        totalActividades: actividades.length,
+        actividadesPublicadas,
+      },
+      paralelos: paralelosData,
+      actividades: actividadesData,
+    };
   }
 
   private static generatePassword(): string {

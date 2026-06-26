@@ -32,7 +32,6 @@ export class ReporteService {
   }) {
     const raw = await ReporteRepository.findMatriculados(params);
 
-    // Get unique paralelo IDs and fetch approval data in bulk
     const paraleloIds = [...new Set(raw.map((m) => m.paraleloId))];
     const aprobacionMap =
       await ReporteRepository.findAprobacionPorParalelos(paraleloIds);
@@ -55,7 +54,6 @@ export class ReporteService {
           ? `${m.paralelos.docentes.apellido} ${m.paralelos.docentes.nombre}`
           : "",
         estadoMatricula: m.estado ? "Activo" : "Inactivo",
-        // Approval fields — null means no calificaciones/asistencias yet
         aprobado: aprobacion?.aprobado ?? null,
         notaFinal: aprobacion?.notaFinal ?? null,
         pctAsistencia: aprobacion?.pctAsistencia ?? null,

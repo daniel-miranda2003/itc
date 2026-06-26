@@ -4,6 +4,7 @@ import type {
   CreateDocenteResponse,
   UpdateDocenteRequest,
   Docente,
+  DocenteDetalle,
 } from "@/modules/docentes/types";
 
 interface ApiResponse<T> {
@@ -54,6 +55,11 @@ export const docenteService = {
 
   getById: async (id: string): Promise<ApiResponse<Docente>> => {
     const response = await apiClient.get(`/docentes/${id}`);
+    return response.data;
+  },
+
+  getDetalle: async (id: string): Promise<ApiResponse<DocenteDetalle>> => {
+    const response = await apiClient.get(`/docentes/detalle/${id}`);
     return response.data;
   },
 };

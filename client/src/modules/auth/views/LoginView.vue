@@ -1,17 +1,30 @@
 <script setup lang="ts">
-import { ref, onMounted } from "vue";
+import { ref, computed, onMounted } from "vue";
 import { useAuth } from "@/modules/auth/composables/useAuth";
 import InputText from "primevue/inputtext";
+import InputOtp from "primevue/inputotp";
 import Password from "primevue/password";
 import Button from "primevue/button";
 import Card from "primevue/card";
 import IconField from "primevue/iconfield";
 import InputIcon from "primevue/inputicon";
 import Checkbox from "primevue/checkbox";
-import { Mail, Lock } from "lucide-vue-next";
+import ToggleSwitch from "primevue/toggleswitch";
+import { Mail, Lock, ShieldCheck } from "lucide-vue-next";
+import { usePasswordValidation } from "@/shared/composables/usePasswordValidation";
+import PasswordStrength from "@/shared/components/PasswordStrength.vue";
 
-const { email, password, rememberMe, isLoading, errorMessage, handleLogin } =
-  useAuth();
+const {
+  email, password, isLoading, errorMessage, rememberMe,
+  step, mfaCodigo, setupPassword, activarMfaSetup, reenviando,
+  handleLogin, handleVerificarMfa, handleReenviarCodigo, handleCompletarSetup,
+} = useAuth();
+
+const setupPasswordRules = usePasswordValidation(setupPassword);
+
+const emailTouched = ref(false);
+const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const isEmailInvalid = computed(() => emailTouched.value && email.value.length > 0 && !emailRegex.test(email.value));
 
 const pathData = [
   "M-380 -189C-380 -189 -312 216 152 343C616 470 684 875 684 875",
@@ -47,8 +60,8 @@ onMounted(() => {
     const len = path.getTotalLength();
     path.style.setProperty("--len", String(Math.max(len, 1)));
     path.style.animationName = isDark ? "waveDark" : "wave";
-    path.style.animationDuration = `${8 + (i % 3) * 2}s`;
-    path.style.animationDelay = `${i * 0.8}s`;
+    path.style.animationDuration = `${4 + (i % 3) * 1}s`;
+    path.style.animationDelay = `${i * 0.4}s`;
     path.style.animationTimingFunction = "linear";
     path.style.animationIterationCount = "infinite";
     path.style.animationFillMode = "both";
@@ -126,26 +139,18 @@ onMounted(() => {
       </g>
     </svg>
 
+    <!-- LOGIN STEP -->
     <Card
+      v-if="step === 'login'"
       class="relative w-full max-w-[420px] shadow-2xl rounded-3xl overflow-hidden border border-gray-200 dark:border-[#222] bg-white dark:bg-[#161616]"
     >
       <template #title>
         <div class="text-center pt-4">
           <div class="flex justify-center mb-6">
-            <img
-              src="/images/logos/logo-dark-itc.webp"
-              alt="ITC Logo"
-              class="h-20 w-auto object-contain dark:hidden"
-            />
-            <img
-              src="/images/logos/logo-light-itc.webp"
-              alt="ITC Logo"
-              class="h-20 w-auto object-contain hidden dark:block"
-            />
+            <img src="/images/logos/logo-dark-itc.webp" alt="ITC Logo" class="h-20 w-auto object-contain dark:hidden" />
+            <img src="/images/logos/logo-light-itc.webp" alt="ITC Logo" class="h-20 w-auto object-contain hidden dark:block" />
           </div>
-          <h1
-            class="text-3xl font-extrabold text-gray-900 dark:text-white tracking-tight m-0"
-          >
+          <h1 class="text-3xl font-extrabold text-gray-900 dark:text-white tracking-tight m-0">
             Bienvenido de nuevo
           </h1>
           <p class="text-gray-500 dark:text-gray-400 text-sm font-medium mt-3">
@@ -154,20 +159,12 @@ onMounted(() => {
         </div>
       </template>
       <template #content>
-        <form
-          @submit.prevent="handleLogin"
-          class="flex flex-col gap-6 mt-4 px-2"
-        >
+        <form @submit.prevent="handleLogin" class="flex flex-col gap-6 mt-4 px-2">
           <div class="flex flex-col gap-2">
-            <label
-              for="email"
-              class="text-sm font-bold text-gray-700 dark:text-gray-300 ml-1"
-            >
-              Correo electrónico
-            </label>
+            <label for="email" class="text-sm font-bold text-gray-700 dark:text-gray-300 ml-1">Correo electrónico</label>
             <IconField iconPosition="left">
               <InputIcon class="flex items-center">
-                <Mail :size="18" class="text-gray-400" />
+                <Mail :size="18" :class="isEmailInvalid ? 'text-red-500' : 'text-gray-400'" />
               </InputIcon>
               <InputText
                 id="email"
@@ -176,18 +173,16 @@ onMounted(() => {
                 placeholder="Ingresa tu correo electrónico"
                 required
                 class="w-full"
+                :class="{ 'border-red-500 focus:border-red-500 focus:ring-red-500': isEmailInvalid }"
+                @blur="emailTouched = true"
                 :pt="{ root: { class: 'pl-10' } }"
               />
             </IconField>
+            <small v-if="isEmailInvalid" class="text-red-500 dark:text-red-400 ml-1">El formato del correo electrónico no es correcto</small>
           </div>
 
           <div class="flex flex-col gap-2">
-            <label
-              for="password"
-              class="text-sm font-bold text-gray-700 dark:text-gray-300 ml-1"
-            >
-              Contraseña
-            </label>
+            <label for="password" class="text-sm font-bold text-gray-700 dark:text-gray-300 ml-1">Contraseña</label>
             <IconField iconPosition="left">
               <InputIcon class="flex items-center z-10">
                 <Lock :size="18" class="text-gray-400" />
@@ -206,40 +201,133 @@ onMounted(() => {
                   input: { root: { class: 'w-full pl-10' } },
                 }"
               />
-            </IconField>
+              </IconField>
           </div>
 
           <div class="flex items-center justify-between">
             <div class="flex items-center gap-2 ml-1">
               <Checkbox v-model="rememberMe" inputId="rememberMe" binary />
-              <label
-                for="rememberMe"
-                class="text-sm font-medium text-gray-600 dark:text-gray-400 cursor-pointer select-none"
-              >
-                Recuérdame
-              </label>
+              <label for="rememberMe" class="text-sm font-medium text-gray-600 dark:text-gray-400 cursor-pointer select-none">Recuérdame</label>
             </div>
-            <a
-              href="#"
-              class="text-sm text-gray-900 hover:text-gray-700 dark:text-white dark:hover:text-gray-300 font-bold underline-offset-4 hover:underline transition-all"
-            >
-              ¿Olvidaste tu contraseña?
-            </a>
+            <a href="#" class="text-sm text-gray-900 hover:text-gray-700 dark:text-white dark:hover:text-gray-300 font-bold underline-offset-4 hover:underline transition-all">¿Olvidaste tu contraseña?</a>
           </div>
 
-          <div
-            v-if="errorMessage"
-            class="bg-red-50 dark:bg-red-900/30 text-red-600 dark:text-red-400 p-3 rounded-lg text-sm font-semibold text-center border border-red-200 dark:border-red-800/50 mt-2"
-          >
+          <div v-if="errorMessage" class="bg-red-50 dark:bg-red-900/30 text-red-600 dark:text-red-400 p-3 rounded-lg text-sm font-semibold text-center border border-red-200 dark:border-red-800/50 mt-2">
             {{ errorMessage }}
           </div>
 
-          <Button
-            type="submit"
-            :loading="isLoading"
-            label="Iniciar Sesión"
-            class="w-full mt-2 !py-3 !text-base !font-black !shadow-lg hover:!scale-[1.02] transition-all !bg-[var(--p-primary-900)] dark:!bg-white !text-white dark:!text-[var(--p-primary-900)] !border-none !rounded-xl"
-          />
+          <Button type="submit" :loading="isLoading" label="Iniciar Sesión" class="w-full mt-2 !py-3 !text-base !font-black !shadow-lg hover:!scale-[1.02] transition-all !bg-[var(--p-primary-900)] dark:!bg-white !text-white dark:!text-[var(--p-primary-900)] !border-none !rounded-xl" />
+        </form>
+      </template>
+    </Card>
+
+    <!-- MFA STEP -->
+    <Card
+      v-else-if="step === 'mfa'"
+      class="relative w-full max-w-[420px] shadow-2xl rounded-3xl overflow-hidden border border-gray-200 dark:border-[#222] bg-white dark:bg-[#161616]"
+    >
+      <template #title>
+        <div class="text-center pt-4">
+          <div class="flex justify-center mb-4">
+            <div class="w-16 h-16 rounded-2xl bg-primary-500/10 dark:bg-primary-400/10 flex items-center justify-center">
+              <ShieldCheck class="w-8 h-8 text-primary-600 dark:text-primary-400" />
+            </div>
+          </div>
+          <h1 class="text-2xl font-extrabold text-gray-900 dark:text-white tracking-tight m-0">
+            Verificación en dos pasos
+          </h1>
+          <p class="text-gray-500 dark:text-gray-400 text-sm font-medium mt-3">
+            Ingresa el código de 6 dígitos que enviamos a tu correo
+          </p>
+        </div>
+      </template>
+      <template #content>
+        <form @submit.prevent="handleVerificarMfa" class="flex flex-col gap-6 mt-4 px-2">
+          <div class="flex justify-center">
+            <InputOtp
+              v-model="mfaCodigo"
+              :length="6"
+              integerOnly
+              class="!gap-3"
+              :pt="{
+                root: { class: 'flex justify-center' },
+                input: { class: '!w-12 !h-14 !text-2xl !font-black !text-center !rounded-xl !border-2 !border-gray-200 dark:!border-gray-700 !bg-gray-50 dark:!bg-[#1a1a1a] focus:!border-primary-500 dark:focus:!border-primary-400' },
+              }"
+            />
+          </div>
+
+          <div v-if="errorMessage" class="bg-red-50 dark:bg-red-900/30 text-red-600 dark:text-red-400 p-3 rounded-lg text-sm font-semibold text-center border border-red-200 dark:border-red-800/50">
+            {{ errorMessage }}
+          </div>
+
+          <div class="flex flex-col gap-2">
+            <Button type="submit" :loading="isLoading" label="Verificar" class="w-full !py-3 !text-base !font-black !shadow-lg hover:!scale-[1.02] transition-all !bg-[var(--p-primary-900)] dark:!bg-white !text-white dark:!text-[var(--p-primary-900)] !border-none !rounded-xl" />
+            <Button
+              type="button"
+              :loading="reenviando"
+              label="Reenviar código"
+              variant="text"
+              class="!text-gray-500 dark:!text-gray-400 !font-bold !text-sm !underline underline-offset-2 hover:!text-gray-700 dark:hover:!text-gray-300 !border-none"
+              @click="handleReenviarCodigo"
+            />
+          </div>
+        </form>
+      </template>
+    </Card>
+
+    <!-- SETUP STEP -->
+    <Card
+      v-else-if="step === 'setup'"
+      class="relative w-full max-w-[420px] shadow-2xl rounded-3xl overflow-hidden border border-gray-200 dark:border-[#222] bg-white dark:bg-[#161616]"
+    >
+      <template #title>
+        <div class="text-center pt-4">
+          <div class="flex justify-center mb-4">
+            <div class="w-16 h-16 rounded-2xl bg-primary-500/10 dark:bg-primary-400/10 flex items-center justify-center">
+              <ShieldCheck class="w-8 h-8 text-primary-600 dark:text-primary-400" />
+            </div>
+          </div>
+          <h1 class="text-2xl font-extrabold text-gray-900 dark:text-white tracking-tight m-0">
+            Configura tu cuenta
+          </h1>
+          <p class="text-gray-500 dark:text-gray-400 text-sm font-medium mt-3">
+            Completa la configuración de tu cuenta para continuar
+          </p>
+        </div>
+      </template>
+      <template #content>
+        <form @submit.prevent="handleCompletarSetup" class="flex flex-col gap-6 mt-4 px-2">
+          <div class="flex flex-col gap-2">
+            <label for="setupPassword" class="text-sm font-bold text-gray-700 dark:text-gray-300 ml-1">Nueva contraseña (opcional)</label>
+            <Password
+              id="setupPassword"
+              v-model="setupPassword"
+              :feedback="false"
+              toggleMask
+              placeholder="Dejar vacío para mantener la actual"
+              class="w-full"
+              inputClass="w-full"
+              :pt="{
+                root: { class: 'w-full' },
+                input: { root: { class: 'w-full' } },
+              }"
+            />
+            <PasswordStrength v-if="setupPassword.length > 0" :rules="setupPasswordRules.rules.value" />
+          </div>
+
+          <div class="flex items-center gap-3 bg-gray-50 dark:bg-white/[0.03] p-4 rounded-2xl border border-gray-100 dark:border-white/5">
+            <ToggleSwitch v-model="activarMfaSetup" :pt="{ root: { class: '!w-10 !h-6' }, slider: { class: '!rounded-full' } }" />
+            <div>
+              <label class="text-sm font-bold text-gray-900 dark:text-white cursor-pointer">Activar verificación en dos pasos</label>
+              <p class="text-xs text-gray-500 dark:text-gray-400">Recibirás un código por correo cada vez que inicies sesión</p>
+            </div>
+          </div>
+
+          <div v-if="errorMessage" class="bg-red-50 dark:bg-red-900/30 text-red-600 dark:text-red-400 p-3 rounded-lg text-sm font-semibold text-center border border-red-200 dark:border-red-800/50">
+            {{ errorMessage }}
+          </div>
+
+          <Button type="submit" :loading="isLoading" label="Completar configuración" class="w-full mt-2 !py-3 !text-base !font-black !shadow-lg hover:!scale-[1.02] transition-all !bg-[var(--p-primary-900)] dark:!bg-white !text-white dark:!text-[var(--p-primary-900)] !border-none !rounded-xl" />
         </form>
       </template>
     </Card>
@@ -247,13 +335,8 @@ onMounted(() => {
 </template>
 
 <style scoped>
-:deep(.p-password) {
-  width: 100%;
-}
-:deep(.p-password-input) {
-  width: 100%;
-  padding-left: 2.5rem;
-}
+:deep(.p-password) { width: 100%; }
+:deep(.p-password-input) { width: 100%; }
 </style>
 
 <style>
@@ -264,44 +347,18 @@ onMounted(() => {
 }
 
 @keyframes wave {
-  0% {
-    stroke-dashoffset: var(--len, 3000);
-    opacity: 0;
-  }
-  10% {
-    opacity: 0.4;
-  }
-  45% {
-    stroke-dashoffset: 0;
-    opacity: 0.4;
-  }
-  55% {
-    opacity: 0;
-  }
-  100% {
-    stroke-dashoffset: var(--len, 3000);
-    opacity: 0;
-  }
+  0% { stroke-dashoffset: var(--len, 3000); opacity: 0; }
+  10% { opacity: 0.4; }
+  45% { stroke-dashoffset: 0; opacity: 0.4; }
+  55% { opacity: 0; }
+  100% { stroke-dashoffset: var(--len, 3000); opacity: 0; }
 }
 
 @keyframes waveDark {
-  0% {
-    stroke-dashoffset: var(--len, 3000);
-    opacity: 0;
-  }
-  10% {
-    opacity: 0.75;
-  }
-  45% {
-    stroke-dashoffset: 0;
-    opacity: 0.75;
-  }
-  55% {
-    opacity: 0;
-  }
-  100% {
-    stroke-dashoffset: var(--len, 3000);
-    opacity: 0;
-  }
+  0% { stroke-dashoffset: var(--len, 3000); opacity: 0; }
+  10% { opacity: 0.75; }
+  45% { stroke-dashoffset: 0; opacity: 0.75; }
+  55% { opacity: 0; }
+  100% { stroke-dashoffset: var(--len, 3000); opacity: 0; }
 }
 </style>

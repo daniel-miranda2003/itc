@@ -80,3 +80,61 @@ export interface ServerError {
 export interface ServerErrors {
   [key: string]: string;
 }
+
+export interface HorarioInfo {
+  id: string;
+  diaSemana: string;
+  horaInicio: string;
+  horaFin: string;
+  aulaId: string;
+  aulaNombre: string;
+  aulaCodigo: string;
+}
+
+export interface ParaleloDetalle {
+  id: string;
+  codigo: string;
+  nombre: string;
+  turno: string;
+  capacidadMaxima?: number;
+  cursoId: string;
+  cursoNombre: string;
+  descripcion?: string;
+  costo: string;
+  fechaInicio?: string;
+  fechaFin?: string;
+  modalidad: string;
+  programa: string;
+  periodo: string;
+  horarios: HorarioInfo[];
+  estudiantesCount: number;
+}
+
+export interface ActividadDetalle {
+  id: string;
+  titulo: string;
+  descripcion?: string;
+  tipo: string;
+  pesoPct?: number;
+  fechaEntrega?: string;
+  publicada: boolean;
+  creadoEn: string;
+  paraleloId: string;
+  paraleloNombre: string;
+  paraleloCodigo: string;
+  calificacionesCount: number;
+}
+
+export interface DocenteResumen {
+  totalParalelos: number;
+  totalEstudiantes: number;
+  totalActividades: number;
+  actividadesPublicadas: number;
+}
+
+export interface DocenteDetalle {
+  docente: Docente;
+  resumen: DocenteResumen;
+  paralelos: ParaleloDetalle[];
+  actividades: ActividadDetalle[];
+}

@@ -195,12 +195,15 @@ model docentes {
   especialidad                                    String?       @db.VarChar(255)
   correo                                          String?       @unique @db.VarChar(120)
   contrasena                                      String?       @db.VarChar(255)
+  contrasenaCambiadaEn                            DateTime?     @db.Timestamptz(6)
   estado                                          Boolean       @default(true)
   creadoPor                                       String?       @db.Uuid
   actualizadoPor                                  String?       @db.Uuid
   creadoEn                                        DateTime      @default(now()) @db.Timestamptz(6)
   actualizadoEn                                   DateTime      @db.Timestamptz(6)
   gradoAcademico                                  String?       @db.VarChar(100)
+  dosFactorHabilitado                             Boolean       @default(false)
+  dosFactorMetodo                                 MetodoDosFactor?
   actividades                                     actividades[]
   paralelos                                       paralelos[]
   creadoPorUser                                   usuarios?     @relation("docentes_creadoPorTousuarios", fields: [creadoPor], references: [id])
@@ -329,6 +332,20 @@ model matriculas {
   @@unique([estudianteId, paraleloId])
   @@index([estudianteId, estado])
   @@index([paraleloId, estado])
+}
+
+model mfa_codigos {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  usuarioId       String   @db.Uuid
+  tipoUsuario     String   @db.VarChar(20)
+  codigoHash      String   @db.VarChar(255)
+  expiraEn        DateTime @db.Timestamptz(6)
+  usado           Boolean  @default(false)
+  intentosFallidos Int     @default(0)
+  creadoEn        DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([usuarioId, tipoUsuario, usado, expiraEn])
+  @@index([creadoEn])
 }
 
 model modalidades {
@@ -489,13 +506,17 @@ model programas {
 }
 
 model roles {
-  id            String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  nombre        String     @unique @db.VarChar(60)
-  estado        Boolean    @default(true)
-  creadoEn      DateTime   @default(now()) @db.Timestamptz(6)
-  actualizadoEn DateTime   @db.Timestamptz(6)
-  usuarios      usuarios[]
-  permisos      permisos[] @relation("PermisoToRol")
+  id                String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  nombre            String     @unique @db.VarChar(60)
+  estado            Boolean    @default(true)
+  creadoPor         String?    @db.Uuid @map("creadopor")
+  actualizadoPor    String?    @db.Uuid @map("actualizadopor")
+  creadoEn          DateTime   @default(now()) @db.Timestamptz(6)
+  actualizadoEn     DateTime   @db.Timestamptz(6)
+  usuarios          usuarios[]
+  permisos          permisos[] @relation("PermisoToRol")
+  creadoPorUser     usuarios?  @relation("roles_creadoPorTousuarios", fields: [creadoPor], references: [id])
+  actualizadoPorUser usuarios? @relation("roles_actualizadoPorTousuarios", fields: [actualizadoPor], references: [id])
 }
 
 model sesiones_login {
@@ -523,6 +544,7 @@ model usuarios {
   id                                                           String                       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   correo                                                       String                       @unique @db.VarChar(120)
   contrasena                                                   String                       @db.VarChar(255)
+  contrasenaCambiadaEn                                         DateTime?                    @db.Timestamptz(6)
   correoVerificadoEn                                           DateTime?                    @db.Timestamptz(6)
   estado                                                       Boolean                      @default(true)
   rolId                                                        String                       @db.Uuid
@@ -537,6 +559,10 @@ model usuarios {
   actualizadoEn                                                DateTime                     @db.Timestamptz(6)
   nombreUsuario                                                String                       @default("Usuario") @db.VarChar(120)
   imagen                                                       String?                       @db.VarChar(255)
+  creadoPorUser                                                usuarios?                    @relation("usuarios_creadoPorTousuarios", fields: [creadoPor], references: [id])
+  actualizadoPorUser                                           usuarios?                    @relation("usuarios_actualizadoPorTousuarios", fields: [actualizadoPor], references: [id])
+  creadoPorUsuarios                                           usuarios[]                   @relation("usuarios_creadoPorTousuarios")
+  actualizadoPorUsuarios                                      usuarios[]                   @relation("usuarios_actualizadoPorTousuarios")
   destinatarios_notificacion                                   destinatarios_notificacion[]
   eventos_auditoria_eventos_auditoria_actualizadoPorTousuarios eventos_auditoria[]          @relation("eventos_auditoria_actualizadoPorTousuarios")
   eventos_auditoria_eventos_auditoria_creadoPorTousuarios      eventos_auditoria[]          @relation("eventos_auditoria_creadoPorTousuarios")
@@ -571,6 +597,9 @@ model usuarios {
   actualizadoPorUserFeriadosAcademicos            feriados_academicos[]        @relation("feriados_academicos_actualizadoPorTousuarios")
   creadoPorUserPermisos                           permisos[]                   @relation("permisos_creadoPorTousuarios")
   actualizadoPorUserPermisos                      permisos[]                   @relation("permisos_actualizadoPorTousuarios")
+  creadoPorUserRoles                              roles[]                      @relation("roles_creadoPorTousuarios")
+  actualizadoPorUserRoles                         roles[]                      @relation("roles_actualizadoPorTousuarios")
+  backups                                         backups[]                    @relation("backups_creadoPorTousuarios")
 
   @@index([actualizadoPor])
   @@index([creadoEn])
@@ -578,6 +607,25 @@ model usuarios {
   @@index([estado])
   @@index([nombreUsuario])
   @@index([rolId])
+}
+
+model backups {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  nombre          String   @db.VarChar(255)
+  tipo            String   @db.VarChar(20)
+  tamano          BigInt   @default(0)
+  ruta            String   @db.VarChar(500)
+  comprimido      Boolean  @default(true)
+  estado          String   @default("COMPLETED") @db.VarChar(20)
+  errorMensaje    String?  @db.Text
+  tablas          Int      @default(0)
+  sha256          String?  @db.Char(64)
+  creadoEn        DateTime @default(now()) @db.Timestamptz(6)
+  actualizadoEn   DateTime @db.Timestamptz(6)
+  creadoPor       String?  @db.Uuid
+  creadoPorUser   usuarios? @relation("backups_creadoPorTousuarios", fields: [creadoPor], references: [id])
+
+  @@index([creadoEn])
 }
 
 enum DiaSemana {

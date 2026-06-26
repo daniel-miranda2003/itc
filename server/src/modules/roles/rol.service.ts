@@ -38,7 +38,11 @@ export class RolService {
         orderBy: sortField
           ? { [sortField]: sortOrder === 1 ? "asc" : "desc" }
           : { creadoEn: "desc" },
-        include: { _count: { select: { usuarios: true, permisos: true } } },
+        include: {
+          _count: { select: { usuarios: true, permisos: true } },
+          creadoPorUser: { select: { id: true, nombreUsuario: true } },
+          actualizadoPorUser: { select: { id: true, nombreUsuario: true } },
+        },
       }),
     ]);
 
@@ -72,6 +76,8 @@ export class RolService {
       include: {
         permisos: true,
         _count: { select: { usuarios: true, permisos: true } },
+        creadoPorUser: { select: { id: true, nombreUsuario: true } },
+        actualizadoPorUser: { select: { id: true, nombreUsuario: true } },
       },
     });
     return roles.map(serializeRol);
@@ -83,13 +89,14 @@ export class RolService {
     return serializeRol(rol);
   }
 
-  static async create(data: CreateRolDto) {
+  static async create(data: CreateRolDto, userId?: string) {
     const existing = await RolRepository.findByNombre(data.nombre);
     if (existing) throw new Error("El rol ya existe");
 
     const rol = await RolRepository.create({
       nombre: data.nombre.toUpperCase(),
       estado: data.estado ?? true,
+      creadoPorUser: userId ? { connect: { id: userId } } : undefined,
       permisos:
         data.permisos && data.permisos.length > 0
           ? { connect: data.permisos.map((id) => ({ id })) }
@@ -100,16 +107,18 @@ export class RolService {
     return this.getById(rol.id);
   }
 
-  static async update(id: string, data: UpdateRolDto) {
+  static async update(id: string, data: UpdateRolDto, userId?: string) {
     const rol = await RolRepository.findById(id);
     if (!rol) throw new Error("Rol no encontrado");
 
     if (data.nombre && data.nombre !== rol.nombre) {
       const existing = await RolRepository.findByNombre(data.nombre);
-      if (existing) throw new Error("El rol ya existe");
+      if (existing) throw new Error("Ya existe otro rol con ese nombre");
     }
 
-    const updateData: Prisma.rolesUpdateInput = { actualizadoEn: new Date() };
+    console.log("[ROL SERVICE UPDATE] userId:", userId);
+    const updateData: Prisma.rolesUpdateInput = { actualizadoEn: new Date(), actualizadoPorUser: userId ? { connect: { id: userId } } : undefined };
+    console.log("[ROL SERVICE UPDATE] updateData:", JSON.stringify(updateData));
     if (data.nombre !== undefined) updateData.nombre = data.nombre.toUpperCase();
     if (data.estado !== undefined) updateData.estado = data.estado;
     if (data.permisos !== undefined) {

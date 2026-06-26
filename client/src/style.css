@@ -91,7 +91,6 @@ h4 {
   font-family: var(--font-heading);
 }
 
-/* Tokens listados CRUD (claro / oscuro) */
 :root {
   --border-radius-lg: 12px;
   --color-background-primary: var(--p-surface-0);

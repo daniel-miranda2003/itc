@@ -19,6 +19,8 @@ export class RolRepository {
       where: { id },
       include: {
         permisos: true,
+        creadoPorUser: { select: { id: true, nombreUsuario: true } },
+        actualizadoPorUser: { select: { id: true, nombreUsuario: true } },
       },
     });
     return data ? new Rol(data) : null;

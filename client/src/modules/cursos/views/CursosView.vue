@@ -34,9 +34,12 @@ import StatusPill from "@/shared/components/table/StatusPill.vue";
 import RowActions from "@/shared/components/table/RowActions.vue";
 import EntityCell from "@/shared/components/table/EntityCell.vue";
 import RowsPerPage from "@/shared/components/table/RowsPerPage.vue";
+import PermisoBadge from "@/shared/components/PermisoBadge.vue";
+import { usePermiso } from "@/shared/composables/usePermiso";
 const router = useRouter();
 const toast = useToast();
 const estadoChipItems = estadoChips();
+const { tiene } = usePermiso();
 const {
   cursos,
   loading,
@@ -55,12 +58,11 @@ const {
 const selectedCursos = ref<Curso[]>([]);
 const detalleVisible = ref(false);
 const cursoDetalle = ref<Curso | null>(null);
-
-// Paginación
 const cardPage = ref(0);
 const rowsPerPage = ref(10);
 const paginatedCursos = computed(() =>
-  cursos.value.slice(    cardPage.value * rowsPerPage.value,
+  cursos.value.slice(
+    cardPage.value * rowsPerPage.value,
     (cardPage.value + 1) * rowsPerPage.value,
   ),
 );
@@ -68,7 +70,6 @@ const statusDialog = ref(false);
 const cursoToToggle = ref<Curso | null>(null);
 const deleteDialog = ref(false);
 const cursoToDelete = ref<Curso | null>(null);
-
 const summaryMetrics = computed(() => {
   const activosPag = cursos.value.filter((c) => c.estado).length;
   const inactivosPag = cursos.value.filter((c) => !c.estado).length;
@@ -274,7 +275,11 @@ const executeDelete = async () => {
             placeholder="Buscar por nombre de curso…"
             @input="onFilter"
           />
-          <RowsPerPage v-model="rowsPerPage" label="Filas" @update:model-value="cardPage = 0" />
+          <RowsPerPage
+            v-model="rowsPerPage"
+            label="Filas"
+            @update:model-value="cardPage = 0"
+          />
         </div>
         <div class="table-toolbar-row">
           <FilterChips
@@ -328,7 +333,9 @@ const executeDelete = async () => {
               >
                 <template #option="slotProps">
                   <div class="flex items-center gap-2">
-                    <span class="font-medium">{{ slotProps.option.codigo }}</span>
+                    <span class="font-medium">{{
+                      slotProps.option.codigo
+                    }}</span>
                     <span class="text-gray-400 text-sm">·</span>
                     <span>{{ slotProps.option.nombre }}</span>
                   </div>
@@ -506,172 +513,176 @@ const executeDelete = async () => {
 
         <div v-else class="animate-in zoom-in-95 duration-500">
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 p-6">
-          <div
-            v-for="curso in paginatedCursos"
-            :key="curso.id"
-            class="flex flex-col p-5 bg-white dark:bg-[#1a1a1a] border border-gray-100 dark:border-[#262626] rounded-2xl hover:shadow-xl transition-all group relative overflow-hidden cursor-pointer"
-            :class="[
-              'border-l-[3px]',
-              curso.estado
-                ? 'border-l-primary-500'
-                : 'border-l-gray-300 dark:border-l-gray-600',
-            ]"
-            @click="abrirDetalle(curso)"
-          >
-            <div class="flex justify-between items-start mb-4">
-              <div
-                :class="[
-                  'w-11 h-11 rounded-xl flex items-center justify-center font-black text-base border transition-colors shrink-0',
-                  curso.estado
-                    ? 'bg-primary-50 dark:bg-primary-900/10 border-primary-100 dark:border-primary-800/20 text-primary-600 dark:text-primary-400'
-                    : 'bg-gray-100 dark:bg-[#222] border-gray-200 dark:border-[#333] text-gray-400',
-                ]"
-              >
-                {{ curso.nombre?.charAt(0).toUpperCase() }}
-              </div>
-              <Tag
-                :value="curso.estado ? '● Activo' : 'Inactivo'"
-                :severity="curso.estado ? 'secondary' : 'secondary'"
-                class="!text-[9px] !font-black shrink-0"
-                :class="curso.estado ? '!text-primary-600 !bg-primary-50 dark:!text-primary-400 dark:!bg-primary-900/10' : ''"
-              />
-            </div>
-
-            <h3
-              class="font-black text-gray-900 dark:text-white text-sm leading-snug mb-0.5"
-            >
-              {{ curso.nombre }}
-            </h3>
-            <p class="text-xs text-gray-400 font-medium line-clamp-1 mb-4">
-              {{ curso.modalidad?.nombre }} · {{ curso.periodo?.nombre }}
-            </p>
-
             <div
-              class="flex flex-col gap-2 mb-4 p-3 bg-gray-50/50 dark:bg-white/5 rounded-xl border border-gray-100 dark:border-white/5"
+              v-for="curso in paginatedCursos"
+              :key="curso.id"
+              class="flex flex-col p-5 bg-white dark:bg-[#1a1a1a] border border-gray-100 dark:border-[#262626] rounded-2xl hover:shadow-xl transition-all group relative overflow-hidden cursor-pointer"
+              :class="[
+                'border-l-[3px]',
+                curso.estado
+                  ? 'border-l-primary-500'
+                  : 'border-l-gray-300 dark:border-l-gray-600',
+              ]"
+              @click="abrirDetalle(curso)"
             >
-              <div class="flex items-center justify-between">
+              <div class="flex justify-between items-start mb-4">
                 <div
-                  class="flex items-center gap-2 text-[9px] font-black text-gray-400 uppercase tracking-wider"
-                >
-                  <Calendar class="w-3 h-3" /> Registro
-                </div>
-                <span
-                  class="text-[10px] font-bold text-gray-600 dark:text-gray-300"
-                >
-                  {{ curso.creadoEn }}
-                </span>
-              </div>
-              <div class="flex items-center justify-between">
-                <div
-                  class="flex items-center gap-2 text-[9px] font-black text-gray-400 uppercase tracking-wider"
-                >
-                  <Clock class="w-3 h-3" /> Actualizado
-                </div>
-                <span
-                  class="text-[10px] font-bold text-gray-600 dark:text-gray-300"
-                >
-                  {{ curso.actualizadoEn }}
-                </span>
-              </div>
-              <div
-                v-if="curso.actualizadoPorUser"
-                class="flex items-center justify-between"
-              >
-                <div
-                  class="flex items-center gap-2 text-[9px] font-black text-gray-400 uppercase tracking-wider"
-                >
-                  <Shield class="w-3 h-3" /> Responsable
-                </div>
-                <span
-                  class="text-[10px] font-bold text-gray-600 dark:text-gray-300"
-                >
-                  {{ curso.actualizadoPorUser?.nombreUsuario || "—" }}
-                </span>
-              </div>
-              <div class="flex items-center justify-between">
-                <div
-                  class="flex items-center gap-1.5 text-[10px] font-black text-gray-400 uppercase tracking-wider"
-                >
-                  <Calendar class="w-3 h-3" /> Paralelos
-                </div>
-                <span
-                  class="text-[11px] font-bold text-gray-600 dark:text-gray-300"
-                >
-                  {{ curso.paralelos?.length ?? 0 }} activos
-                </span>
-              </div>
-              <div class="flex items-center justify-between">
-                <div
-                  class="flex items-center gap-1.5 text-[10px] font-black text-gray-400 uppercase tracking-wider"
-                >
-                  <Clock class="w-3 h-3" /> Horarios
-                </div>
-                <span
-                  class="text-[11px] font-bold"
-                  :class="
-                    totalHorariosCurso(curso) > 0
-                      ? 'text-[#1D9E75]'
-                      : 'text-gray-400'
-                  "
-                >
-                  {{
-                    totalHorariosCurso(curso) > 0
-                      ? totalHorariosCurso(curso) + " bloques"
-                      : "Sin horarios"
-                  }}
-                </span>
-              </div>
-              <div class="flex items-center justify-between">
-                <div
-                  class="flex items-center gap-1.5 text-[10px] font-black text-gray-400 uppercase tracking-wider"
-                >
-                  <DollarSign class="w-3 h-3" /> Costo
-                </div>
-                <span
-                  class="text-[11px] font-bold text-gray-600 dark:text-gray-300"
-                  >Bs. {{ curso.costo }}</span
-                >
-              </div>
-            </div>
-
-            <div
-              class="mt-auto flex justify-between items-center pt-3 border-t border-gray-50 dark:border-white/5"
-            >
-              <button
-                @click.stop="confirmToggleStatus(curso)"
-                class="flex items-center gap-1.5 cursor-pointer group/toggle"
-              >
-                <ToggleSwitch
-                  :modelValue="curso.estado"
-                  :readonly="true"
-                  class="scale-75 pointer-events-none"
-                />
-                <span
                   :class="[
-                    'text-xs font-black uppercase transition-colors',
-                    curso.estado ? 'text-[#1D9E75]' : 'text-gray-400',
+                    'w-11 h-11 rounded-xl flex items-center justify-center font-black text-base border transition-colors shrink-0',
+                    curso.estado
+                      ? 'bg-primary-50 dark:bg-primary-900/10 border-primary-100 dark:border-primary-800/20 text-primary-600 dark:text-primary-400'
+                      : 'bg-gray-100 dark:bg-[#222] border-gray-200 dark:border-[#333] text-gray-400',
                   ]"
-                  >{{ curso.estado ? "Activo" : "Inactivo" }}</span
                 >
-              </button>
-              <div class="flex items-center gap-1.5">
+                  {{ curso.nombre?.charAt(0).toUpperCase() }}
+                </div>
+                <Tag
+                  :value="curso.estado ? '● Activo' : 'Inactivo'"
+                  :severity="curso.estado ? 'secondary' : 'secondary'"
+                  class="!text-[9px] !font-black shrink-0"
+                  :class="
+                    curso.estado
+                      ? '!text-primary-600 !bg-primary-50 dark:!text-primary-400 dark:!bg-primary-900/10'
+                      : ''
+                  "
+                />
+              </div>
+
+              <h3
+                class="font-black text-gray-900 dark:text-white text-sm leading-snug mb-0.5"
+              >
+                {{ curso.nombre }}
+              </h3>
+              <p class="text-xs text-gray-400 font-medium line-clamp-1 mb-4">
+                {{ curso.modalidad?.nombre }} · {{ curso.periodo?.nombre }}
+              </p>
+
+              <div
+                class="flex flex-col gap-2 mb-4 p-3 bg-gray-50/50 dark:bg-white/5 rounded-xl border border-gray-100 dark:border-white/5"
+              >
+                <div class="flex items-center justify-between">
+                  <div
+                    class="flex items-center gap-2 text-[9px] font-black text-gray-400 uppercase tracking-wider"
+                  >
+                    <Calendar class="w-3 h-3" /> Registro
+                  </div>
+                  <span
+                    class="text-[10px] font-bold text-gray-600 dark:text-gray-300"
+                  >
+                    {{ curso.creadoEn }}
+                  </span>
+                </div>
+                <div class="flex items-center justify-between">
+                  <div
+                    class="flex items-center gap-2 text-[9px] font-black text-gray-400 uppercase tracking-wider"
+                  >
+                    <Clock class="w-3 h-3" /> Actualizado
+                  </div>
+                  <span
+                    class="text-[10px] font-bold text-gray-600 dark:text-gray-300"
+                  >
+                    {{ curso.actualizadoEn }}
+                  </span>
+                </div>
+                <div
+                  v-if="curso.actualizadoPorUser"
+                  class="flex items-center justify-between"
+                >
+                  <div
+                    class="flex items-center gap-2 text-[9px] font-black text-gray-400 uppercase tracking-wider"
+                  >
+                    <Shield class="w-3 h-3" /> Responsable
+                  </div>
+                  <span
+                    class="text-[10px] font-bold text-gray-600 dark:text-gray-300"
+                  >
+                    {{ curso.actualizadoPorUser?.nombreUsuario || "—" }}
+                  </span>
+                </div>
+                <div class="flex items-center justify-between">
+                  <div
+                    class="flex items-center gap-1.5 text-[10px] font-black text-gray-400 uppercase tracking-wider"
+                  >
+                    <Calendar class="w-3 h-3" /> Paralelos
+                  </div>
+                  <span
+                    class="text-[11px] font-bold text-gray-600 dark:text-gray-300"
+                  >
+                    {{ curso.paralelos?.length ?? 0 }} activos
+                  </span>
+                </div>
+                <div class="flex items-center justify-between">
+                  <div
+                    class="flex items-center gap-1.5 text-[10px] font-black text-gray-400 uppercase tracking-wider"
+                  >
+                    <Clock class="w-3 h-3" /> Horarios
+                  </div>
+                  <span
+                    class="text-[11px] font-bold"
+                    :class="
+                      totalHorariosCurso(curso) > 0
+                        ? 'text-[#1D9E75]'
+                        : 'text-gray-400'
+                    "
+                  >
+                    {{
+                      totalHorariosCurso(curso) > 0
+                        ? totalHorariosCurso(curso) + " bloques"
+                        : "Sin horarios"
+                    }}
+                  </span>
+                </div>
+                <div class="flex items-center justify-between">
+                  <div
+                    class="flex items-center gap-1.5 text-[10px] font-black text-gray-400 uppercase tracking-wider"
+                  >
+                    <DollarSign class="w-3 h-3" /> Costo
+                  </div>
+                  <span
+                    class="text-[11px] font-bold text-gray-600 dark:text-gray-300"
+                    >Bs. {{ curso.costo }}</span
+                  >
+                </div>
+              </div>
+
+              <div
+                class="mt-auto flex justify-between items-center pt-3 border-t border-gray-50 dark:border-white/5"
+              >
                 <button
-                  @click.stop="abrirDetalle(curso)"
-                  class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-gray-100 dark:bg-[#222] text-gray-700 dark:text-gray-300 text-xs font-black hover:bg-gray-200 dark:hover:bg-[#333] transition-colors border border-gray-200 dark:border-[#2a2a2a]"
+                  @click.stop="confirmToggleStatus(curso)"
+                  class="flex items-center gap-1.5 cursor-pointer group/toggle"
                 >
-                  <Eye class="w-3.5 h-3.5 shrink-0" />
-                  <span>Ver</span>
+                  <ToggleSwitch
+                    :modelValue="curso.estado"
+                    :readonly="true"
+                    class="scale-75 pointer-events-none"
+                  />
+                  <span
+                    :class="[
+                      'text-xs font-black uppercase transition-colors',
+                      curso.estado ? 'text-[#1D9E75]' : 'text-gray-400',
+                    ]"
+                    >{{ curso.estado ? "Activo" : "Inactivo" }}</span
+                  >
                 </button>
-                <button
-                  @click.stop="editCurso(curso)"
-                  class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-gray-900 dark:bg-white text-white dark:text-gray-900 text-xs font-black hover:opacity-80 transition-opacity border border-transparent"
-                >
-                  <Edit2 class="w-3.5 h-3.5 shrink-0" />
-                  <span>Editar</span>
-                </button>
+                <div class="flex items-center gap-1.5">
+                  <button
+                    @click.stop="abrirDetalle(curso)"
+                    class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-gray-100 dark:bg-[#222] text-gray-700 dark:text-gray-300 text-xs font-black hover:bg-gray-200 dark:hover:bg-[#333] transition-colors border border-gray-200 dark:border-[#2a2a2a]"
+                  >
+                    <Eye class="w-3.5 h-3.5 shrink-0" />
+                    <span>Ver</span>
+                  </button>
+                  <button
+                    @click.stop="editCurso(curso)"
+                    class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-gray-900 dark:bg-white text-white dark:text-gray-900 text-xs font-black hover:opacity-80 transition-opacity border border-transparent"
+                  >
+                    <Edit2 class="w-3.5 h-3.5 shrink-0" />
+                    <span>Editar</span>
+                  </button>
+                </div>
               </div>
             </div>
-          </div>
           </div>
           <PaginationBar
             :total="cursos.length"

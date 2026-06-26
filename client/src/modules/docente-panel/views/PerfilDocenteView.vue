@@ -11,6 +11,8 @@ import Tag from "primevue/tag";
 import Skeleton from "primevue/skeleton";
 import { useToast } from "primevue/usetoast";
 import type { UserDevice } from "@/modules/perfil/types";
+import { usePasswordValidation } from "@/shared/composables/usePasswordValidation";
+import PasswordStrength from "@/shared/components/PasswordStrength.vue";
 import {
   User,
   Mail,
@@ -60,6 +62,10 @@ const showNewPassword = ref(false);
 const showConfirmPassword = ref(false);
 const showCurrentPassword = ref(false);
 
+const passwordNewRules = usePasswordValidation(
+  computed(() => passwordForm.value.newPassword),
+);
+
 const generoOptions = [
   { label: "Masculino", value: "MASCULINO" },
   { label: "Femenino", value: "FEMENINO" },
@@ -99,7 +105,7 @@ const canChangePassword = computed(() => {
   return (
     passwordForm.value.currentPassword &&
     passwordForm.value.newPassword &&
-    passwordForm.value.newPassword.length >= 6 &&
+    passwordNewRules.isValid.value &&
     passwordForm.value.newPassword === passwordForm.value.confirmPassword
   );
 });
@@ -956,37 +962,33 @@ onMounted(async () => {
             </button>
           </div>
         </div>
-        <div class="flex flex-col gap-2">
-          <label
-            class="text-[10px] font-black text-gray-400 uppercase tracking-[0.2em] ml-1"
-            >Nueva Contraseña</label
-          >
-          <div class="relative">
-            <InputText
-              v-model="passwordForm.newPassword"
-              :type="showNewPassword ? 'text' : 'password'"
-              placeholder="Mínimo 6 caracteres"
-              class="w-full !py-3 !rounded-xl !bg-gray-50 dark:!bg-[#1a1a1a] !border-none"
-            />
-            <button
-              @click="showNewPassword = !showNewPassword"
-              class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+          <div class="flex flex-col gap-2">
+            <label
+              class="text-[10px] font-black text-gray-400 uppercase tracking-[0.2em] ml-1"
+              >Nueva Contraseña</label
             >
-              <Eye v-if="!showNewPassword" class="w-5 h-5" /><EyeOff
-                v-else
-                class="w-5 h-5"
+            <div class="relative">
+              <InputText
+                v-model="passwordForm.newPassword"
+                :type="showNewPassword ? 'text' : 'password'"
+                placeholder="Mínimo 8 caracteres"
+                class="w-full !py-3 !rounded-xl !bg-gray-50 dark:!bg-[#1a1a1a] !border-none"
               />
-            </button>
+              <button
+                @click="showNewPassword = !showNewPassword"
+                class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+              >
+                <Eye v-if="!showNewPassword" class="w-5 h-5" /><EyeOff
+                  v-else
+                  class="w-5 h-5"
+                />
+              </button>
+            </div>
+            <PasswordStrength
+              v-if="passwordForm.newPassword.length > 0"
+              :rules="passwordNewRules.rules.value"
+            />
           </div>
-          <p
-            v-if="
-              passwordForm.newPassword && passwordForm.newPassword.length < 6
-            "
-            class="text-xs text-red-500"
-          >
-            La contraseña debe tener al menos 6 caracteres
-          </p>
-        </div>
         <div class="flex flex-col gap-2">
           <label
             class="text-[10px] font-black text-gray-400 uppercase tracking-[0.2em] ml-1"

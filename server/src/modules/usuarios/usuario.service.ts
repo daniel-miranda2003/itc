@@ -4,8 +4,21 @@ import {
   UpdateUsuarioDto,
 } from "@/modules/usuarios/usuario.dto";
 import { UsuarioRepository } from "@/modules/usuarios/usuario.repository";
-import { formatDate, formatDateTime } from "@/utils/date";
+import { formatDateTime } from "@/utils/date";
 import { Prisma } from "@prisma/client";
+import { env } from "@/config/env";
+import { MailService } from "@/modules/mail/mail.service";
+
+function generarContrasenaSimple(): string {
+  const letras = "abcdefghijklmnopqrstuvwxyz";
+  const mayusculas = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+  let pass = "";
+  for (let i = 0; i < 3; i++) {
+    pass += letras[Math.floor(Math.random() * letras.length)];
+    pass += mayusculas[Math.floor(Math.random() * mayusculas.length)];
+  }
+  return pass;
+}
 
 export const serializeUsuario = (u: any) => ({
   ...u,
@@ -17,14 +30,20 @@ export const serializeUsuario = (u: any) => ({
     ? { id: u.creadoPorUser.id, nombreUsuario: u.creadoPorUser.nombreUsuario }
     : undefined,
   actualizadoPorUser: u.actualizadoPorUser
-    ? { id: u.actualizadoPorUser.id, nombreUsuario: u.actualizadoPorUser.nombreUsuario }
+    ? {
+        id: u.actualizadoPorUser.id,
+        nombreUsuario: u.actualizadoPorUser.nombreUsuario,
+      }
     : undefined,
 });
 
-function buildOrderBy(sortField: string, sortOrder: number): Record<string, any> {
-  const order: "asc" | "desc" = sortOrder === 1 ? "asc" : "desc"
-  const fields = sortField.replace("rol.", "roles.").split(".")
-  return fields.reduceRight<any>((acc, field) => ({ [field]: acc }), order)
+function buildOrderBy(
+  sortField: string,
+  sortOrder: number,
+): Record<string, any> {
+  const order: "asc" | "desc" = sortOrder === 1 ? "asc" : "desc";
+  const fields = sortField.replace("rol.", "roles.").split(".");
+  return fields.reduceRight<any>((acc, field) => ({ [field]: acc }), order);
 }
 
 export class UsuarioService {
@@ -72,7 +91,11 @@ export class UsuarioService {
         orderBy: sortField
           ? buildOrderBy(sortField, sortOrder ?? 1)
           : { creadoEn: "desc" },
-        include: { roles: { select: { id: true, nombre: true } } },
+        include: {
+          roles: { select: { id: true, nombre: true } },
+          creadoPorUser: { select: { id: true, nombreUsuario: true } },
+          actualizadoPorUser: { select: { id: true, nombreUsuario: true } },
+        },
       }),
     ]);
 
@@ -111,7 +134,11 @@ export class UsuarioService {
       orderBy: params?.sortField
         ? buildOrderBy(params.sortField, params.sortOrder ?? 1)
         : { nombreUsuario: "asc" },
-      include: { roles: { select: { id: true, nombre: true } } },
+      include: {
+        roles: { select: { id: true, nombre: true } },
+        creadoPorUser: { select: { id: true, nombreUsuario: true } },
+        actualizadoPorUser: { select: { id: true, nombreUsuario: true } },
+      },
     });
 
     return (usuarios as any[]).map(serializeUsuario);
@@ -129,17 +156,23 @@ export class UsuarioService {
     const existingCorreo = await UsuarioRepository.findByEmail(data.correo);
     if (existingCorreo) throw new Error("El correo electrónico ya existe");
 
-    const tempPassword = Math.random().toString(36).slice(-8);
-    const hashedPassword = await bcrypt.hash(tempPassword, 10);
+    const tempPassword = generarContrasenaSimple();
+    const hashedPassword = await bcrypt.hash(
+      tempPassword,
+      env.BCRYPT_SALT_ROUNDS,
+    );
 
     const usuario = await UsuarioRepository.create({
       nombreUsuario: data.nombreUsuario,
       correo: data.correo,
       contrasena: hashedPassword,
+      contrasenaCambiadaEn: null,
       roles: { connect: { id: data.rolId } },
-      creadoPor: userId,
+      creadoPorUser: userId ? { connect: { id: userId } } : undefined,
       actualizadoEn: new Date(),
     });
+
+    await MailService.sendUserPassword(data.correo, tempPassword);
 
     return serializeUsuario(usuario);
   }
@@ -170,7 +203,7 @@ export class UsuarioService {
     }
 
     const updateData: any = {
-      actualizadoPor: userId ?? null,
+      actualizadoPorUser: userId ? { connect: { id: userId } } : undefined,
       actualizadoEn: new Date(),
     };
     if (data.nombreUsuario !== undefined)
@@ -181,10 +214,13 @@ export class UsuarioService {
     if (data.estado !== undefined) updateData.estado = data.estado;
 
     const updated = await UsuarioRepository.update(id, updateData);
-    // Fetch with roles for complete serialization
     const withRoles = await UsuarioRepository.findMany({
       where: { id: updated.id },
-      include: { roles: { select: { id: true, nombre: true } } },
+      include: {
+        roles: { select: { id: true, nombre: true } },
+        creadoPorUser: { select: { id: true, nombreUsuario: true } },
+        actualizadoPorUser: { select: { id: true, nombreUsuario: true } },
+      },
     });
 
     return serializeUsuario(withRoles[0]);

@@ -41,6 +41,7 @@ const routeNames: Record<string, string> = {
   sesiones: "Sesiones",
   auditoria: "Auditoría",
   reportes: "Reportes",
+  backups: "Respaldos",
 };
 
 const reporteTitulos: Record<string, string> = Object.fromEntries(
@@ -158,7 +159,7 @@ const autoCrumbs = computed<BreadcrumbItem[]>(() => {
       const action = pathSegments[1];
       // Special case: /reportes/:tipo → resolve report title
       if (firstSegment === "reportes") {
-        const titulo = reporteTitulos[action.toUpperCase()];
+        const titulo = reporteTitulos[action.toUpperCase().replace(/-/g, "_")];
         if (titulo) crumbs.push({ label: titulo });
       } else {
         const actions = routeActions[firstSegment] || {};

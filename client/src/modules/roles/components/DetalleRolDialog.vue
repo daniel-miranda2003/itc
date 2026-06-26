@@ -4,7 +4,7 @@ import type { Rol } from "@/modules/roles/types";
 import Dialog from "primevue/dialog";
 import Button from "primevue/button";
 import Tag from "primevue/tag";
-import { X, Shield, Users, Calendar, BadgeCheck, Lock } from "lucide-vue-next";
+import { X, Shield, Users, User, Calendar, BadgeCheck, Lock } from "lucide-vue-next";
 
 const props = defineProps<{
   rol: Rol | null;
@@ -131,6 +131,16 @@ const permisosPorModulo = computed(() => {
           <BadgeCheck class="w-3.5 h-3.5 text-gray-400" />
           <span class="text-[10px] font-black text-gray-400 uppercase">Actualizado</span>
           <span class="text-[11px] font-bold text-gray-600 dark:text-gray-300">{{ rol.actualizadoEn }}</span>
+        </div>
+        <div v-if="rol.creadoPorUser" class="flex items-center gap-2">
+          <User class="w-3.5 h-3.5 text-gray-400" />
+          <span class="text-[10px] font-black text-gray-400 uppercase">Creado por</span>
+          <span class="text-[11px] font-bold text-gray-600 dark:text-gray-300">{{ rol.creadoPorUser?.nombreUsuario || "SISTEMA" }}</span>
+        </div>
+        <div v-if="rol.actualizadoPorUser" class="flex items-center gap-2">
+          <Shield class="w-3.5 h-3.5 text-gray-400" />
+          <span class="text-[10px] font-black text-gray-400 uppercase">Actualizado por</span>
+          <span class="text-[11px] font-bold text-gray-600 dark:text-gray-300">{{ rol.actualizadoPorUser?.nombreUsuario || "—" }}</span>
         </div>
       </div>
     </div>

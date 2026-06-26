@@ -53,8 +53,8 @@ export class AuditoriaController {
       const onEvento = (evento: any) => {
         try {
           res.write(`data: ${JSON.stringify({ type: "evento", evento })}\n\n`);
-        } catch {
-          // client disconnected
+        } catch (error) {
+          console.error("[AuditoriaController] Error escribiendo evento SSE:", error);
         }
       };
 

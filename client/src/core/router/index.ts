@@ -17,46 +17,79 @@ const router = createRouter({
       meta: { guestOnly: true },
     },
     {
+      path: "/403",
+      name: "403",
+      component: () => import("@/shared/views/UnauthorizedView.vue"),
+      meta: { requiresAuth: true },
+    },
+    {
+      path: "/:pathMatch(.*)*",
+      name: "404",
+      component: () => import("@/shared/views/NotFoundView.vue"),
+      meta: { requiresAuth: true },
+    },
+    {
       path: "/inicio",
       component: () => import("@/shared/layouts/MainLayout.vue"),
-      meta: { requiresAuth: true, adminOnly: true },
+      meta: { requiresAuth: true },
       children: [
         {
           path: "",
           name: "inicio",
           component: () => import("@/features/dashboard/views/DashboardView.vue"),
+          meta: { permisos: ["DASHBOARD_LEER"] },
         },
         {
           path: "/usuarios",
           name: "usuarios",
           component: () => import("@/modules/usuarios/views/UsuariosView.vue"),
+          meta: { permisos: ["USUARIOS_LEER"] },
         },
         {
           path: "/roles",
           name: "roles",
           component: () => import("@/modules/roles/views/RolesView.vue"),
+          meta: { permisos: ["ROLES_LEER"] },
         },
         {
           path: "/permisos",
           name: "permisos",
           component: () => import("@/modules/permisos/views/PermisosView.vue"),
+          meta: { permisos: ["PERMISOS_LEER"] },
         },
         {
           path: "/docentes",
           name: "docentes",
           component: () => import("@/modules/docentes/views/DocentesView.vue"),
+          meta: { permisos: ["DOCENTES_LEER"] },
         },
         {
           path: "/docentes/registro",
           name: "docentes-registro",
           component: () =>
             import("@/modules/docentes/views/FormularioDocenteView.vue"),
+          meta: { permisos: ["DOCENTES_CREAR"] },
         },
         {
           path: "/docentes/editar/:id",
           name: "docentes-editar",
           component: () =>
             import("@/modules/docentes/views/FormularioDocenteView.vue"),
+          meta: { permisos: ["DOCENTES_EDITAR"] },
+        },
+        {
+          path: "/docentes/panel",
+          name: "docentes-panel",
+          meta: { title: "Panel del Docente", permisos: ["DOCENTES_LEER"] },
+          component: () =>
+            import("@/modules/docentes/views/SeleccionarDocenteView.vue"),
+        },
+        {
+          path: "/docentes/detalle/:id",
+          name: "docentes-detalle",
+          meta: { title: "Panel del Docente", permisos: ["DOCENTES_LEER"] },
+          component: () =>
+            import("@/modules/docentes/views/DocenteDetalleView.vue"),
         },
         {
           path: "/perfil",
@@ -68,106 +101,126 @@ const router = createRouter({
           name: "periodos-academicos",
           component: () =>
             import("@/modules/periodos-academicos/views/PeriodosAcademicosView.vue"),
+          meta: { permisos: ["PLAN_ACADEMICO_LEER"] },
         },
         {
           path: "/modalidades",
           name: "modalidades",
           component: () =>
             import("@/modules/modalidades/views/ModalidadesView.vue"),
+          meta: { permisos: ["PLAN_ACADEMICO_LEER"] },
         },
         {
           path: "/programas",
           name: "programas",
           component: () =>
             import("@/modules/programas/views/ProgramasView.vue"),
+          meta: { permisos: ["PLAN_ACADEMICO_LEER"] },
         },
         {
           path: "/aulas",
           name: "aulas",
           component: () => import("@/modules/aulas/views/AulasView.vue"),
+          meta: { permisos: ["PLAN_ACADEMICO_LEER"] },
         },
         {
           path: "/feriados-academicos",
           name: "feriados-academicos",
           component: () =>
             import("@/modules/feriados-academicos/views/FeriadosAcademicosView.vue"),
+          meta: { permisos: ["PLAN_ACADEMICO_LEER"] },
         },
         {
           path: "/cursos",
           name: "cursos",
           component: () => import("@/modules/cursos/views/CursosView.vue"),
+          meta: { permisos: ["PLAN_ACADEMICO_LEER"] },
         },
         {
           path: "/cursos/registro",
           name: "cursos-registro",
           component: () =>
             import("@/modules/cursos/views/FormularioCursoView.vue"),
+          meta: { permisos: ["PLAN_ACADEMICO_CREAR"] },
         },
         {
           path: "/cursos/editar/:id",
           name: "cursos-editar",
           component: () =>
             import("@/modules/cursos/views/FormularioCursoView.vue"),
+          meta: { permisos: ["PLAN_ACADEMICO_EDITAR"] },
         },
         {
           path: "/estudiantes",
           name: "estudiantes",
           component: () =>
             import("@/modules/estudiantes/views/EstudiantesView.vue"),
+          meta: { permisos: ["ESTUDIANTES_LEER"] },
         },
         {
           path: "/estudiantes/:id",
           name: "estudiantes-detalle",
           component: () =>
             import("@/modules/estudiantes/views/DetalleEstudianteView.vue"),
+          meta: { permisos: ["ESTUDIANTES_LEER"] },
         },
         {
           path: "/estudiantes/editar/:id",
           name: "estudiantes-editar",
           component: () =>
             import("@/modules/estudiantes/views/FormularioEstudianteView.vue"),
+          meta: { permisos: ["ESTUDIANTES_EDITAR"] },
         },
         {
           path: "/matricula",
           name: "matricula",
           component: () =>
             import("@/modules/matricula/views/MatriculaView.vue"),
+          meta: { permisos: ["MATRICULA_LEER"] },
         },
         {
           path: "/asistencias",
           name: "admin-asistencias",
           component: () =>
             import("@/modules/admin-panel/views/AdminAsistenciasView.vue"),
+          meta: { permisos: ["ASISTENCIAS_LEER"] },
         },
         {
           path: "/calificaciones",
           name: "admin-calificaciones",
           component: () =>
             import("@/modules/admin-panel/views/AdminCalificacionesView.vue"),
+          meta: { permisos: ["CALIFICACIONES_LEER"] },
         },
         {
           path: "/sesiones",
           name: "sesiones",
-          meta: { roles: ["ADMINISTRADOR", "GERENTE"] },
+          meta: { permisos: ["MONITOREO_LEER"] },
           component: () => import("@/features/sesiones/views/SesionesView.vue"),
         },
         {
           path: "/auditoria",
           name: "auditoria",
-          meta: { roles: ["ADMINISTRADOR"] },
+          meta: { permisos: ["MONITOREO_LEER"] },
           component: () => import("@/features/auditoria/views/AuditoriaView.vue"),
         },
         {
           path: "/reportes",
           name: "reportes",
-          meta: { roles: ["ADMINISTRADOR", "GERENTE"] },
+          meta: { permisos: ["REPORTES_LEER"] },
           component: () => import("@/modules/reportes/views/ReportesView.vue"),
         },
         {
           path: "/reportes/:tipo",
           name: "reporte-gestion",
-          meta: { roles: ["ADMINISTRADOR", "GERENTE"] },
+          meta: { permisos: ["REPORTES_LEER"] },
           component: () => import("@/modules/reportes/views/ReporteDetalleView.vue"),
+        },
+        {
+          path: "/backups",
+          name: "backups",
+          meta: { permisos: ["BACKUPS_LEER"], title: "Respaldos" },
+          component: () => import("@/modules/backups/views/BackupsView.vue"),
         },
       ],
     },
@@ -240,9 +293,9 @@ const router = createRouter({
 router.beforeEach(async (to) => {
   const requiresAuth = to.matched.some((record) => record.meta.requiresAuth);
   const guestOnly = to.matched.some((record) => record.meta.guestOnly);
-  const adminOnly = to.matched.some((record) => record.meta.adminOnly);
   const docenteOnly = to.matched.some((record) => record.meta.docenteOnly);
   const roles = to.matched.flatMap((record) => (record.meta.roles as string[]) || []);
+  const permisos = to.matched.flatMap((record) => (record.meta.permisos as string[]) || []);
   const authStore = useAuthStore();
 
   if (
@@ -258,16 +311,25 @@ router.beforeEach(async (to) => {
     if (!authStore.isAuthenticated) {
       return { name: "login" };
     }
-    if (adminOnly && authStore.currentUser?.tipo === "docente") {
-      return { name: "docente-inicio" };
-    }
     if (docenteOnly && authStore.currentUser?.tipo !== "docente") {
       return { name: "inicio" };
     }
     if (roles.length > 0) {
       const userRol = authStore.currentUser?.rol?.nombre;
       if (!userRol || !roles.includes(userRol)) {
-        return { name: "inicio" };
+        return { name: "403" };
+      }
+    }
+    if (permisos.length > 0 && authStore.currentUser?.tipo !== "docente") {
+      const userRol = authStore.currentUser?.rol?.nombre;
+      if (userRol === "ADMINISTRADOR") {
+        // Admin has all permissions
+      } else {
+        const userPermisos = (authStore.currentUser?.rol?.permisos || []).map((p: any) => p.nombre);
+        const tienePermiso = permisos.some((p) => userPermisos.includes(p));
+        if (!tienePermiso) {
+          return { name: "403" };
+        }
       }
     }
   } else if (guestOnly) {
@@ -287,7 +349,6 @@ router.afterEach((to) => {
   if (to.meta.title) {
     pageTitle = to.meta.title as string;
   } else if (to.name) {
-    // Convert string like "admin-asistencias" to "Admin Asistencias"
     pageTitle = (to.name as string)
       .split("-")
       .map(word => word.charAt(0).toUpperCase() + word.slice(1))

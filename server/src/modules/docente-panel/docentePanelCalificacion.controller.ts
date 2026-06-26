@@ -59,10 +59,14 @@ export class CalificacionController {
 
   static async politicas(req: Request, res: Response, next: NextFunction) {
     try {
+      const user = req.user as any;
       const { paraleloId } = paraleloIdParam.parse(req.params);
-      const data = await CalificacionService.obtenerPoliticas(paraleloId);
+      const data = await CalificacionService.obtenerPoliticas(paraleloId, user.id);
       ok(res, data, "Políticas de calificación obtenidas");
     } catch (error: any) {
+      if (error.message?.includes("acceso")) {
+        return badRequest(res, error.message);
+      }
       next(error);
     }
   }
@@ -73,11 +77,13 @@ export class CalificacionController {
     next: NextFunction,
   ) {
     try {
+      const user = req.user as any;
       const { paraleloId } = paraleloIdParam.parse(req.params);
       const data = politicasUpdateDto.parse(req.body);
       const result = await CalificacionService.actualizarPoliticas(
         paraleloId,
         data,
+        user.id,
       );
       ok(res, result, "Políticas actualizadas correctamente");
     } catch (error: any) {

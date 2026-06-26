@@ -23,8 +23,11 @@ import EntityCell from "@/shared/components/table/EntityCell.vue";
 import DetalleProgramaDialog from "@/modules/programas/components/DetalleProgramaDialog.vue";
 import RowsPerPage from "@/shared/components/table/RowsPerPage.vue";
 import PaginationBar from "@/shared/components/table/PaginationBar.vue";
+import PermisoBadge from "@/shared/components/PermisoBadge.vue";
+import { usePermiso } from "@/shared/composables/usePermiso";
 const toast = useToast();
 const estadoChipItems = estadoChips();
+const { tiene } = usePermiso();
 const {
   items,
   loading,

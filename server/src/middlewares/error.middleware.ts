@@ -1,6 +1,8 @@
 import { Request, Response, NextFunction } from "express";
 import { ZodError } from "zod";
-import { badRequest } from "@/utils/response";
+import { Prisma } from "@prisma/client";
+import { badRequest, notFound } from "@/utils/response";
+import { env } from "@/config/env";
 
 export const errorMiddleware = (
   err: Error,
@@ -8,11 +10,10 @@ export const errorMiddleware = (
   res: Response,
   _next: NextFunction,
 ): void => {
-  console.error(err.stack);
+  console.error("[ERROR]", err.stack);
 
   if (err instanceof ZodError) {
-    const zodErr = err as ZodError<any>;
-    const formattedErrors = zodErr.issues.map((e: any) => ({
+    const formattedErrors = err.issues.map((e: any) => ({
       path: e.path.join("."),
       message: e.message,
     }));
@@ -20,9 +21,23 @@ export const errorMiddleware = (
     return;
   }
 
+  if (err instanceof Prisma.PrismaClientKnownRequestError) {
+    if (err.code === "P2002") {
+      badRequest(res, "El registro ya existe");
+      return;
+    }
+    if (err.code === "P2025") {
+      notFound(res, "Registro no encontrado");
+      return;
+    }
+    res.status(500).json({ success: false, message: "Error de base de datos" });
+    return;
+  }
+
+  const message = env.NODE_ENV === "development" ? err.message : "Error interno del servidor";
   res.status(500).json({
     success: false,
-    message: err.message ?? "Error interno",
-    stack: process.env.NODE_ENV === "development" ? err.stack : undefined,
+    message,
+    ...(env.NODE_ENV === "development" && { stack: err.stack }),
   });
 };

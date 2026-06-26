@@ -25,6 +25,7 @@ import {
   Edit2,
   Clock,
   Shield,
+  UserCircle,
 } from "lucide-vue-next";
 import SummaryBar from "@/shared/components/table/SummaryBar.vue";
 import SearchField from "@/shared/components/table/SearchField.vue";
@@ -33,9 +34,12 @@ import StatusPill from "@/shared/components/table/StatusPill.vue";
 import RowActions from "@/shared/components/table/RowActions.vue";
 import EntityCell from "@/shared/components/table/EntityCell.vue";
 import RowsPerPage from "@/shared/components/table/RowsPerPage.vue";
+import PermisoBadge from "@/shared/components/PermisoBadge.vue";
+import { usePermiso } from "@/shared/composables/usePermiso";
 const router = useRouter();
 const toast = useToast();
 const estadoChipItems = estadoChips();
+const { tiene } = usePermiso();
 const {
   docentes,
   loading,
@@ -82,6 +86,10 @@ const goToRegister = () => {
 
 const editDocente = (docente: Docente) => {
   router.push(`/docentes/editar/${docente.id}`);
+};
+
+const goToDetalle = (docente: Docente) => {
+  router.push(`/docentes/detalle/${docente.id}`);
 };
 
 const viewDocente = (d: Docente) => {
@@ -189,15 +197,18 @@ const executeToggleStatus = async () => {
     <header
       class="flex flex-col md:flex-row md:items-center justify-between gap-6"
     >
-      <div>
-        <h1
-          class="text-3xl font-black text-gray-900 dark:text-white tracking-tight"
-        >
-          Gestión de Docentes
-        </h1>
-        <p class="text-gray-500 dark:text-gray-400 font-medium mt-1">
-          Administración centralizada de docentes y personal académico.
-        </p>
+      <div class="flex items-center gap-3">
+        <div>
+          <h1
+            class="text-3xl font-black text-gray-900 dark:text-white tracking-tight"
+          >
+            Gestión de Docentes
+          </h1>
+          <p class="text-gray-500 dark:text-gray-400 font-medium mt-1">
+            Administración centralizada de docentes y personal académico.
+          </p>
+        </div>
+        <PermisoBadge v-if="!tiene('DOCENTES_CREAR', 'DOCENTES_EDITAR', 'DOCENTES_ESTADO')" />
       </div>
 
       <div class="flex items-center gap-3">
@@ -230,6 +241,7 @@ const executeToggleStatus = async () => {
           </Button>
         </div>
         <Button
+          v-if="tiene('DOCENTES_CREAR')"
           @click="goToRegister"
           label="Nuevo Docente"
           class="!bg-[var(--p-primary-900)] dark:!bg-white !text-white dark:!text-[var(--p-primary-900)] !border-none !rounded-xl !px-6 !py-3 !font-black !shadow-lg hover:!scale-105 transition-transform shrink-0 whitespace-nowrap"
@@ -240,7 +252,7 @@ const executeToggleStatus = async () => {
     </header>
 
     <div
-      v-if="selectedDocentes.length > 0"
+      v-if="selectedDocentes.length > 0 && tiene('DOCENTES_ESTADO')"
       class="p-4 bg-gray-900 dark:bg-white rounded-2xl flex items-center justify-between shadow-2xl animate-in slide-in-from-top duration-500"
     >
       <div class="flex items-center gap-4 text-white dark:text-gray-900">
@@ -352,7 +364,7 @@ const executeToggleStatus = async () => {
             :paginator="true"
             :rows="rowsPerPage"
           >
-            <Column selectionMode="multiple" headerStyle="width: 3rem" />
+            <Column v-if="tiene('DOCENTES_ESTADO')" selectionMode="multiple" headerStyle="width: 3rem" />
             <Column header="#" headerStyle="width: 3.5rem">
               <template #body="slotProps">
                 <span class="table-entity-sub font-medium">{{
@@ -380,7 +392,8 @@ const executeToggleStatus = async () => {
               <template #body="slotProps">
                 <StatusPill
                   :active="slotProps.data.estado"
-                  @click="confirmToggleStatus(slotProps.data)"
+                  :readonly="!tiene('DOCENTES_ESTADO')"
+                  @click="tiene('DOCENTES_ESTADO') && confirmToggleStatus(slotProps.data)"
                 />
               </template>
             </Column>
@@ -419,9 +432,12 @@ const executeToggleStatus = async () => {
                 }}</span>
               </template>
             </Column>
-            <Column header="" headerStyle="width: 7.5rem; text-align: right">
+            <Column header="" headerStyle="width: 10rem; text-align: right">
               <template #body="slotProps">
                 <RowActions
+                  :showDetail="true"
+                  :showEdit="tiene('DOCENTES_EDITAR')"
+                  @detail="goToDetalle(slotProps.data)"
                   @view="viewDocente(slotProps.data)"
                   @edit="editDocente(slotProps.data)"
                 />
@@ -536,7 +552,7 @@ const executeToggleStatus = async () => {
                 class="mt-auto flex items-center justify-between pt-3 border-t border-gray-50 dark:border-white/5"
               >
                 <button
-                  @click.stop="confirmToggleStatus(docente)"
+                  @click.stop="tiene('DOCENTES_ESTADO') && confirmToggleStatus(docente)"
                   class="flex items-center gap-1.5 cursor-pointer"
                 >
                   <ToggleSwitch
@@ -554,6 +570,13 @@ const executeToggleStatus = async () => {
                 </button>
                 <div class="flex items-center gap-1.5">
                   <button
+                    @click.stop="goToDetalle(docente)"
+                    class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-primary-500/10 text-primary-600 dark:text-primary-400 text-xs font-black hover:bg-primary-500/20 transition-colors border border-primary-200 dark:border-primary-800/30"
+                  >
+                    <UserCircle class="w-3.5 h-3.5 shrink-0" />
+                    <span>Panel</span>
+                  </button>
+                  <button
                     @click.stop="viewDocente(docente)"
                     class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-gray-100 dark:bg-[#222] text-gray-700 dark:text-gray-300 text-xs font-black hover:bg-gray-200 dark:hover:bg-[#333] transition-colors border border-gray-200 dark:border-[#2a2a2a]"
                   >
@@ -561,6 +584,7 @@ const executeToggleStatus = async () => {
                     <span>Ver</span>
                   </button>
                   <button
+                    v-if="tiene('DOCENTES_EDITAR')"
                     @click="editDocente(docente)"
                     class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-gray-900 dark:bg-white text-white dark:text-gray-900 text-xs font-black hover:opacity-80 transition-opacity border border-transparent"
                   >

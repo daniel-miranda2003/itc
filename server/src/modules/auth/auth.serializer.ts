@@ -22,6 +22,8 @@ export interface AuthUser {
   estado?: boolean;
   creadoEn?: string;
   actualizadoEn?: string;
+  dosFactorHabilitado?: boolean;
+  dosFactorMetodo?: string | null;
 }
 
 export function isDocente(user: any): boolean {
@@ -41,12 +43,8 @@ export function serializeAuthUser(user: any): AuthUser {
       apellido: user.apellido,
       segundoApellido: user.segundoApellido || null,
       ci: user.ci,
-      fechaNacimiento: user.fechaNacimiento
-        ? formatDate(user.fechaNacimiento)
-        : null,
-      fechaNacimientoRaw: user.fechaNacimiento
-        ? new Date(user.fechaNacimiento).toISOString()
-        : null,
+      fechaNacimiento: user.fechaNacimiento ? formatDate(user.fechaNacimiento) : null,
+      fechaNacimientoRaw: user.fechaNacimiento ? new Date(user.fechaNacimiento).toISOString() : null,
       lugarNacimiento: user.lugarNacimiento || null,
       telefono: user.telefono,
       genero: user.genero,
@@ -55,6 +53,8 @@ export function serializeAuthUser(user: any): AuthUser {
       estado: user.estado,
       creadoEn: formatDateTime(user.creadoEn),
       actualizadoEn: formatDateTime(user.actualizadoEn),
+      dosFactorHabilitado: user.dosFactorHabilitado ?? false,
+      dosFactorMetodo: user.dosFactorMetodo ?? null,
     };
   }
   const serialized = serializeUsuario(user);

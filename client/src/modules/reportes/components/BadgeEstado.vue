@@ -2,12 +2,21 @@
 defineProps<{ estado: string }>();
 
 const colores: Record<string, string> = {
-  Activo: "bg-emerald-500/15 text-emerald-400 border border-emerald-500/30",
-  Inactivo: "bg-red-500/15 text-red-400 border border-red-500/30",
-  Aprobado: "bg-emerald-500/15 text-emerald-400 border border-emerald-500/30",
-  Reprobado: "bg-red-500/15 text-red-400 border border-red-500/30",
-  Aprueba: "bg-emerald-500/15 text-emerald-400 border border-emerald-500/30",
-  Reprueba: "bg-amber-500/15 text-amber-400 border border-amber-500/30",
+  Activo: "text-[var(--color-status-active-fg)]",
+  Inactivo: "text-[var(--color-status-inactive-fg)]",
+  Aprobado: "text-[var(--color-status-active-fg)]",
+  Reprobado: "text-[var(--color-danger-soft-fg)]",
+  Aprueba: "text-[var(--color-status-active-fg)]",
+  Reprueba: "text-[var(--color-status-inactive-fg)]",
+};
+
+const bgColors: Record<string, string> = {
+  Activo: "bg-[var(--color-status-active-bg)]",
+  Inactivo: "bg-[var(--color-status-inactive-bg)]",
+  Aprobado: "bg-[var(--color-status-active-bg)]",
+  Reprobado: "bg-[var(--color-danger-soft-bg)]",
+  Aprueba: "bg-[var(--color-status-active-bg)]",
+  Reprueba: "bg-[var(--color-status-inactive-bg)]",
 };
 </script>
 
@@ -15,7 +24,9 @@ const colores: Record<string, string> = {
   <span
     :class="[
       'inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider',
-      colores[estado] ?? 'bg-slate-500/15 text-slate-400 border border-slate-500/30',
+      bgColors[estado] ?? 'bg-[var(--color-status-neutral-bg)]',
+      colores[estado] ?? 'text-[var(--color-status-neutral-fg)]',
     ]"
-  >{{ estado }}</span>
+    >{{ estado }}</span
+  >
 </template>

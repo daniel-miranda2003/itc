@@ -7,12 +7,23 @@ export interface User {
   tipo: "usuario" | "docente";
   nombre?: string;
   apellido?: string;
+  dosFactorHabilitado?: boolean;
+  dosFactorMetodo?: string | null;
 }
 
 export interface LoginResponse {
   success: boolean;
   message: string;
   data: User;
+  requiereMfa?: boolean;
+  requiereSetup?: boolean;
+  tokenTemporal?: string;
+}
+
+export interface MfaEstado {
+  habilitado: boolean;
+  metodo: string | null;
+  correo: string;
 }
 
 export interface ApiError {

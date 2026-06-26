@@ -5,8 +5,8 @@ from helpers import BO_TZ
 from datetime import datetime
 
 ROLES_USERS = [
-    ("ADMINISTRADOR", "admin@itc.edu.bo", "admin123"),
-    ("GERENTE", "gerente@itc.edu.bo", "gerente123"),
+    ("ADMINISTRADOR", "admin@itc.edu.bo", "itc123*"),
+    ("GERENTE", "gerente@itc.edu.bo", "itc123*"),
 ]
 
 conn = None

@@ -10,6 +10,8 @@ export interface ParaleloInfo {
   programaNombre: string;
   periodoNombre: string;
   estudiantesCount: number;
+  fechaInicio: string | null;
+  fechaFin: string | null;
 }
 
 export interface HorarioInfo {

@@ -176,7 +176,6 @@ export class ReporteRepository {
       );
       const totalClases = fechasUnicas.size;
 
-      // Collect all student IDs that have records in this paralelo
       const estudianteIds = new Set<string>([
         ...asistParalelo.map((a) => a.estudianteId),
         ...calificaciones
@@ -187,7 +186,6 @@ export class ReporteRepository {
       result[pid] = {};
 
       for (const estudianteId of estudianteIds) {
-        // --- Nota ponderada ---
         let promedioPonderado = 0;
         for (const act of actParalelo) {
           const cal = calificaciones.find(
@@ -199,7 +197,6 @@ export class ReporteRepository {
         }
         const notaFinal = Math.round(promedioPonderado * 100) / 100;
 
-        // --- Asistencia ---
         const asistEst = asistParalelo.filter(
           (a) => a.estudianteId === estudianteId,
         );

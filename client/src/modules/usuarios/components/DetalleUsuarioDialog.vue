@@ -215,6 +215,32 @@ const dialogVisible = computed({
               usuario.actualizadoEn
             }}</span>
           </div>
+          <div
+            class="flex items-center justify-between p-3 bg-gray-50 dark:bg-[#1a1a1a] rounded-xl"
+          >
+            <div class="flex items-center gap-2">
+              <User class="w-3.5 h-3.5 text-gray-400" />
+              <span class="text-xs font-bold text-gray-500 dark:text-gray-400"
+                >Creado por</span
+              >
+            </div>
+            <span class="text-xs font-bold text-gray-700 dark:text-gray-200">{{
+              usuario.creadoPorUser?.nombreUsuario || "SISTEMA"
+            }}</span>
+          </div>
+          <div
+            class="flex items-center justify-between p-3 bg-gray-50 dark:bg-[#1a1a1a] rounded-xl"
+          >
+            <div class="flex items-center gap-2">
+              <Shield class="w-3.5 h-3.5 text-gray-400" />
+              <span class="text-xs font-bold text-gray-500 dark:text-gray-400"
+                >Actualizado por</span
+              >
+            </div>
+            <span class="text-xs font-bold text-gray-700 dark:text-gray-200">{{
+              usuario.actualizadoPorUser?.nombreUsuario || "—"
+            }}</span>
+          </div>
         </div>
       </div>
       <div

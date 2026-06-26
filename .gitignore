@@ -2,10 +2,11 @@
 # Dependencies
 node_modules/
 
-# Environment variables
+# Environment variables (but NOT .env.example)
 .env
 .env.local
 .env.*
+!.env.example
 
 # Logs
 *.log

@@ -113,12 +113,14 @@ export class CalificacionService {
 
   static async obtenerPoliticas(
     paraleloId: string,
+    docenteId: string,
   ): Promise<PoliticaCalificacionInfo | null> {
     const paralelo = await db.paralelos.findUnique({
       where: { id: paraleloId },
-      select: { cursoId: true },
+      select: { cursoId: true, docenteId: true },
     });
     if (!paralelo) return null;
+    if (paralelo.docenteId !== docenteId) throw new Error("No tienes acceso a este paralelo");
 
     const politicas = await CalificacionRepository.findPoliticasByCursoId(
       paralelo.cursoId,
@@ -134,12 +136,14 @@ export class CalificacionService {
   static async actualizarPoliticas(
     paraleloId: string,
     data: PoliticasUpdateDto,
+    docenteId: string,
   ): Promise<PoliticaCalificacionInfo> {
     const paralelo = await db.paralelos.findUnique({
       where: { id: paraleloId },
-      select: { cursoId: true },
+      select: { cursoId: true, docenteId: true },
     });
     if (!paralelo) throw new Error("Paralelo no encontrado");
+    if (paralelo.docenteId !== docenteId) throw new Error("No tienes acceso a este paralelo");
 
     const now = new Date();
     const politicas = await db.politicas_calificacion.upsert({

@@ -15,7 +15,8 @@ export class SesionController {
       });
       res.json({ success: true, data: result });
     } catch (error: unknown) {
-      const msg = error instanceof Error ? error.message : "Error al listar sesiones";
+      const msg =
+        error instanceof Error ? error.message : "Error al listar sesiones";
       res.status(500).json({ success: false, message: msg });
     }
   }
@@ -25,7 +26,10 @@ export class SesionController {
       const sesiones = await SesionService.listarActivas();
       res.json({ success: true, data: sesiones });
     } catch (error: unknown) {
-      const msg = error instanceof Error ? error.message : "Error al listar sesiones activas";
+      const msg =
+        error instanceof Error
+          ? error.message
+          : "Error al listar sesiones activas";
       res.status(500).json({ success: false, message: msg });
     }
   }
@@ -34,22 +38,28 @@ export class SesionController {
     try {
       const sesion = await SesionService.obtenerPorId(req.params.id as string);
       if (!sesion) {
-        res.status(404).json({ success: false, message: "Sesión no encontrada" });
+        res
+          .status(404)
+          .json({ success: false, message: "Sesión no encontrada" });
         return;
       }
       res.json({ success: true, data: sesion });
     } catch (error: unknown) {
-      const msg = error instanceof Error ? error.message : "Error al obtener sesión";
+      const msg =
+        error instanceof Error ? error.message : "Error al obtener sesión";
       res.status(500).json({ success: false, message: msg });
     }
   }
 
   static async finalizarSesion(req: Request, res: Response) {
     try {
-      const result = await SesionService.finalizarSesion(req.params.id as string);
+      const result = await SesionService.finalizarSesion(
+        req.params.id as string,
+      );
       res.json({ success: true, data: result, message: "Sesión finalizada" });
     } catch (error: unknown) {
-      const msg = error instanceof Error ? error.message : "Error al finalizar sesión";
+      const msg =
+        error instanceof Error ? error.message : "Error al finalizar sesión";
       if (msg === "Sesión no encontrada") {
         res.status(404).json({ success: false, message: msg });
         return;
@@ -66,7 +76,7 @@ export class SesionController {
       "X-Accel-Buffering": "no",
     });
 
-    res.write("data: {\"type\":\"connected\"}\n\n");
+    res.write('data: {"type":"connected"}\n\n');
 
     const { emitter, cleanup } = await SesionService.suscripcionSSE();
 
@@ -78,7 +88,9 @@ export class SesionController {
 
     const onFinalizadas = (sesiones: any[]) => {
       try {
-        res.write(`data: ${JSON.stringify({ type: "finalizadas", sesiones })}\n\n`);
+        res.write(
+          `data: ${JSON.stringify({ type: "finalizadas", sesiones })}\n\n`,
+        );
       } catch {}
     };
 

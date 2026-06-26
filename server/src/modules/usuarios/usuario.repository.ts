@@ -17,6 +17,11 @@ export class UsuarioRepository {
   static async findById(id: string) {
     const data = await this.prisma.usuarios.findFirst({
       where: { id },
+      include: {
+        roles: { select: { id: true, nombre: true } },
+        creadoPorUser: { select: { id: true, nombreUsuario: true } },
+        actualizadoPorUser: { select: { id: true, nombreUsuario: true } },
+      },
     });
     return data ? new Usuario(data) : null;
   }

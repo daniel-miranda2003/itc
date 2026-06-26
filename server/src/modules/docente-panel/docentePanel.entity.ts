@@ -10,6 +10,8 @@ export class ParaleloInfo {
   programaNombre!: string;
   periodoNombre!: string;
   estudiantesCount!: number;
+  fechaInicio!: string | null;
+  fechaFin!: string | null;
 
   constructor(data?: Partial<ParaleloInfo>) {
     if (data) Object.assign(this, data);

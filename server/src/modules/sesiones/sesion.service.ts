@@ -1,6 +1,9 @@
 import { db } from "@/config/db";
 import { EventEmitter } from "events";
-import type { FiltrosSesion, PaginatedSesiones } from "@/modules/sesiones/sesion.types";
+import type {
+  FiltrosSesion,
+  PaginatedSesiones,
+} from "@/modules/sesiones/sesion.types";
 import { Prisma } from "@prisma/client";
 
 const sseEmitter = new EventEmitter();
@@ -10,7 +13,15 @@ export class SesionService {
   private static prisma = db;
 
   static async listar(filtros: FiltrosSesion): Promise<PaginatedSesiones> {
-    const { activas, usuarioId, ip, desde, hasta, page = 1, limit = 20 } = filtros;
+    const {
+      activas,
+      usuarioId,
+      ip,
+      desde,
+      hasta,
+      page = 1,
+      limit = 20,
+    } = filtros;
     const skip = (page - 1) * limit;
     const where: Prisma.sesiones_loginWhereInput = {};
 
@@ -39,13 +50,24 @@ export class SesionService {
           finalizadaEn: true,
           creadoEn: true,
           usuario: {
-            select: { id: true, nombreUsuario: true, correo: true, imagen: true },
+            select: {
+              id: true,
+              nombreUsuario: true,
+              correo: true,
+              imagen: true,
+            },
           },
         },
       }),
     ]);
 
-    return { sesiones, total, page, limit, totalPages: Math.ceil(total / limit) };
+    return {
+      sesiones,
+      total,
+      page,
+      limit,
+      totalPages: Math.ceil(total / limit),
+    };
   }
 
   static async listarActivas() {
@@ -98,7 +120,9 @@ export class SesionService {
   }
 
   static async finalizarSesion(id: string) {
-    const sesion = await this.prisma.sesiones_login.findUnique({ where: { id } });
+    const sesion = await this.prisma.sesiones_login.findUnique({
+      where: { id },
+    });
     if (!sesion) throw new Error("Sesión no encontrada");
 
     const actualizada = await this.prisma.sesiones_login.update({
@@ -139,7 +163,12 @@ export class SesionService {
             finalizadaEn: true,
             creadoEn: true,
             usuario: {
-              select: { id: true, nombreUsuario: true, correo: true, imagen: true },
+              select: {
+                id: true,
+                nombreUsuario: true,
+                correo: true,
+                imagen: true,
+              },
             },
           },
         });
@@ -149,7 +178,6 @@ export class SesionService {
           sseEmitter.emit("nuevasSesiones", nuevas);
         }
 
-        // Also check for ended sessions
         const finalizadas = await this.prisma.sesiones_login.findMany({
           where: {
             finalizadaEn: { gt: ultimoCheck },
@@ -173,9 +201,7 @@ export class SesionService {
         if (finalizadas.length > 0) {
           sseEmitter.emit("sesionesFinalizadas", finalizadas);
         }
-      } catch {
-        // ignore polling errors
-      }
+      } catch {}
     }, 10000);
 
     return { emitter: sseEmitter, cleanup: () => clearInterval(check) };

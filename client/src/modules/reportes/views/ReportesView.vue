@@ -15,10 +15,10 @@ import CatalogoReportes from "../components/CatalogoReportes.vue";
       </div>
     </header>
 
-    <div class="table-list-card p-6">
-      <CatalogoReportes />
+    <div class="table-list-card">
+      <div class="p-5">
+        <CatalogoReportes />
+      </div>
     </div>
   </div>
 </template>
-
-
