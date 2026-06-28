@@ -45,7 +45,6 @@ onUnmounted(() => {
 
 <template>
   <Toast position="bottom-right" />
-  <!-- Navigation progress bar -->
   <Transition name="progress">
     <div v-if="isNavigating" class="nav-progress-bar"></div>
   </Transition>
@@ -67,7 +66,9 @@ onUnmounted(() => {
     var(--p-primary-300)
   );
   background-size: 200% 100%;
-  animation: progressSlide 0.35s ease-out forwards, shimmer 0.8s linear infinite;
+  animation:
+    progressSlide 0.35s ease-out forwards,
+    shimmer 0.8s linear infinite;
   transform-origin: left;
 }
 
@@ -83,8 +84,12 @@ onUnmounted(() => {
 }
 
 @keyframes shimmer {
-  0% { background-position: 200% center; }
-  100% { background-position: -200% center; }
+  0% {
+    background-position: 200% center;
+  }
+  100% {
+    background-position: -200% center;
+  }
 }
 
 .progress-enter-active {

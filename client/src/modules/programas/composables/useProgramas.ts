@@ -28,7 +28,12 @@ export function useProgramas() {
       };
       const response = await programaService.getAll(params);
       const apiData = response.data as any;
-      if (apiData && apiData.success && apiData.data && Array.isArray(apiData.data.programas)) {
+      if (
+        apiData &&
+        apiData.success &&
+        apiData.data &&
+        Array.isArray(apiData.data.programas)
+      ) {
         items.value = apiData.data.programas as Programa[];
       } else if (apiData && Array.isArray(apiData.data)) {
         items.value = apiData.data as Programa[];
@@ -72,7 +77,11 @@ export function useProgramas() {
     fetchItems();
   };
 
-  watch(() => lazyParams.filters, () => onFilter(), { deep: true });
+  watch(
+    () => lazyParams.filters,
+    () => onFilter(),
+    { deep: true },
+  );
 
   return {
     items,

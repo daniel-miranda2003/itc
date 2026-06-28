@@ -43,7 +43,7 @@ try:
     insertados_doc = 0
     omitidos_doc = 0
 
-    for i in range(15):
+    for i in range(14):
         genero = "MASCULINO" if random.random() < 0.6 else "FEMENINO"
         apellido = apellido_paterno_aleatorio().upper()
         segundo_apellido = apellido_materno_aleatorio().upper()
@@ -53,7 +53,7 @@ try:
         ci = generar_ci_unico(usados_ci)
         telefono = generar_telefono()
         correo = generar_correo_docente_unico(nombre, apellido, usados_correo)
-        pass_hash = hash_password("itc123*")
+        pass_hash = hash_password("Itcedu123*")
         lugar = random.choice(CIUDADES_DOCENTES)
         anio = random.randint(1968, 1990)
         mes = random.randint(1, 12)

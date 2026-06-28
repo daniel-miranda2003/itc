@@ -1,5 +1,5 @@
 import { apiClient as api } from "@/core/http/axios";
-import type { Backup, BackupListResponse } from "../types";
+import type { Backup, BackupListResponse } from "@/modules/backups/types/index";
 
 export const backupService = {
   async list(params: {

@@ -31,15 +31,14 @@ import SummaryBar from "@/shared/components/table/SummaryBar.vue";
 import SearchField from "@/shared/components/table/SearchField.vue";
 import FilterChips from "@/shared/components/table/FilterChips.vue";
 import StatusPill from "@/shared/components/table/StatusPill.vue";
-import RowActions from "@/shared/components/table/RowActions.vue";
 import EntityCell from "@/shared/components/table/EntityCell.vue";
 import RowsPerPage from "@/shared/components/table/RowsPerPage.vue";
 import PermisoBadge from "@/shared/components/PermisoBadge.vue";
 import { usePermiso } from "@/shared/composables/usePermiso";
 const router = useRouter();
+const { can } = usePermiso();
 const toast = useToast();
 const estadoChipItems = estadoChips();
-const { tiene } = usePermiso();
 const {
   cursos,
   loading,
@@ -234,17 +233,19 @@ const executeDelete = async () => {
           </Button>
         </div>
         <Button
+          v-if="can('cursos:crear')"
           @click="goToRegister"
           label="Nuevo Curso"
           class="!bg-gray-900 dark:!bg-white !text-white dark:!text-gray-900 !border-none !rounded-xl !px-6 !py-3 !font-black !shadow-lg hover:!scale-105 transition-transform shrink-0 whitespace-nowrap"
         >
           <template #icon><Plus class="w-5 h-5 mr-2" /></template>
         </Button>
+        <PermisoBadge v-else />
       </div>
     </header>
 
     <div
-      v-if="selectedCursos.length > 0"
+      v-if="selectedCursos.length > 0 && can('cursos:editar')"
       class="p-4 bg-gray-900 dark:bg-white rounded-2xl flex items-center justify-between shadow-2xl animate-in slide-in-from-top duration-500"
     >
       <div class="flex items-center gap-4 text-white dark:text-gray-900">
@@ -432,7 +433,9 @@ const executeDelete = async () => {
             dataKey="id"
             responsiveLayout="scroll"
           >
-            <Column selectionMode="multiple" headerStyle="width: 3rem" />
+            <Column
+              v-if="can('cursos:editar')"
+              selectionMode="multiple" headerStyle="width: 3rem" />
             <Column header="#" headerStyle="width: 3.5rem">
               <template #body="slotProps">
                 <span class="table-entity-sub font-medium">{{
@@ -460,7 +463,11 @@ const executeDelete = async () => {
               <template #body="slotProps">
                 <StatusPill
                   :active="slotProps.data.estado"
-                  @click="confirmToggleStatus(slotProps.data)"
+                  :readonly="!can('cursos:editar')"
+                  @click="
+                    can('cursos:editar') &&
+                    confirmToggleStatus(slotProps.data)
+                  "
                 />
               </template>
             </Column>
@@ -499,13 +506,30 @@ const executeDelete = async () => {
                 }}</span>
               </template>
             </Column>
-            <Column header="" headerStyle="width: 7.5rem; text-align: right">
+            <Column header="" headerStyle="width: 10rem; text-align: right">
               <template #body="slotProps">
-                <RowActions
-                  :show-view="true"
-                  @view="abrirDetalle(slotProps.data)"
-                  @edit="editCurso(slotProps.data)"
-                />
+                <div class="flex items-center gap-1 justify-end">
+                  <PermisoBadge
+                    v-if="!can('cursos:ver') && can('cursos:listar')" />
+                  <button
+                    v-if="can('cursos:ver')"
+                    @click.stop="abrirDetalle(slotProps.data)"
+                    class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-gray-100 dark:bg-[#222] text-gray-700 dark:text-gray-300 text-xs font-black hover:bg-gray-200 dark:hover:bg-[#333] transition-colors border border-gray-200 dark:border-[#2a2a2a]"
+                  >
+                    <Eye class="w-3.5 h-3.5 shrink-0" />
+                    <span>Ver</span>
+                  </button>
+                  <PermisoBadge
+                    v-if="!can('cursos:editar') && can('cursos:listar')" />
+                  <button
+                    v-if="can('cursos:editar')"
+                    @click.stop="editCurso(slotProps.data)"
+                    class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-gray-900 dark:bg-white text-white dark:text-gray-900 text-xs font-black hover:opacity-80 transition-opacity border border-transparent"
+                  >
+                    <Edit2 class="w-3.5 h-3.5 shrink-0" />
+                    <span>Editar</span>
+                  </button>
+                </div>
               </template>
             </Column>
           </DataTable>
@@ -649,7 +673,9 @@ const executeDelete = async () => {
                 class="mt-auto flex justify-between items-center pt-3 border-t border-gray-50 dark:border-white/5"
               >
                 <button
-                  @click.stop="confirmToggleStatus(curso)"
+                  @click.stop="
+                    can('cursos:editar') && confirmToggleStatus(curso)
+                  "
                   class="flex items-center gap-1.5 cursor-pointer group/toggle"
                 >
                   <ToggleSwitch
@@ -666,14 +692,20 @@ const executeDelete = async () => {
                   >
                 </button>
                 <div class="flex items-center gap-1.5">
+                  <PermisoBadge
+                    v-if="!can('cursos:ver') && can('cursos:listar')" />
                   <button
+                    v-if="can('cursos:ver')"
                     @click.stop="abrirDetalle(curso)"
                     class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-gray-100 dark:bg-[#222] text-gray-700 dark:text-gray-300 text-xs font-black hover:bg-gray-200 dark:hover:bg-[#333] transition-colors border border-gray-200 dark:border-[#2a2a2a]"
                   >
                     <Eye class="w-3.5 h-3.5 shrink-0" />
                     <span>Ver</span>
                   </button>
+                  <PermisoBadge
+                    v-if="!can('cursos:editar') && can('cursos:listar')" />
                   <button
+                    v-if="can('cursos:editar')"
                     @click.stop="editCurso(curso)"
                     class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-gray-900 dark:bg-white text-white dark:text-gray-900 text-xs font-black hover:opacity-80 transition-opacity border border-transparent"
                   >

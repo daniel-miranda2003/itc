@@ -1,6 +1,14 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import { User, Phone, BookOpen, CreditCard, MapPin, Calendar, Clock } from "lucide-vue-next";
+import {
+  User,
+  Phone,
+  BookOpen,
+  CreditCard,
+  MapPin,
+  Calendar,
+  Clock,
+} from "lucide-vue-next";
 import type {
   EstudianteForm,
   ContactoForm,
@@ -63,7 +71,10 @@ const formatDate = (date: Date | null) => {
   });
 };
 const hasContactos = computed(() => {
-  return props.contactos && props.contactos.some(c => c.nombreCompleto && c.telefono);
+  return (
+    props.contactos &&
+    props.contactos.some((c) => c.nombreCompleto && c.telefono)
+  );
 });
 </script>
 
@@ -273,7 +284,9 @@ const hasContactos = computed(() => {
             </span>
           </div>
         </div>
-        <p class="text-[11px] text-gray-400 dark:text-gray-500 mt-2 font-medium">
+        <p
+          class="text-[11px] text-gray-400 dark:text-gray-500 mt-2 font-medium"
+        >
           El estudiante debe asistir en los días y horarios indicados.
         </p>
       </div>
@@ -313,6 +326,5 @@ const hasContactos = computed(() => {
         </div>
       </div>
     </div>
-
   </div>
 </template>

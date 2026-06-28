@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { useRoute, useRouter } from "vue-router";
 import Button from "primevue/button";
-
 const route = useRoute();
 const router = useRouter();
 const title = (route.meta?.title as string) || "Próximamente";

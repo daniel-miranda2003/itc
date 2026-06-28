@@ -27,11 +27,18 @@ describe("matriculaService", () => {
   });
 
   it("addContacto should call POST /estudiantes/:id/contactos", async () => {
-    const payload = { nombreCompleto: "MARIA", relacion: "MADRE", telefono: "71234567" };
+    const payload = {
+      nombreCompleto: "MARIA",
+      relacion: "MADRE",
+      telefono: "71234567",
+    };
     const mockResp = { data: { success: true, data: { id: "c-1" } } };
     (apiClient.post as any).mockResolvedValue(mockResp);
     const result = await matriculaService.addContacto("est-1", payload as any);
-    expect(apiClient.post).toHaveBeenCalledWith("/estudiantes/est-1/contactos", payload);
+    expect(apiClient.post).toHaveBeenCalledWith(
+      "/estudiantes/est-1/contactos",
+      payload,
+    );
     expect(result).toEqual(mockResp.data);
   });
 
@@ -47,12 +54,18 @@ describe("matriculaService", () => {
     const mockResp = { data: { success: true, data: { deleted: true } } };
     (apiClient.delete as any).mockResolvedValue(mockResp);
     const result = await matriculaService.deleteContacto("est-1", "c-1");
-    expect(apiClient.delete).toHaveBeenCalledWith("/estudiantes/est-1/contactos/c-1");
+    expect(apiClient.delete).toHaveBeenCalledWith(
+      "/estudiantes/est-1/contactos/c-1",
+    );
     expect(result).toEqual(mockResp.data);
   });
 
   it("createMatricula should call POST /matriculas", async () => {
-    const payload = { estudianteId: "est-1", paraleloId: "par-1", tipoPago: "CONTADO" };
+    const payload = {
+      estudianteId: "est-1",
+      paraleloId: "par-1",
+      tipoPago: "CONTADO",
+    };
     const mockResp = { data: { success: true, data: { id: "m-1" } } };
     (apiClient.post as any).mockResolvedValue(mockResp);
     const result = await matriculaService.createMatricula(payload as any);
@@ -65,7 +78,11 @@ describe("matriculaService", () => {
     const mockResp = { data: { success: true, data: { id: "m-1" } } };
     (apiClient.post as any).mockResolvedValue(mockResp);
     const result = await matriculaService.createMatriculaWithFile(formData);
-    expect(apiClient.post).toHaveBeenCalledWith("/matriculas", formData, expect.any(Object));
+    expect(apiClient.post).toHaveBeenCalledWith(
+      "/matriculas",
+      formData,
+      expect.any(Object),
+    );
     expect(result).toEqual(mockResp.data);
   });
 
@@ -73,7 +90,9 @@ describe("matriculaService", () => {
     const mockResp = { data: { exists: false } };
     (apiClient.get as any).mockResolvedValue(mockResp);
     const result = await matriculaService.checkCiExists("12345678");
-    expect(apiClient.get).toHaveBeenCalledWith("/estudiantes/check-ci/12345678");
+    expect(apiClient.get).toHaveBeenCalledWith(
+      "/estudiantes/check-ci/12345678",
+    );
     expect(result).toEqual(mockResp.data);
   });
 
@@ -88,8 +107,12 @@ describe("matriculaService", () => {
   it("updateMatricula should call PATCH /matriculas/:id", async () => {
     const mockResp = { data: { success: true, data: { id: "m-1" } } };
     (apiClient.patch as any).mockResolvedValue(mockResp);
-    const result = await matriculaService.updateMatricula("m-1", { tipoPago: "MENSUAL" });
-    expect(apiClient.patch).toHaveBeenCalledWith("/matriculas/m-1", { tipoPago: "MENSUAL" });
+    const result = await matriculaService.updateMatricula("m-1", {
+      tipoPago: "MENSUAL",
+    });
+    expect(apiClient.patch).toHaveBeenCalledWith("/matriculas/m-1", {
+      tipoPago: "MENSUAL",
+    });
     expect(result).toEqual(mockResp.data);
   });
 
@@ -105,7 +128,10 @@ describe("matriculaService", () => {
     const mockResp = { data: { success: true, data: [] } };
     (apiClient.get as any).mockResolvedValue(mockResp);
     const result = await matriculaService.getProgramas();
-    expect(apiClient.get).toHaveBeenCalledWith("/programas", expect.any(Object));
+    expect(apiClient.get).toHaveBeenCalledWith(
+      "/programas",
+      expect.any(Object),
+    );
     expect(result).toEqual(mockResp.data);
   });
 
@@ -126,7 +152,9 @@ describe("matriculaService", () => {
   });
 
   it("getParalelosByCurso should call GET /cursos/:id", async () => {
-    const mockResp = { data: { success: true, data: { paralelos: [{ id: "p-1" }] } } };
+    const mockResp = {
+      data: { success: true, data: { paralelos: [{ id: "p-1" }] } },
+    };
     (apiClient.get as any).mockResolvedValue(mockResp);
     const result = await matriculaService.getParalelosByCurso("curso-1");
     expect(apiClient.get).toHaveBeenCalledWith("/cursos/curso-1");

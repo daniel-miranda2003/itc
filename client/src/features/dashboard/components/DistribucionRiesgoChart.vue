@@ -1,20 +1,20 @@
 <script setup lang="ts">
-import { computed } from "vue"
-import VChart from "vue-echarts"
-import { use } from "echarts/core"
-import { CanvasRenderer } from "echarts/renderers"
-import { PieChart } from "echarts/charts"
-import { TooltipComponent, LegendComponent } from "echarts/components"
-import { useDark } from "@vueuse/core"
-import type { DatosRiesgo } from "@/features/dashboard/types/dashboard.types"
+import { computed } from "vue";
+import VChart from "vue-echarts";
+import { use } from "echarts/core";
+import { CanvasRenderer } from "echarts/renderers";
+import { PieChart } from "echarts/charts";
+import { TooltipComponent, LegendComponent } from "echarts/components";
+import { useDark } from "@vueuse/core";
+import type { DatosRiesgo } from "@/features/dashboard/types/dashboard.types";
 
-use([CanvasRenderer, PieChart, TooltipComponent, LegendComponent])
+use([CanvasRenderer, PieChart, TooltipComponent, LegendComponent]);
 
 const props = defineProps<{
-  datos: DatosRiesgo
-}>()
+  datos: DatosRiesgo;
+}>();
 
-const isDark = useDark()
+const isDark = useDark();
 
 const option = computed(() => ({
   tooltip: {
@@ -63,7 +63,7 @@ const option = computed(() => ({
       ],
     },
   ],
-}))
+}));
 </script>
 
 <template>
@@ -74,7 +74,11 @@ const option = computed(() => ({
       Distribución de riesgo
     </h3>
     <div class="flex-1 min-h-0">
-      <VChart :option="option" autoresize style="height: 100%; min-height: 280px" />
+      <VChart
+        :option="option"
+        autoresize
+        style="height: 100%; min-height: 280px"
+      />
     </div>
   </div>
 </template>

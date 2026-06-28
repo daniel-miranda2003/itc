@@ -1,25 +1,25 @@
 <script setup lang="ts">
-import { computed } from "vue"
-import Dialog from "primevue/dialog"
-import Button from "primevue/button"
-import { formatDateTime } from "@/shared/utils/date"
-import type { Sesion } from "@/features/sesiones/types/sesion.types"
+import { computed } from "vue";
+import Dialog from "primevue/dialog";
+import Button from "primevue/button";
+import { formatDateTime } from "@/shared/utils/date";
+import type { Sesion } from "@/features/sesiones/types/sesion.types";
 
 const props = defineProps<{
-  visible: boolean
-  sesion: Sesion | null
-}>()
+  visible: boolean;
+  sesion: Sesion | null;
+}>();
 
 const emit = defineEmits<{
-  confirmar: []
-  cancelar: []
-  "update:visible": [value: boolean]
-}>()
+  confirmar: [];
+  cancelar: [];
+  "update:visible": [value: boolean];
+}>();
 
 const visibleModel = computed({
   get: () => props.visible,
   set: (val) => emit("update:visible", val),
-})
+});
 </script>
 
 <template>
@@ -32,10 +32,14 @@ const visibleModel = computed({
     <div v-if="sesion" class="space-y-4">
       <p class="text-sm text-[#615d59] dark:text-[#a39e98]">
         ¿Estás seguro de finalizar la sesión de
-        <strong class="text-[#000000f2] dark:text-white">{{ sesion.usuario?.nombreUsuario }}</strong>?
+        <strong class="text-[#000000f2] dark:text-white">{{
+          sesion.usuario?.nombreUsuario
+        }}</strong
+        >?
       </p>
       <p class="text-xs text-[#a39e98]">
-        IP: {{ sesion.ip || "—" }} · Iniciada: {{ formatDateTime(sesion.iniciadaEn) }}
+        IP: {{ sesion.ip || "—" }} · Iniciada:
+        {{ formatDateTime(sesion.iniciadaEn) }}
       </p>
 
       <div class="flex justify-end gap-2">

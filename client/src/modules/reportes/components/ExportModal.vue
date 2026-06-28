@@ -88,7 +88,9 @@ const icono = computed(() => {
             <div
               class="bg-white dark:bg-[#0f0f0f] border border-gray-200 dark:border-[#2a2a2a] rounded-xl overflow-hidden shadow-sm"
             >
-              <div class="bg-[var(--p-primary-900)] px-5 py-3 flex items-center gap-4">
+              <div
+                class="bg-[var(--p-primary-900)] px-5 py-3 flex items-center gap-4"
+              >
                 <div
                   class="w-9 h-9 rounded-lg bg-white/15 flex items-center justify-center shrink-0"
                 >

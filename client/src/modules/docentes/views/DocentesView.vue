@@ -39,7 +39,7 @@ import { usePermiso } from "@/shared/composables/usePermiso";
 const router = useRouter();
 const toast = useToast();
 const estadoChipItems = estadoChips();
-const { tiene } = usePermiso();
+const { can } = usePermiso();
 const {
   docentes,
   loading,
@@ -208,7 +208,9 @@ const executeToggleStatus = async () => {
             Administración centralizada de docentes y personal académico.
           </p>
         </div>
-        <PermisoBadge v-if="!tiene('DOCENTES_CREAR', 'DOCENTES_EDITAR', 'DOCENTES_ESTADO')" />
+        <PermisoBadge
+          v-if="!can('docentes:crear') && !can('docentes:editar')"
+        />
       </div>
 
       <div class="flex items-center gap-3">
@@ -241,18 +243,19 @@ const executeToggleStatus = async () => {
           </Button>
         </div>
         <Button
-          v-if="tiene('DOCENTES_CREAR')"
+          v-if="can('docentes:crear')"
           @click="goToRegister"
           label="Nuevo Docente"
           class="!bg-[var(--p-primary-900)] dark:!bg-white !text-white dark:!text-[var(--p-primary-900)] !border-none !rounded-xl !px-6 !py-3 !font-black !shadow-lg hover:!scale-105 transition-transform shrink-0 whitespace-nowrap"
         >
           <template #icon><Plus class="w-5 h-5 mr-2" /></template>
         </Button>
+        <PermisoBadge v-else />
       </div>
     </header>
 
     <div
-      v-if="selectedDocentes.length > 0 && tiene('DOCENTES_ESTADO')"
+      v-if="selectedDocentes.length > 0 && can('docentes:editar')"
       class="p-4 bg-gray-900 dark:bg-white rounded-2xl flex items-center justify-between shadow-2xl animate-in slide-in-from-top duration-500"
     >
       <div class="flex items-center gap-4 text-white dark:text-gray-900">
@@ -282,7 +285,11 @@ const executeToggleStatus = async () => {
             placeholder="Buscar por nombre, apellido o correo…"
             @input="onFilter"
           />
-          <RowsPerPage v-model="rowsPerPage" label="Filas" @update:model-value="cardPage = 0" />
+          <RowsPerPage
+            v-model="rowsPerPage"
+            label="Filas"
+            @update:model-value="cardPage = 0"
+          />
         </div>
         <div class="table-toolbar-row">
           <FilterChips
@@ -364,7 +371,11 @@ const executeToggleStatus = async () => {
             :paginator="true"
             :rows="rowsPerPage"
           >
-            <Column v-if="tiene('DOCENTES_ESTADO')" selectionMode="multiple" headerStyle="width: 3rem" />
+            <Column
+              v-if="can('docentes:editar')"
+              selectionMode="multiple"
+              headerStyle="width: 3rem"
+            />
             <Column header="#" headerStyle="width: 3.5rem">
               <template #body="slotProps">
                 <span class="table-entity-sub font-medium">{{
@@ -392,8 +403,11 @@ const executeToggleStatus = async () => {
               <template #body="slotProps">
                 <StatusPill
                   :active="slotProps.data.estado"
-                  :readonly="!tiene('DOCENTES_ESTADO')"
-                  @click="tiene('DOCENTES_ESTADO') && confirmToggleStatus(slotProps.data)"
+                  :readonly="!can('docentes:editar')"
+                  @click="
+                    can('docentes:editar') &&
+                    confirmToggleStatus(slotProps.data)
+                  "
                 />
               </template>
             </Column>
@@ -436,7 +450,7 @@ const executeToggleStatus = async () => {
               <template #body="slotProps">
                 <RowActions
                   :showDetail="true"
-                  :showEdit="tiene('DOCENTES_EDITAR')"
+                  :showEdit="can('docentes:editar')"
                   @detail="goToDetalle(slotProps.data)"
                   @view="viewDocente(slotProps.data)"
                   @edit="editDocente(slotProps.data)"
@@ -473,7 +487,11 @@ const executeToggleStatus = async () => {
                   :value="docente.estado ? '● Activo' : 'Inactivo'"
                   :severity="docente.estado ? 'secondary' : 'secondary'"
                   class="!text-[9px] !font-black shrink-0"
-                  :class="docente.estado ? '!text-primary-600 !bg-primary-50 dark:!text-primary-400 dark:!bg-primary-900/10' : ''"
+                  :class="
+                    docente.estado
+                      ? '!text-primary-600 !bg-primary-50 dark:!text-primary-400 dark:!bg-primary-900/10'
+                      : ''
+                  "
                 />
               </div>
               <h3
@@ -552,7 +570,9 @@ const executeToggleStatus = async () => {
                 class="mt-auto flex items-center justify-between pt-3 border-t border-gray-50 dark:border-white/5"
               >
                 <button
-                  @click.stop="tiene('DOCENTES_ESTADO') && confirmToggleStatus(docente)"
+                  @click.stop="
+                    can('docentes:editar') && confirmToggleStatus(docente)
+                  "
                   class="flex items-center gap-1.5 cursor-pointer"
                 >
                   <ToggleSwitch
@@ -569,7 +589,10 @@ const executeToggleStatus = async () => {
                   >
                 </button>
                 <div class="flex items-center gap-1.5">
+                  <PermisoBadge
+                    v-if="!can('docentes:ver') && can('docentes:listar')" />
                   <button
+                    v-if="can('docentes:ver')"
                     @click.stop="goToDetalle(docente)"
                     class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-primary-500/10 text-primary-600 dark:text-primary-400 text-xs font-black hover:bg-primary-500/20 transition-colors border border-primary-200 dark:border-primary-800/30"
                   >
@@ -577,14 +600,17 @@ const executeToggleStatus = async () => {
                     <span>Panel</span>
                   </button>
                   <button
+                    v-if="can('docentes:ver')"
                     @click.stop="viewDocente(docente)"
                     class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-gray-100 dark:bg-[#222] text-gray-700 dark:text-gray-300 text-xs font-black hover:bg-gray-200 dark:hover:bg-[#333] transition-colors border border-gray-200 dark:border-[#2a2a2a]"
                   >
                     <Eye class="w-3.5 h-3.5 shrink-0" />
                     <span>Ver</span>
                   </button>
+                  <PermisoBadge
+                    v-if="!can('docentes:editar') && can('docentes:listar')" />
                   <button
-                    v-if="tiene('DOCENTES_EDITAR')"
+                    v-if="can('docentes:editar')"
                     @click="editDocente(docente)"
                     class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-gray-900 dark:bg-white text-white dark:text-gray-900 text-xs font-black hover:opacity-80 transition-opacity border border-transparent"
                   >

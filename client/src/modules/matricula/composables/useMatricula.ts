@@ -125,9 +125,9 @@ export function useMatricula() {
             const id3 = (m as any).curso?.id;
             return id1 || id2 || id3;
           })
-          .filter(Boolean)
+          .filter(Boolean),
       );
-      
+
       filtered = filtered.filter((c) => !enrolledCursoIds.has(c.id));
 
       // 2. Filter out courses where ALL paralelos overlap with the student's active schedule
@@ -143,7 +143,7 @@ export function useMatricula() {
       });
 
       const activeHorarios = activeMatriculas.flatMap(
-        (m) => m.paralelo?.horarios || []
+        (m) => m.paralelo?.horarios || [],
       );
 
       if (activeHorarios.length > 0) {
@@ -157,7 +157,9 @@ export function useMatricula() {
             const hasConflict = horarios.some((h1: any) => {
               return activeHorarios.some((h2: any) => {
                 if (h1.diaSemana === h2.diaSemana) {
-                  return h1.horaInicio < h2.horaFin && h1.horaFin > h2.horaInicio;
+                  return (
+                    h1.horaInicio < h2.horaFin && h1.horaFin > h2.horaInicio
+                  );
                 }
                 return false;
               });
@@ -178,12 +180,12 @@ export function useMatricula() {
     if (existingStudent.value && existingStudent.value.matriculas) {
       const enrolledParaleloIds = new Set(
         existingStudent.value.matriculas
-          .filter(m => m.estado)
-          .map(m => m.paraleloId || m.paralelo?.id)
-          .filter(Boolean)
+          .filter((m) => m.estado)
+          .map((m) => m.paraleloId || m.paralelo?.id)
+          .filter(Boolean),
       );
-      
-      filtered = filtered.filter(p => !enrolledParaleloIds.has(p.id));
+
+      filtered = filtered.filter((p) => !enrolledParaleloIds.has(p.id));
 
       const now = new Date();
       const activeMatriculas = existingStudent.value.matriculas.filter((m) => {
@@ -299,11 +301,14 @@ export function useMatricula() {
     }
   };
 
-  watch(() => estudianteForm.ci, () => {
-    if (modoSeleccionado.value === 'nuevo' && existingStudent.value) {
-      existingStudent.value = null;
-    }
-  });
+  watch(
+    () => estudianteForm.ci,
+    () => {
+      if (modoSeleccionado.value === "nuevo" && existingStudent.value) {
+        existingStudent.value = null;
+      }
+    },
+  );
 
   const loadParalelos = async (cursoId: string) => {
     loadingParalelos.value = true;

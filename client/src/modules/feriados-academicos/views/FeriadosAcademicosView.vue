@@ -11,33 +11,35 @@ import Select from "primevue/select";
 import InputNumber from "primevue/inputnumber";
 import ToggleSwitch from "primevue/toggleswitch";
 import { useToast } from "primevue/usetoast";
-import { Plus, LayoutGrid, List, Edit2, Eye, Calendar, Clock, Shield } from "lucide-vue-next";
+import {
+  Plus,
+  LayoutGrid,
+  List,
+  Edit2,
+  Eye,
+  Calendar,
+  Clock,
+  Shield,
+} from "lucide-vue-next";
 import SummaryBar from "@/shared/components/table/SummaryBar.vue";
 import SearchField from "@/shared/components/table/SearchField.vue";
 import FilterChips from "@/shared/components/table/FilterChips.vue";
 import StatusPill from "@/shared/components/table/StatusPill.vue";
-import RowActions from "@/shared/components/table/RowActions.vue";
 import EntityCell from "@/shared/components/table/EntityCell.vue";
 import RowsPerPage from "@/shared/components/table/RowsPerPage.vue";
 import PaginationBar from "@/shared/components/table/PaginationBar.vue";
+import PermisoBadge from "@/shared/components/PermisoBadge.vue";
+import { usePermiso } from "@/shared/composables/usePermiso";
 import DetalleFeriadoDialog from "@/modules/feriados-academicos/components/DetalleFeriadoDialog.vue";
 import { useFeriadosAcademicos } from "@/modules/feriados-academicos/composables/useFeriadosAcademicos";
 import { feriadoAcademicoService } from "@/modules/feriados-academicos/services/feriadoAcademicoService";
 import type { FeriadoAcademico } from "@/modules/feriados-academicos/types";
 import { estadoChips } from "@/shared/constants/table";
-import PermisoBadge from "@/shared/components/PermisoBadge.vue";
-import { usePermiso } from "@/shared/composables/usePermiso";
 
 const toast = useToast();
-const { tiene } = usePermiso();
-const {
-  items,
-  loading,
-  lazyParams,
-  fetchItems,
-  onFilter,
-  onSort,
-} = useFeriadosAcademicos();
+const { can } = usePermiso();
+const { items, loading, lazyParams, fetchItems, onFilter, onSort } =
+  useFeriadosAcademicos();
 
 const estadoChipItems = estadoChips();
 
@@ -276,16 +278,18 @@ const formatDate = (mes: number, dia: number) =>
           ></Button>
         </div>
         <Button
+          v-if="can('feriados_academicos:crear')"
           @click="openNew"
           label="Nuevo Feriado"
           class="!bg-[var(--p-primary-900)] dark:!bg-white !text-white dark:!text-[var(--p-primary-900)] !border-none !rounded-xl !px-6 !py-3 !font-black !shadow-lg hover:!scale-105 transition-transform shrink-0 whitespace-nowrap"
           ><template #icon><Plus class="w-5 h-5 mr-2" /></template
         ></Button>
+        <PermisoBadge v-else />
       </div>
     </header>
 
     <div
-      v-if="selectedItems.length > 0"
+      v-if="selectedItems.length > 0 && can('feriados_academicos:editar')"
       class="p-4 bg-gray-900 dark:bg-white rounded-2xl flex items-center justify-between shadow-2xl animate-in slide-in-from-top duration-500"
     >
       <div class="flex items-center gap-4 text-white dark:text-gray-900">
@@ -316,7 +320,11 @@ const formatDate = (mes: number, dia: number) =>
             placeholder="Buscar por nombre o fecha…"
             @input="onFilter"
           />
-          <RowsPerPage v-model="rowsPerPage" label="Filas" @update:model-value="cardPage = 0" />
+          <RowsPerPage
+            v-model="rowsPerPage"
+            label="Filas"
+            @update:model-value="cardPage = 0"
+          />
         </div>
         <div class="table-toolbar-row">
           <FilterChips
@@ -359,13 +367,29 @@ const formatDate = (mes: number, dia: number) =>
           v-if="items.length === 0"
           class="flex flex-col items-center justify-center py-16 px-4 text-center"
         >
-          <div class="w-20 h-20 mb-6 rounded-full bg-gray-100 dark:bg-[#262626] flex items-center justify-center">
-            <svg class="w-10 h-10 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+          <div
+            class="w-20 h-20 mb-6 rounded-full bg-gray-100 dark:bg-[#262626] flex items-center justify-center"
+          >
+            <svg
+              class="w-10 h-10 text-gray-400"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="1.5"
+                d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
+              />
             </svg>
           </div>
-          <h3 class="text-lg font-black text-gray-900 dark:text-white mb-2">Sin datos</h3>
-          <p class="text-sm text-gray-500 dark:text-gray-400 max-w-sm">No se encontraron feriados académicos registrados.</p>
+          <h3 class="text-lg font-black text-gray-900 dark:text-white mb-2">
+            Sin datos
+          </h3>
+          <p class="text-sm text-gray-500 dark:text-gray-400 max-w-sm">
+            No se encontraron feriados académicos registrados.
+          </p>
         </div>
         <div
           v-else-if="isTableView"
@@ -383,7 +407,9 @@ const formatDate = (mes: number, dia: number) =>
             dataKey="id"
             responsiveLayout="scroll"
           >
-            <Column selectionMode="multiple" headerStyle="width: 3rem" />
+            <Column
+              v-if="can('feriados_academicos:editar')"
+              selectionMode="multiple" headerStyle="width: 3rem" />
             <Column header="#" headerStyle="width: 3.5rem">
               <template #body="slotProps">
                 <span class="table-entity-sub font-medium">{{
@@ -407,7 +433,11 @@ const formatDate = (mes: number, dia: number) =>
               <template #body="slotProps">
                 <StatusPill
                   :active="slotProps.data.estado"
-                  @click="confirmToggleStatus(slotProps.data)"
+                  :readonly="!can('feriados_academicos:editar')"
+                  @click="
+                    can('feriados_academicos:editar') &&
+                    confirmToggleStatus(slotProps.data)
+                  "
                 />
               </template>
             </Column>
@@ -446,12 +476,30 @@ const formatDate = (mes: number, dia: number) =>
                 }}</span>
               </template>
             </Column>
-            <Column header="" headerStyle="width: 7.5rem; text-align: right">
+            <Column header="" headerStyle="width: 10rem; text-align: right">
               <template #body="slotProps">
-                <RowActions
-                  @view="viewItem(slotProps.data)"
-                  @edit="editItem(slotProps.data)"
-                />
+                <div class="flex items-center gap-1 justify-end">
+                  <PermisoBadge
+                    v-if="!can('feriados_academicos:ver') && can('feriados_academicos:listar')" />
+                  <button
+                    v-if="can('feriados_academicos:ver')"
+                    @click.stop="viewItem(slotProps.data)"
+                    class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-gray-100 dark:bg-[#222] text-gray-700 dark:text-gray-300 text-xs font-black hover:bg-gray-200 dark:hover:bg-[#333] transition-colors border border-gray-200 dark:border-[#2a2a2a]"
+                  >
+                    <Eye class="w-3.5 h-3.5 shrink-0" />
+                    <span>Ver</span>
+                  </button>
+                  <PermisoBadge
+                    v-if="!can('feriados_academicos:editar') && can('feriados_academicos:listar')" />
+                  <button
+                    v-if="can('feriados_academicos:editar')"
+                    @click.stop="editItem(slotProps.data)"
+                    class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-gray-900 dark:bg-white text-white dark:text-gray-900 text-xs font-black hover:opacity-80 transition-opacity border border-transparent"
+                  >
+                    <Edit2 class="w-3.5 h-3.5 shrink-0" />
+                    <span>Editar</span>
+                  </button>
+                </div>
               </template>
             </Column>
           </DataTable>
@@ -485,48 +533,103 @@ const formatDate = (mes: number, dia: number) =>
                   :value="item.estado ? '● Activo' : 'Inactivo'"
                   :severity="'secondary'"
                   class="!text-[9px] !font-black shrink-0"
-                  :class="item.estado ? '!text-primary-600 !bg-primary-50 dark:!text-primary-400 dark:!bg-primary-900/10' : ''"
+                  :class="
+                    item.estado
+                      ? '!text-primary-600 !bg-primary-50 dark:!text-primary-400 dark:!bg-primary-900/10'
+                      : ''
+                  "
                 />
               </div>
-              <h3 class="font-black text-gray-900 dark:text-white text-sm leading-snug mb-0.5">
+              <h3
+                class="font-black text-gray-900 dark:text-white text-sm leading-snug mb-0.5"
+              >
                 {{ item.nombre }}
               </h3>
               <p class="text-xs text-gray-400 font-medium line-clamp-1 mb-4">
                 {{ formatDate(item.mes, item.dia) }}
               </p>
 
-              <div class="flex flex-col gap-2 mb-4 p-3 bg-gray-50/50 dark:bg-white/5 rounded-xl border border-gray-100 dark:border-white/5">
+              <div
+                class="flex flex-col gap-2 mb-4 p-3 bg-gray-50/50 dark:bg-white/5 rounded-xl border border-gray-100 dark:border-white/5"
+              >
                 <div class="flex items-center justify-between">
-                  <div class="flex items-center gap-2 text-[9px] font-black text-gray-400 uppercase tracking-wider">
+                  <div
+                    class="flex items-center gap-2 text-[9px] font-black text-gray-400 uppercase tracking-wider"
+                  >
                     <Calendar class="w-3 h-3" /> Registro
                   </div>
-                  <span class="text-[10px] font-bold text-gray-600 dark:text-gray-300">{{ item.creadoEn }}</span>
+                  <span
+                    class="text-[10px] font-bold text-gray-600 dark:text-gray-300"
+                    >{{ item.creadoEn }}</span
+                  >
                 </div>
                 <div class="flex items-center justify-between">
-                  <div class="flex items-center gap-2 text-[9px] font-black text-gray-400 uppercase tracking-wider">
+                  <div
+                    class="flex items-center gap-2 text-[9px] font-black text-gray-400 uppercase tracking-wider"
+                  >
                     <Clock class="w-3 h-3" /> Actualizado
                   </div>
-                  <span class="text-[10px] font-bold text-gray-600 dark:text-gray-300">{{ item.actualizadoEn }}</span>
+                  <span
+                    class="text-[10px] font-bold text-gray-600 dark:text-gray-300"
+                    >{{ item.actualizadoEn }}</span
+                  >
                 </div>
-                <div v-if="item.actualizadoPorUser" class="flex items-center justify-between">
-                  <div class="flex items-center gap-2 text-[9px] font-black text-gray-400 uppercase tracking-wider">
+                <div
+                  v-if="item.actualizadoPorUser"
+                  class="flex items-center justify-between"
+                >
+                  <div
+                    class="flex items-center gap-2 text-[9px] font-black text-gray-400 uppercase tracking-wider"
+                  >
                     <Shield class="w-3 h-3" /> Responsable
                   </div>
-                  <span class="text-[10px] font-bold text-gray-600 dark:text-gray-300">{{ item.actualizadoPorUser?.nombreUsuario || "—" }}</span>
+                  <span
+                    class="text-[10px] font-bold text-gray-600 dark:text-gray-300"
+                    >{{ item.actualizadoPorUser?.nombreUsuario || "—" }}</span
+                  >
                 </div>
               </div>
 
-              <div class="mt-auto flex items-center justify-between pt-3 border-t border-gray-50 dark:border-white/5">
-                <button @click.stop="confirmToggleStatus(item)" class="flex items-center gap-1.5 cursor-pointer">
-                  <ToggleSwitch :modelValue="item.estado" :readonly="true" class="scale-75 pointer-events-none" />
-                  <span :class="['text-xs font-black uppercase transition-colors', item.estado ? 'text-[#1D9E75]' : 'text-gray-400']">{{ item.estado ? "Activo" : "Inactivo" }}</span>
+              <div
+                class="mt-auto flex items-center justify-between pt-3 border-t border-gray-50 dark:border-white/5"
+              >
+                <button
+                  @click.stop="
+                    can('feriados_academicos:editar') && confirmToggleStatus(item)
+                  "
+                  class="flex items-center gap-1.5 cursor-pointer"
+                >
+                  <ToggleSwitch
+                    :modelValue="item.estado"
+                    :readonly="true"
+                    class="scale-75 pointer-events-none"
+                  />
+                  <span
+                    :class="[
+                      'text-xs font-black uppercase transition-colors',
+                      item.estado ? 'text-[#1D9E75]' : 'text-gray-400',
+                    ]"
+                    >{{ item.estado ? "Activo" : "Inactivo" }}</span
+                  >
                 </button>
                 <div class="flex items-center gap-1.5">
-                  <button @click.stop="viewItem(item)" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-gray-100 dark:bg-[#222] text-gray-700 dark:text-gray-300 text-xs font-black hover:bg-gray-200 dark:hover:bg-[#333] transition-colors border border-gray-200 dark:border-[#2a2a2a]">
+                  <PermisoBadge
+                    v-if="!can('feriados_academicos:ver') && can('feriados_academicos:listar')" />
+                  <button
+                    v-if="can('feriados_academicos:ver')"
+                    @click.stop="viewItem(item)"
+                    class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-gray-100 dark:bg-[#222] text-gray-700 dark:text-gray-300 text-xs font-black hover:bg-gray-200 dark:hover:bg-[#333] transition-colors border border-gray-200 dark:border-[#2a2a2a]"
+                  >
                     <Eye class="w-3.5 h-3.5 shrink-0" />
                     <span>Ver</span>
                   </button>
-                  <button @click.stop="editItem(item)" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-gray-900 dark:bg-white text-white dark:text-gray-900 text-xs font-black hover:opacity-80 transition-opacity border border-transparent">
+                  <PermisoBadge
+                    v-if="!can('feriados_academicos:editar') && can('feriados_academicos:listar')" />
+                  <button
+                    v-if="can('feriados_academicos:editar')"
+                    @click.stop="editItem(item)"
+                    class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-gray-900 dark:bg-white text-white dark:text-gray-900 text-xs font-black hover:opacity-80 transition-opacity border border-transparent"
+                  >
                     <Edit2 class="w-3.5 h-3.5 shrink-0" />
                     <span>Editar</span>
                   </button>
@@ -550,8 +653,14 @@ const formatDate = (mes: number, dia: number) =>
       :visible="viewDialog"
       :item="itemView"
       @update:visible="viewDialog = $event"
-      @edit="viewDialog = false; editItem(itemView!)"
-      @toggleStatus="viewDialog = false; confirmToggleStatus(itemView!)"
+      @edit="
+        viewDialog = false;
+        editItem(itemView!);
+      "
+      @toggleStatus="
+        viewDialog = false;
+        confirmToggleStatus(itemView!);
+      "
     />
 
     <Dialog
@@ -566,8 +675,8 @@ const formatDate = (mes: number, dia: number) =>
         <div class="grid grid-cols-2 gap-4">
           <div class="flex flex-col gap-2">
             <label
-            class="text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em] ml-1"
-            >Mes <span class="text-red-500">*</span></label
+              class="text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em] ml-1"
+              >Mes <span class="text-red-500">*</span></label
             >
             <Select
               v-model="itemForm.mes"
@@ -581,8 +690,8 @@ const formatDate = (mes: number, dia: number) =>
           </div>
           <div class="flex flex-col gap-2">
             <label
-            class="text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em] ml-1"
-            >Día <span class="text-red-500">*</span></label
+              class="text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em] ml-1"
+              >Día <span class="text-red-500">*</span></label
             >
             <InputNumber
               v-model="itemForm.dia"

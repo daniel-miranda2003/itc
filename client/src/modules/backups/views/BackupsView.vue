@@ -10,7 +10,6 @@ import { useToast } from "primevue/usetoast";
 import SummaryBar from "@/shared/components/table/SummaryBar.vue";
 import SearchField from "@/shared/components/table/SearchField.vue";
 import FilterChips from "@/shared/components/table/FilterChips.vue";
-import RowActions from "@/shared/components/table/RowActions.vue";
 import EntityCell from "@/shared/components/table/EntityCell.vue";
 import RowsPerPage from "@/shared/components/table/RowsPerPage.vue";
 import PaginationBar from "@/shared/components/table/PaginationBar.vue";
@@ -25,11 +24,11 @@ import {
   Clock,
   Loader2,
 } from "lucide-vue-next";
-import { useBackups } from "../composables/useBackups";
-import { backupService } from "../services/backupService";
-import CreateBackupDialog from "../components/CreateBackupDialog.vue";
-import BackupDetailDialog from "../components/BackupDetailDialog.vue";
-import type { Backup } from "../types";
+import { useBackups } from "@/modules/backups/composables/useBackups.ts";
+import { backupService } from "@/modules/backups/services/backupService";
+import CreateBackupDialog from "@/modules/backups/components/CreateBackupDialog.vue";
+import BackupDetailDialog from "@/modules/backups/components/BackupDetailDialog.vue";
+import type { Backup } from "@/modules/backups/types";
 import { usePermiso } from "@/shared/composables/usePermiso";
 
 const toast = useToast();
@@ -39,18 +38,17 @@ const {
   totalRecords,
   totalFull,
   totalIncremental,
-  totalSize,
   searchQuery,
   tipoFilter,
   isCreateDisabled,
-  hasInProgress,
   fetchBackups,
   createBackup,
   deleteBackup,
   retryBackup,
   cleanupOld,
 } = useBackups();
-const { tiene } = usePermiso();
+import PermisoBadge from "@/shared/components/PermisoBadge.vue";
+const { can } = usePermiso();
 
 const createDialog = ref<InstanceType<typeof CreateBackupDialog> | null>(null);
 const detailDialog = ref<InstanceType<typeof BackupDetailDialog> | null>(null);
@@ -206,7 +204,7 @@ onMounted(() => {
           </Button>
         </div>
         <Button
-          v-if="tiene('BACKUPS_ELIMINAR')"
+          v-if="can('backups:eliminar')"
           label="Limpiar Antiguos"
           variant="text"
           severity="secondary"
@@ -216,7 +214,7 @@ onMounted(() => {
           class="!text-xs !font-bold !rounded-xl"
         />
         <Button
-          v-if="tiene('BACKUPS_CREAR')"
+          v-if="can('backups:crear')"
           @click="createDialog?.open()"
           label="Nuevo Respaldo"
           :disabled="isCreateDisabled"
@@ -224,6 +222,7 @@ onMounted(() => {
         >
           <template #icon><Plus class="w-5 h-5 mr-2" /></template>
         </Button>
+        <PermisoBadge v-else />
       </div>
     </header>
 
@@ -368,7 +367,7 @@ onMounted(() => {
             <template #body="slotProps">
               <div class="flex gap-1 justify-end">
                 <Button
-                  v-if="tiene('BACKUPS_LEER')"
+                  v-if="can('backups:listar')"
                   icon="pi pi-eye"
                   variant="text"
                   severity="secondary"
@@ -377,7 +376,7 @@ onMounted(() => {
                 />
                 <Button
                   v-if="
-                    tiene('BACKUPS_CREAR') && slotProps.data.estado === 'FAILED'
+                    can('backups:crear') && slotProps.data.estado === 'FAILED'
                   "
                   icon="pi pi-refresh"
                   variant="text"
@@ -387,7 +386,7 @@ onMounted(() => {
                 />
                 <Button
                   v-if="
-                    tiene('BACKUPS_DESCARGAR') &&
+                    can('backups:descargar') &&
                     slotProps.data.estado === 'COMPLETED'
                   "
                   icon="pi pi-download"
@@ -397,7 +396,7 @@ onMounted(() => {
                   @click="downloadBackup(slotProps.data)"
                 />
                 <Button
-                  v-if="tiene('BACKUPS_ELIMINAR')"
+                  v-if="can('backups:eliminar')"
                   icon="pi pi-trash"
                   variant="text"
                   severity="danger"
@@ -411,7 +410,7 @@ onMounted(() => {
       </div>
 
       <div v-else class="animate-in zoom-in-95 duration-500">
-          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6 p-6">
+        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6 p-6">
           <div
             v-for="backup in paginatedBackups"
             :key="backup.id"
@@ -493,7 +492,19 @@ onMounted(() => {
                 <div
                   class="flex items-center gap-1.5 text-[9px] font-black text-gray-400 uppercase tracking-wider shrink-0"
                 >
-                  <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" /></svg> Creado por
+                  <svg
+                    class="w-3 h-3"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                    stroke-width="2.5"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                    <circle cx="12" cy="7" r="4" />
+                  </svg>
+                  Creado por
                 </div>
                 <span
                   class="text-[10px] font-bold text-gray-600 dark:text-gray-300 truncate min-w-0"
@@ -507,28 +518,48 @@ onMounted(() => {
             >
               <div class="flex items-center gap-1.5">
                 <button
-                  v-if="tiene('BACKUPS_LEER')"
+                  v-if="can('backups:listar')"
                   @click.stop="detailDialog?.open(backup)"
                   class="!w-8 !h-8 flex items-center justify-center rounded-xl bg-gray-100 dark:bg-[#222] text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-[#333] transition-colors border border-gray-200 dark:border-[#2a2a2a]"
                   title="Ver detalle"
                 >
-                  <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                  <svg
+                    class="w-3.5 h-3.5 shrink-0"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                    stroke-width="2.5"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
                     <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
                     <circle cx="12" cy="12" r="3" />
                   </svg>
                 </button>
                 <button
-                  v-if="tiene('BACKUPS_CREAR') && backup.estado === 'FAILED'"
+                  v-if="can('backups:crear') && backup.estado === 'FAILED'"
                   @click.stop="retryBackup(backup.id)"
                   class="!w-8 !h-8 flex items-center justify-center rounded-xl bg-amber-50 dark:bg-amber-900/10 text-amber-600 dark:text-amber-400 hover:bg-amber-100 dark:hover:bg-amber-900/20 transition-colors border border-amber-200 dark:border-amber-800/20"
                   title="Reintentar"
                 >
-                  <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                  <svg
+                    class="w-3.5 h-3.5 shrink-0"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                    stroke-width="2.5"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <path
+                      d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
+                    />
                   </svg>
                 </button>
                 <button
-                  v-if="tiene('BACKUPS_DESCARGAR') && backup.estado === 'COMPLETED'"
+                  v-if="
+                    can('backups:descargar') && backup.estado === 'COMPLETED'
+                  "
                   @click.stop="downloadBackup(backup)"
                   class="!w-8 !h-8 flex items-center justify-center rounded-xl bg-gray-100 dark:bg-[#222] text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-[#333] transition-colors border border-gray-200 dark:border-[#2a2a2a]"
                   title="Descargar"
@@ -536,7 +567,7 @@ onMounted(() => {
                   <Download class="w-3.5 h-3.5 shrink-0" />
                 </button>
                 <button
-                  v-if="tiene('BACKUPS_ELIMINAR')"
+                  v-if="can('backups:eliminar')"
                   @click.stop="confirmDelete(backup)"
                   class="!w-8 !h-8 flex items-center justify-center rounded-xl bg-gray-100 dark:bg-[#222] text-gray-700 dark:text-gray-300 hover:bg-red-50 dark:hover:bg-red-950/20 hover:text-red-500 dark:hover:text-red-400 transition-colors border border-gray-200 dark:border-[#2a2a2a]"
                   title="Eliminar"

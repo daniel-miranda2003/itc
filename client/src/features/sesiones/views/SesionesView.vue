@@ -8,6 +8,7 @@ import Tag from "primevue/tag";
 import { LayoutGrid, List } from "lucide-vue-next";
 import { useSesiones } from "@/features/sesiones/composables/useSesiones";
 import type { Sesion } from "@/features/sesiones/types/sesion.types";
+import type { DataTableSortEvent } from "primevue/datatable";
 import { duracionFormateada } from "@/shared/utils/fecha";
 import { formatDateTime } from "@/shared/utils/date";
 import SummaryBar from "@/shared/components/table/SummaryBar.vue";
@@ -19,10 +20,6 @@ import PaginationBar from "@/shared/components/table/PaginationBar.vue";
 import DetalleSesion from "@/features/sesiones/components/DetalleSesion.vue";
 import ConfirmarFinalizarSesion from "@/features/sesiones/components/ConfirmarFinalizarSesion.vue";
 import TarjetaSesion from "@/features/sesiones/components/TarjetaSesion.vue";
-import PermisoBadge from "@/shared/components/PermisoBadge.vue";
-import { usePermiso } from "@/shared/composables/usePermiso";
-
-const { tiene } = usePermiso();
 
 const {
   sesiones,
@@ -105,9 +102,9 @@ function isActive(s: Sesion) {
   return !s.finalizadaEn;
 }
 
-function onSort(event: { sortField: string; sortOrder: -1 | 1 }) {
-  sortField.value = event.sortField;
-  sortOrder.value = event.sortOrder;
+function onSort(event: DataTableSortEvent) {
+  sortField.value = typeof event.sortField === "string" ? event.sortField : undefined;
+  sortOrder.value = event.sortOrder === 1 || event.sortOrder === -1 ? event.sortOrder : -1;
 }
 
 onMounted(() => {
@@ -173,7 +170,12 @@ onMounted(() => {
 
     <div v-if="error" class="flex flex-col items-center gap-3 py-8">
       <p class="text-sm text-red-500">{{ error }}</p>
-      <Button label="Reintentar" icon="pi pi-refresh" severity="danger" @click="cargar()" />
+      <Button
+        label="Reintentar"
+        icon="pi pi-refresh"
+        severity="danger"
+        @click="cargar()"
+      />
     </div>
 
     <template v-else>
@@ -193,15 +195,15 @@ onMounted(() => {
             />
           </div>
           <div class="table-toolbar-row">
-            <FilterChips
-              v-model="estadoFilter"
-              :chips="sesionChipItems"
-            />
+            <FilterChips v-model="estadoFilter" :chips="sesionChipItems" />
           </div>
         </div>
 
         <div v-if="cargando" class="p-6 table-datatable-wrapper">
-          <DataTable :value="Array(rowsPerPage).fill({})" class="table-datatable">
+          <DataTable
+            :value="Array(rowsPerPage).fill({})"
+            class="table-datatable"
+          >
             <Column header="#" headerStyle="width: 3.5rem"
               ><template #body><Skeleton width="1.5rem" /></template
             ></Column>
@@ -281,16 +283,16 @@ onMounted(() => {
                   <EntityCell
                     :initial="slotProps.data.usuario?.nombreUsuario"
                     :title="slotProps.data.usuario?.nombreUsuario || '—'"
-                    :subtitles="[
-                      slotProps.data.usuario?.correo || '',
-                    ]"
+                    :subtitles="[slotProps.data.usuario?.correo || '']"
                     :row-index="slotProps.index"
                   />
                 </template>
               </Column>
               <Column field="ip" header="IP" sortable>
                 <template #body="slotProps">
-                  <span class="text-xs font-mono text-gray-600 dark:text-gray-300">
+                  <span
+                    class="text-xs font-mono text-gray-600 dark:text-gray-300"
+                  >
                     {{ slotProps.data.ip || "—" }}
                   </span>
                 </template>
@@ -299,7 +301,9 @@ onMounted(() => {
                 <template #body="slotProps">
                   <Tag
                     :value="isActive(slotProps.data) ? 'Activa' : 'Finalizada'"
-                    :severity="isActive(slotProps.data) ? 'success' : 'secondary'"
+                    :severity="
+                      isActive(slotProps.data) ? 'success' : 'secondary'
+                    "
                     class="!text-[10px] !font-bold"
                   />
                 </template>
@@ -316,13 +320,15 @@ onMounted(() => {
                   </span>
                 </template>
               </Column>
-              <Column
-                header="Duración"
-                class="hidden xl:table-cell"
-              >
+              <Column header="Duración" class="hidden xl:table-cell">
                 <template #body="slotProps">
                   <span class="text-[11px] font-bold text-gray-500">
-                    {{ duracionFormateada(slotProps.data.iniciadaEn, slotProps.data.finalizadaEn) }}
+                    {{
+                      duracionFormateada(
+                        slotProps.data.iniciadaEn,
+                        slotProps.data.finalizadaEn,
+                      )
+                    }}
                   </span>
                 </template>
               </Column>

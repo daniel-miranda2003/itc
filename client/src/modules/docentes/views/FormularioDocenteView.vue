@@ -290,7 +290,8 @@ watch(fechaNacimientoVal, (newVal) => {
               <div class="flex flex-col gap-2.5">
                 <label
                   class="text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em] ml-1"
-                   >Cédula de Identidad <span class="text-red-500">*</span></label
+                  >Cédula de Identidad
+                  <span class="text-red-500">*</span></label
                 >
                 <div class="relative flex items-center group">
                   <User
@@ -316,7 +317,7 @@ watch(fechaNacimientoVal, (newVal) => {
               <div class="flex flex-col gap-2.5">
                 <label
                   class="text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em] ml-1"
-                   >Nombres <span class="text-red-500">*</span></label
+                  >Nombres <span class="text-red-500">*</span></label
                 >
                 <div class="relative flex items-center group">
                   <User
@@ -342,7 +343,7 @@ watch(fechaNacimientoVal, (newVal) => {
               <div class="flex flex-col gap-2.5">
                 <label
                   class="text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em] ml-1"
-                   >Primer Apellido <span class="text-red-500">*</span></label
+                  >Primer Apellido <span class="text-red-500">*</span></label
                 >
                 <div class="relative flex items-center group">
                   <User
@@ -387,7 +388,8 @@ watch(fechaNacimientoVal, (newVal) => {
               <div class="flex flex-col gap-2.5">
                 <label
                   class="text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em] ml-1"
-                   >Fecha de Nacimiento <span class="text-red-500">*</span></label
+                  >Fecha de Nacimiento
+                  <span class="text-red-500">*</span></label
                 >
                 <div class="relative flex items-center group">
                   <CalendarIcon
@@ -429,7 +431,7 @@ watch(fechaNacimientoVal, (newVal) => {
               <div class="flex flex-col gap-2.5">
                 <label
                   class="text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em] ml-1"
-                   >Género <span class="text-red-500">*</span></label
+                  >Género <span class="text-red-500">*</span></label
                 >
                 <div class="flex items-center gap-6 py-4">
                   <div class="flex items-center gap-2">
@@ -487,7 +489,8 @@ watch(fechaNacimientoVal, (newVal) => {
               <div class="flex flex-col gap-2.5">
                 <label
                   class="text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em] ml-1"
-                   >Correo Institucional <span class="text-red-500">*</span></label
+                  >Correo Institucional
+                  <span class="text-red-500">*</span></label
                 >
                 <div class="relative flex items-center group">
                   <Mail
@@ -513,7 +516,7 @@ watch(fechaNacimientoVal, (newVal) => {
               <div class="flex flex-col gap-2.5">
                 <label
                   class="text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em] ml-1"
-                   >Teléfono <span class="text-red-500">*</span></label
+                  >Teléfono <span class="text-red-500">*</span></label
                 >
                 <div class="relative flex items-center group">
                   <Phone
@@ -564,7 +567,7 @@ watch(fechaNacimientoVal, (newVal) => {
               <div class="flex flex-col gap-2.5">
                 <label
                   class="text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em] ml-1"
-                   >Grado Académico <span class="text-red-500">*</span></label
+                  >Grado Académico <span class="text-red-500">*</span></label
                 >
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 py-2">
                   <div class="flex items-center gap-2">

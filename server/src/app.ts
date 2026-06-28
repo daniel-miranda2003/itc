@@ -65,6 +65,7 @@ app.use(morgan(cleanLogFormat));
 app.use(express.json());
 app.use(cookieParser());
 app.use(passport.initialize());
+app.get("/health", (_, res) => res.status(200).json({ status: "ok", message: "Servidor corriendo!" }));
 app.use(securityAuditMiddleware);
 app.use("/storage", (req, res, next) => {
   res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");

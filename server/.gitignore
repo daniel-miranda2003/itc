@@ -4,5 +4,6 @@ node_modules
 
 dist
 storage
+backups/
 
 /src/generated/prisma

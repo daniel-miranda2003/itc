@@ -1,12 +1,19 @@
 ﻿<script setup lang="ts">
-import { Check, User, Phone, BookOpen, ClipboardCheck, ArrowLeft as ArrowLeftIcon } from "lucide-vue-next";
+import {
+  Check,
+  User,
+  Phone,
+  BookOpen,
+  ClipboardCheck,
+  ArrowLeft as ArrowLeftIcon,
+} from "lucide-vue-next";
 import { computed } from "vue";
 
 const props = defineProps<{
   currentStep: number;
   completedSteps: number;
   existingStudent?: boolean;
-  modoSeleccionado?: 'nuevo' | 'existente' | null;
+  modoSeleccionado?: "nuevo" | "existente" | null;
 }>();
 
 const emit = defineEmits<{
@@ -15,18 +22,53 @@ const emit = defineEmits<{
 }>();
 
 const steps = computed(() => {
-  if (props.modoSeleccionado === 'existente') {
+  if (props.modoSeleccionado === "existente") {
     return [
-      { number: 1, title: "Buscar Estudiante", description: "Búsqueda por CI", icon: User },
-      { number: 2, title: "Selección de Curso", description: "Selección de curso", icon: BookOpen },
-      { number: 3, title: "Resumen", description: "Confirmación final", icon: ClipboardCheck },
+      {
+        number: 1,
+        title: "Buscar Estudiante",
+        description: "Búsqueda por CI",
+        icon: User,
+      },
+      {
+        number: 2,
+        title: "Selección de Curso",
+        description: "Selección de curso",
+        icon: BookOpen,
+      },
+      {
+        number: 3,
+        title: "Resumen",
+        description: "Confirmación final",
+        icon: ClipboardCheck,
+      },
     ];
   }
   return [
-    { number: 1, title: "Datos Personales", description: "Información de identidad", icon: User },
-    { number: 2, title: "Contactos", description: "Contactos de emergencia", icon: Phone },
-    { number: 3, title: "Matrícula", description: "Selección de curso", icon: BookOpen },
-    { number: 4, title: "Resumen", description: "Confirmación final", icon: ClipboardCheck },
+    {
+      number: 1,
+      title: "Datos Personales",
+      description: "Información de identidad",
+      icon: User,
+    },
+    {
+      number: 2,
+      title: "Contactos",
+      description: "Contactos de emergencia",
+      icon: Phone,
+    },
+    {
+      number: 3,
+      title: "Matrícula",
+      description: "Selección de curso",
+      icon: BookOpen,
+    },
+    {
+      number: 4,
+      title: "Resumen",
+      description: "Confirmación final",
+      icon: ClipboardCheck,
+    },
   ];
 });
 

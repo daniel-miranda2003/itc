@@ -1,8 +1,5 @@
 import { apiClient } from "@/core/http/axios";
-import type {
-  ModalidadForm,
-  Modalidad,
-} from "@/modules/modalidades/types";
+import type { ModalidadForm, Modalidad } from "@/modules/modalidades/types";
 
 interface ApiResponse<T> {
   data: T;

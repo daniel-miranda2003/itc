@@ -1,25 +1,25 @@
 <script setup lang="ts">
-import { computed } from "vue"
-import Dialog from "primevue/dialog"
-import Tag from "primevue/tag"
-import Avatar from "primevue/avatar"
-import { formatDateTime } from "@/shared/utils/date"
-import { duracionFormateada } from "@/shared/utils/fecha"
-import type { Sesion } from "@/features/sesiones/types/sesion.types"
+import { computed } from "vue";
+import Dialog from "primevue/dialog";
+import Tag from "primevue/tag";
+import Avatar from "primevue/avatar";
+import { formatDateTime } from "@/shared/utils/date";
+import { duracionFormateada } from "@/shared/utils/fecha";
+import type { Sesion } from "@/features/sesiones/types/sesion.types";
 
 const props = defineProps<{
-  visible: boolean
-  sesion: Sesion | null
-}>()
+  visible: boolean;
+  sesion: Sesion | null;
+}>();
 
 const emit = defineEmits<{
-  "update:visible": [value: boolean]
-}>()
+  "update:visible": [value: boolean];
+}>();
 
 const visibleModel = computed({
   get: () => props.visible,
   set: (val) => emit("update:visible", val),
-})
+});
 </script>
 
 <template>
@@ -42,7 +42,10 @@ const visibleModel = computed({
             {{ sesion.usuario?.nombreUsuario || "—" }}
           </p>
           <p class="text-xs text-[#a39e98]">{{ sesion.usuario?.correo }}</p>
-          <p v-if="'roles' in (sesion.usuario || {})" class="text-xs text-[#a39e98]">
+          <p
+            v-if="'roles' in (sesion.usuario || {})"
+            class="text-xs text-[#a39e98]"
+          >
             {{ (sesion.usuario as any).roles?.nombre || "" }}
           </p>
         </div>
@@ -57,12 +60,16 @@ const visibleModel = computed({
       <div class="grid grid-cols-2 gap-4">
         <div>
           <p class="text-xs text-[#a39e98] mb-1">Iniciada</p>
-          <p class="text-sm text-[#000000f2] dark:text-white">{{ formatDateTime(sesion.iniciadaEn) }}</p>
+          <p class="text-sm text-[#000000f2] dark:text-white">
+            {{ formatDateTime(sesion.iniciadaEn) }}
+          </p>
         </div>
         <div>
           <p class="text-xs text-[#a39e98] mb-1">Finalizada</p>
           <p class="text-sm text-[#000000f2] dark:text-white">
-            {{ sesion.finalizadaEn ? formatDateTime(sesion.finalizadaEn) : "—" }}
+            {{
+              sesion.finalizadaEn ? formatDateTime(sesion.finalizadaEn) : "—"
+            }}
           </p>
         </div>
         <div>
@@ -73,11 +80,15 @@ const visibleModel = computed({
         </div>
         <div>
           <p class="text-xs text-[#a39e98] mb-1">IP</p>
-          <p class="text-sm text-[#000000f2] dark:text-white font-mono">{{ sesion.ip || "—" }}</p>
+          <p class="text-sm text-[#000000f2] dark:text-white font-mono">
+            {{ sesion.ip || "—" }}
+          </p>
         </div>
         <div class="col-span-2">
           <p class="text-xs text-[#a39e98] mb-1">User Agent</p>
-          <p class="text-sm text-[#000000f2] dark:text-white break-all">{{ sesion.agenteUsuario || "—" }}</p>
+          <p class="text-sm text-[#000000f2] dark:text-white break-all">
+            {{ sesion.agenteUsuario || "—" }}
+          </p>
         </div>
       </div>
     </div>

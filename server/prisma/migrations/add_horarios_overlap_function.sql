@@ -18,7 +18,8 @@ BEGIN
   SELECT EXISTS (
     SELECT 1
     FROM horarios_curso hc
-    JOIN cursos c ON c.id = hc."cursoId"
+    JOIN paralelos p   ON p.id = hc."paraleloId"
+    JOIN cursos c      ON c.id = p."cursoId"
     WHERE hc."aulaId" = p_aula_id
       AND hc."diaSemana" = p_dia
       AND p_inicio        < hc."horaFin"
@@ -42,8 +43,9 @@ SELECT
   hc."horaFin",
   c.id         AS "cursoId",
   c.nombre     AS "nombreCurso",
-  c.paralelo
+  p.codigo     AS "codigoParalelo"
 FROM aulas a
 JOIN horarios_curso hc ON hc."aulaId" = a.id
-JOIN cursos c          ON c.id = hc."cursoId" AND c.estado = true
+JOIN paralelos p       ON p.id = hc."paraleloId"
+JOIN cursos c          ON c.id = p."cursoId" AND c.estado = true
 WHERE a.estado = true;

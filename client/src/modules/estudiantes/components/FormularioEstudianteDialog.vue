@@ -1,13 +1,15 @@
 <script setup lang="ts">
-import { ref, reactive, computed, watch } from "vue";
-import type { Estudiante, UpdateEstudianteRequest } from "@/modules/estudiantes/types";
+import { reactive, computed, watch } from "vue";
+import type {
+  Estudiante,
+  UpdateEstudianteRequest,
+} from "@/modules/estudiantes/types";
 import Dialog from "primevue/dialog";
 import Button from "primevue/button";
 import InputText from "primevue/inputtext";
 import InputMask from "primevue/inputmask";
 import Select from "primevue/select";
 import { X } from "lucide-vue-next";
-import { DEPARTAMENTOS_BOLIVIA } from "@/modules/matricula/types";
 
 const props = defineProps<{
   estudiante: Estudiante | null;
@@ -76,8 +78,12 @@ const handleSave = () => {
     class="!w-[95vw] !max-w-[520px] custom-dialog"
   >
     <template #header>
-      <div class="flex items-center justify-between w-full px-6 pt-6 pb-4 border-b border-gray-100 dark:border-white/5">
-        <h2 class="text-lg font-black text-gray-900 dark:text-white">Editar Estudiante</h2>
+      <div
+        class="flex items-center justify-between w-full px-6 pt-6 pb-4 border-b border-gray-100 dark:border-white/5"
+      >
+        <h2 class="text-lg font-black text-gray-900 dark:text-white">
+          Editar Estudiante
+        </h2>
         <Button
           @click="dialogVisible = false"
           variant="text"
@@ -91,25 +97,52 @@ const handleSave = () => {
     <div class="p-6 space-y-5">
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div class="flex flex-col gap-1.5">
-          <label class="text-[10px] font-black uppercase tracking-widest text-gray-400">Primer Apellido *</label>
-          <InputText v-model="form.apellido" class="!rounded-xl !py-3 !px-4 !text-sm" />
+          <label
+            class="text-[10px] font-black uppercase tracking-widest text-gray-400"
+            >Primer Apellido *</label
+          >
+          <InputText
+            v-model="form.apellido"
+            class="!rounded-xl !py-3 !px-4 !text-sm"
+          />
         </div>
         <div class="flex flex-col gap-1.5">
-          <label class="text-[10px] font-black uppercase tracking-widest text-gray-400">Segundo Apellido *</label>
-          <InputText v-model="form.segundoApellido" class="!rounded-xl !py-3 !px-4 !text-sm" />
+          <label
+            class="text-[10px] font-black uppercase tracking-widest text-gray-400"
+            >Segundo Apellido *</label
+          >
+          <InputText
+            v-model="form.segundoApellido"
+            class="!rounded-xl !py-3 !px-4 !text-sm"
+          />
         </div>
       </div>
       <div class="flex flex-col gap-1.5">
-        <label class="text-[10px] font-black uppercase tracking-widest text-gray-400">Nombre *</label>
-        <InputText v-model="form.nombre" class="!rounded-xl !py-3 !px-4 !text-sm" />
+        <label
+          class="text-[10px] font-black uppercase tracking-widest text-gray-400"
+          >Nombre *</label
+        >
+        <InputText
+          v-model="form.nombre"
+          class="!rounded-xl !py-3 !px-4 !text-sm"
+        />
       </div>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div class="flex flex-col gap-1.5">
-          <label class="text-[10px] font-black uppercase tracking-widest text-gray-400">Cédula</label>
-          <InputText v-model="form.ci" class="!rounded-xl !py-3 !px-4 !text-sm" />
+          <label
+            class="text-[10px] font-black uppercase tracking-widest text-gray-400"
+            >Cédula</label
+          >
+          <InputText
+            v-model="form.ci"
+            class="!rounded-xl !py-3 !px-4 !text-sm"
+          />
         </div>
         <div class="flex flex-col gap-1.5">
-          <label class="text-[10px] font-black uppercase tracking-widest text-gray-400">Género</label>
+          <label
+            class="text-[10px] font-black uppercase tracking-widest text-gray-400"
+            >Género</label
+          >
           <Select
             v-model="form.genero"
             :options="['MASCULINO', 'FEMENINO', 'OTRO']"
@@ -122,17 +155,37 @@ const handleSave = () => {
       </div>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div class="flex flex-col gap-1.5">
-          <label class="text-[10px] font-black uppercase tracking-widest text-gray-400">Correo</label>
-          <InputText v-model="form.correo" class="!rounded-xl !py-3 !px-4 !text-sm" type="email" />
+          <label
+            class="text-[10px] font-black uppercase tracking-widest text-gray-400"
+            >Correo</label
+          >
+          <InputText
+            v-model="form.correo"
+            class="!rounded-xl !py-3 !px-4 !text-sm"
+            type="email"
+          />
         </div>
         <div class="flex flex-col gap-1.5">
-          <label class="text-[10px] font-black uppercase tracking-widest text-gray-400">Teléfono *</label>
-          <InputMask v-model="form.telefono" mask="99999999" class="!rounded-xl !py-3 !px-4 !text-sm" />
+          <label
+            class="text-[10px] font-black uppercase tracking-widest text-gray-400"
+            >Teléfono *</label
+          >
+          <InputMask
+            v-model="form.telefono"
+            mask="99999999"
+            class="!rounded-xl !py-3 !px-4 !text-sm"
+          />
         </div>
       </div>
       <div class="flex flex-col gap-1.5">
-        <label class="text-[10px] font-black uppercase tracking-widest text-gray-400">Lugar de Nacimiento</label>
-        <InputText v-model="form.lugarNacimiento" class="!rounded-xl !py-3 !px-4 !text-sm" />
+        <label
+          class="text-[10px] font-black uppercase tracking-widest text-gray-400"
+          >Lugar de Nacimiento</label
+        >
+        <InputText
+          v-model="form.lugarNacimiento"
+          class="!rounded-xl !py-3 !px-4 !text-sm"
+        />
       </div>
     </div>
     <template #footer>

@@ -61,7 +61,6 @@ const totalEstudiantes = computed(() => {
     0,
   );
 });
-
 </script>
 
 <template>

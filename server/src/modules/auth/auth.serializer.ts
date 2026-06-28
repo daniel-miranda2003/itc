@@ -7,6 +7,7 @@ export interface AuthUser {
   nombreUsuario: string;
   rol: any;
   tipo: "usuario" | "docente";
+  permisos: string[];
   imagen?: string | null;
   nombre?: string;
   apellido?: string;
@@ -30,6 +31,16 @@ export function isDocente(user: any): boolean {
   return user?.tipo === "docente";
 }
 
+function extractPermisos(user: any): string[] {
+  if (user?.rol?.permisos && Array.isArray(user.rol.permisos)) {
+    return user.rol.permisos.map((p: any) => p.nombre as string);
+  }
+  if (user?.permisos && Array.isArray(user.permisos)) {
+    return user.permisos.map((p: any) => p.nombre as string);
+  }
+  return [];
+}
+
 export function serializeAuthUser(user: any): AuthUser {
   if (isDocente(user)) {
     return {
@@ -38,6 +49,7 @@ export function serializeAuthUser(user: any): AuthUser {
       nombreUsuario: user.nombreUsuario || `${user.nombre} ${user.apellido}`,
       rol: user.rol || { nombre: "DOCENTE" },
       tipo: "docente",
+      permisos: [],
       imagen: user.imagen || null,
       nombre: user.nombre,
       apellido: user.apellido,
@@ -61,5 +73,6 @@ export function serializeAuthUser(user: any): AuthUser {
   return {
     ...serialized,
     tipo: "usuario",
+    permisos: extractPermisos(user),
   };
 }

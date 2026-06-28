@@ -153,8 +153,6 @@ const barOption = computed(() => {
   };
 });
 
-const estudiante = computed(() => resumen.value?.estudiante ?? null);
-
 async function loadResumen() {
   loading.value = true;
   try {

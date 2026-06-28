@@ -3,6 +3,7 @@ export interface User {
   correo: string;
   nombreUsuario: string;
   rol: any;
+  permisos: string[];
   imagen?: string | null;
   tipo: "usuario" | "docente";
   nombre?: string;

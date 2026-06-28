@@ -962,33 +962,33 @@ onMounted(async () => {
             </button>
           </div>
         </div>
-          <div class="flex flex-col gap-2">
-            <label
-              class="text-[10px] font-black text-gray-400 uppercase tracking-[0.2em] ml-1"
-              >Nueva Contraseña</label
-            >
-            <div class="relative">
-              <InputText
-                v-model="passwordForm.newPassword"
-                :type="showNewPassword ? 'text' : 'password'"
-                placeholder="Mínimo 8 caracteres"
-                class="w-full !py-3 !rounded-xl !bg-gray-50 dark:!bg-[#1a1a1a] !border-none"
-              />
-              <button
-                @click="showNewPassword = !showNewPassword"
-                class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
-              >
-                <Eye v-if="!showNewPassword" class="w-5 h-5" /><EyeOff
-                  v-else
-                  class="w-5 h-5"
-                />
-              </button>
-            </div>
-            <PasswordStrength
-              v-if="passwordForm.newPassword.length > 0"
-              :rules="passwordNewRules.rules.value"
+        <div class="flex flex-col gap-2">
+          <label
+            class="text-[10px] font-black text-gray-400 uppercase tracking-[0.2em] ml-1"
+            >Nueva Contraseña</label
+          >
+          <div class="relative">
+            <InputText
+              v-model="passwordForm.newPassword"
+              :type="showNewPassword ? 'text' : 'password'"
+              placeholder="Mínimo 8 caracteres"
+              class="w-full !py-3 !rounded-xl !bg-gray-50 dark:!bg-[#1a1a1a] !border-none"
             />
+            <button
+              @click="showNewPassword = !showNewPassword"
+              class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+            >
+              <Eye v-if="!showNewPassword" class="w-5 h-5" /><EyeOff
+                v-else
+                class="w-5 h-5"
+              />
+            </button>
           </div>
+          <PasswordStrength
+            v-if="passwordForm.newPassword.length > 0"
+            :rules="passwordNewRules.rules.value"
+          />
+        </div>
         <div class="flex flex-col gap-2">
           <label
             class="text-[10px] font-black text-gray-400 uppercase tracking-[0.2em] ml-1"

@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import InputText from "primevue/inputtext"
-import Select from "primevue/select"
-import DatePicker from "primevue/datepicker"
-import { Filter, Braces, Globe, Calendar } from "lucide-vue-next"
-import type { FiltrosAuditoria } from "@/features/auditoria/types/auditoria.types"
+import InputText from "primevue/inputtext";
+import Select from "primevue/select";
+import DatePicker from "primevue/datepicker";
+import { Filter, Braces, Globe, Calendar } from "lucide-vue-next";
+import type { FiltrosAuditoria } from "@/features/auditoria/types/auditoria.types";
 
 const METODOS = [
   { label: "Todos", value: "" },
@@ -11,16 +11,16 @@ const METODOS = [
   { label: "POST", value: "POST" },
   { label: "PUT", value: "PUT" },
   { label: "DELETE", value: "DELETE" },
-]
+];
 
-const modelo = defineModel<FiltrosAuditoria>({ required: true })
+const modelo = defineModel<FiltrosAuditoria>({ required: true });
 
 const emit = defineEmits<{
-  buscar: []
-}>()
+  buscar: [];
+}>();
 
 function onChange() {
-  emit("buscar")
+  emit("buscar");
 }
 </script>
 
@@ -72,7 +72,7 @@ function onChange() {
           Desde
         </label>
         <DatePicker
-          v-model="modelo.desde"
+          v-model="(modelo as any).desde"
           placeholder="dd/mm/aaaa"
           date-format="dd/mm/yy"
           @date-select="onChange"
@@ -85,7 +85,7 @@ function onChange() {
           Hasta
         </label>
         <DatePicker
-          v-model="modelo.hasta"
+          v-model="(modelo as any).hasta"
           placeholder="dd/mm/aaaa"
           date-format="dd/mm/yy"
           @date-select="onChange"

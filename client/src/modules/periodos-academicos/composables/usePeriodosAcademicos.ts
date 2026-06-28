@@ -27,7 +27,12 @@ export function usePeriodosAcademicos() {
         lazyParams.filters.estado,
       );
       const apiData = response.data as any;
-      if (apiData && apiData.success && apiData.data && Array.isArray(apiData.data.periodos)) {
+      if (
+        apiData &&
+        apiData.success &&
+        apiData.data &&
+        Array.isArray(apiData.data.periodos)
+      ) {
         items.value = apiData.data.periodos;
       } else if (apiData && Array.isArray(apiData.data)) {
         items.value = apiData.data;
@@ -40,7 +45,9 @@ export function usePeriodosAcademicos() {
       toast.add({
         severity: "error",
         summary: "Error",
-        detail: error.response?.data?.message || "Error al cargar periodos académicos",
+        detail:
+          error.response?.data?.message ||
+          "Error al cargar periodos académicos",
         life: 3000,
       });
     } finally {
@@ -68,7 +75,11 @@ export function usePeriodosAcademicos() {
     fetchItems();
   };
 
-  watch(() => lazyParams.filters, () => onFilter(), { deep: true });
+  watch(
+    () => lazyParams.filters,
+    () => onFilter(),
+    { deep: true },
+  );
 
   fetchItems();
 

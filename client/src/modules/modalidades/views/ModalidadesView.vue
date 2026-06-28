@@ -11,24 +11,32 @@ import Tag from "primevue/tag";
 import Skeleton from "primevue/skeleton";
 import ToggleSwitch from "primevue/toggleswitch";
 import { useToast } from "primevue/usetoast";
-import { Plus, LayoutGrid, List, Eye, Edit2, Calendar, Clock, Shield } from "lucide-vue-next";
+import {
+  Plus,
+  LayoutGrid,
+  List,
+  Eye,
+  Edit2,
+  Calendar,
+  Clock,
+  Shield,
+} from "lucide-vue-next";
 import SummaryBar from "@/shared/components/table/SummaryBar.vue";
 import SearchField from "@/shared/components/table/SearchField.vue";
 import FilterChips from "@/shared/components/table/FilterChips.vue";
 import StatusPill from "@/shared/components/table/StatusPill.vue";
-import RowActions from "@/shared/components/table/RowActions.vue";
 import EntityCell from "@/shared/components/table/EntityCell.vue";
 import RowsPerPage from "@/shared/components/table/RowsPerPage.vue";
+import PermisoBadge from "@/shared/components/PermisoBadge.vue";
+import { usePermiso } from "@/shared/composables/usePermiso";
 import DetalleModalidadDialog from "@/modules/modalidades/components/DetalleModalidadDialog.vue";
 import PaginationBar from "@/shared/components/table/PaginationBar.vue";
 import { useModalidades } from "@/modules/modalidades/composables/useModalidades";
 import { modalidadService } from "@/modules/modalidades/services/modalidadService";
 import type { Modalidad, ModalidadForm } from "@/modules/modalidades/types";
-import PermisoBadge from "@/shared/components/PermisoBadge.vue";
-import { usePermiso } from "@/shared/composables/usePermiso";
 const toast = useToast();
+const { can } = usePermiso();
 const estadoChipItems = estadoChips();
-const { tiene } = usePermiso();
 const { items, loading, lazyParams, fetchItems, onFilter, onSort } =
   useModalidades();
 const selectedItems = ref<Modalidad[]>([]);
@@ -242,16 +250,18 @@ const executeToggleStatus = async () => {
           </Button>
         </div>
         <Button
+          v-if="can('modalidades:crear')"
           @click="openNew"
           label="Nueva Modalidad"
           class="!bg-[var(--p-primary-900)] dark:!bg-white !text-white dark:!text-[var(--p-primary-900)] !border-none !rounded-xl !px-6 !py-3 !font-black !shadow-lg hover:!scale-105 transition-transform shrink-0 whitespace-nowrap"
         >
           <template #icon><Plus class="w-5 h-5 mr-2" /></template>
         </Button>
+        <PermisoBadge v-else />
       </div>
     </header>
     <div
-      v-if="selectedItems.length > 0"
+      v-if="selectedItems.length > 0 && can('modalidades:editar')"
       class="p-4 bg-gray-900 dark:bg-white rounded-2xl flex items-center justify-between shadow-2xl animate-in slide-in-from-top duration-500"
     >
       <div class="flex items-center gap-4 text-white dark:text-gray-900">
@@ -367,7 +377,9 @@ const executeToggleStatus = async () => {
             dataKey="id"
             responsiveLayout="scroll"
           >
-            <Column selectionMode="multiple" headerStyle="width: 3rem" />
+            <Column
+              v-if="can('modalidades:editar')"
+              selectionMode="multiple" headerStyle="width: 3rem" />
             <Column header="#" headerStyle="width: 3.5rem">
               <template #body="slotProps">
                 <span class="table-entity-sub font-medium">{{
@@ -391,7 +403,11 @@ const executeToggleStatus = async () => {
               <template #body="slotProps">
                 <StatusPill
                   :active="slotProps.data.estado"
-                  @click="confirmToggleStatus(slotProps.data)"
+                  :readonly="!can('modalidades:editar')"
+                  @click="
+                    can('modalidades:editar') &&
+                    confirmToggleStatus(slotProps.data)
+                  "
                 />
               </template>
             </Column>
@@ -426,12 +442,30 @@ const executeToggleStatus = async () => {
                 }}</span>
               </template>
             </Column>
-            <Column header="" headerStyle="width: 7.5rem; text-align: right">
+            <Column header="" headerStyle="width: 10rem; text-align: right">
               <template #body="slotProps">
-                <RowActions
-                  @view="viewItem(slotProps.data)"
-                  @edit="editItem(slotProps.data)"
-                />
+                <div class="flex items-center gap-1 justify-end">
+                  <PermisoBadge
+                    v-if="!can('modalidades:ver') && can('modalidades:listar')" />
+                  <button
+                    v-if="can('modalidades:ver')"
+                    @click.stop="viewItem(slotProps.data)"
+                    class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-gray-100 dark:bg-[#222] text-gray-700 dark:text-gray-300 text-xs font-black hover:bg-gray-200 dark:hover:bg-[#333] transition-colors border border-gray-200 dark:border-[#2a2a2a]"
+                  >
+                    <Eye class="w-3.5 h-3.5 shrink-0" />
+                    <span>Ver</span>
+                  </button>
+                  <PermisoBadge
+                    v-if="!can('modalidades:editar') && can('modalidades:listar')" />
+                  <button
+                    v-if="can('modalidades:editar')"
+                    @click.stop="editItem(slotProps.data)"
+                    class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-gray-900 dark:bg-white text-white dark:text-gray-900 text-xs font-black hover:opacity-80 transition-opacity border border-transparent"
+                  >
+                    <Edit2 class="w-3.5 h-3.5 shrink-0" />
+                    <span>Editar</span>
+                  </button>
+                </div>
               </template>
             </Column>
           </DataTable>
@@ -464,51 +498,108 @@ const executeToggleStatus = async () => {
                   :value="item.estado ? '● Activo' : 'Inactivo'"
                   :severity="'secondary'"
                   class="!text-[9px] !font-black shrink-0"
-                  :class="item.estado ? '!text-primary-600 !bg-primary-50 dark:!text-primary-400 dark:!bg-primary-900/10' : ''"
+                  :class="
+                    item.estado
+                      ? '!text-primary-600 !bg-primary-50 dark:!text-primary-400 dark:!bg-primary-900/10'
+                      : ''
+                  "
                 />
               </div>
-              <h3 class="font-black text-gray-900 dark:text-white text-sm leading-snug mb-0.5">
+              <h3
+                class="font-black text-gray-900 dark:text-white text-sm leading-snug mb-0.5"
+              >
                 {{ item.nombre }}
               </h3>
               <p class="text-xs text-gray-400 font-medium line-clamp-1 mb-1">
                 {{ item.duracionMeses }} meses
               </p>
-              <p class="text-[10px] font-black text-gray-400 uppercase tracking-[0.15em] mb-4">
+              <p
+                class="text-[10px] font-black text-gray-400 uppercase tracking-[0.15em] mb-4"
+              >
                 MODALIDAD
               </p>
 
-              <div class="flex flex-col gap-2 mb-4 p-3 bg-gray-50/50 dark:bg-white/5 rounded-xl border border-gray-100 dark:border-white/5">
+              <div
+                class="flex flex-col gap-2 mb-4 p-3 bg-gray-50/50 dark:bg-white/5 rounded-xl border border-gray-100 dark:border-white/5"
+              >
                 <div class="flex items-center justify-between">
-                  <div class="flex items-center gap-2 text-[9px] font-black text-gray-400 uppercase tracking-wider">
+                  <div
+                    class="flex items-center gap-2 text-[9px] font-black text-gray-400 uppercase tracking-wider"
+                  >
                     <Calendar class="w-3 h-3" /> Registro
                   </div>
-                  <span class="text-[10px] font-bold text-gray-600 dark:text-gray-300">{{ item.creadoEn }}</span>
+                  <span
+                    class="text-[10px] font-bold text-gray-600 dark:text-gray-300"
+                    >{{ item.creadoEn }}</span
+                  >
                 </div>
                 <div class="flex items-center justify-between">
-                  <div class="flex items-center gap-2 text-[9px] font-black text-gray-400 uppercase tracking-wider">
+                  <div
+                    class="flex items-center gap-2 text-[9px] font-black text-gray-400 uppercase tracking-wider"
+                  >
                     <Clock class="w-3 h-3" /> Actualizado
                   </div>
-                  <span class="text-[10px] font-bold text-gray-600 dark:text-gray-300">{{ item.actualizadoEn }}</span>
+                  <span
+                    class="text-[10px] font-bold text-gray-600 dark:text-gray-300"
+                    >{{ item.actualizadoEn }}</span
+                  >
                 </div>
-                <div v-if="item.actualizadoPorUser" class="flex items-center justify-between">
-                  <div class="flex items-center gap-2 text-[9px] font-black text-gray-400 uppercase tracking-wider">
+                <div
+                  v-if="item.actualizadoPorUser"
+                  class="flex items-center justify-between"
+                >
+                  <div
+                    class="flex items-center gap-2 text-[9px] font-black text-gray-400 uppercase tracking-wider"
+                  >
                     <Shield class="w-3 h-3" /> Responsable
                   </div>
-                  <span class="text-[10px] font-bold text-gray-600 dark:text-gray-300">{{ item.actualizadoPorUser?.nombreUsuario || "—" }}</span>
+                  <span
+                    class="text-[10px] font-bold text-gray-600 dark:text-gray-300"
+                    >{{ item.actualizadoPorUser?.nombreUsuario || "—" }}</span
+                  >
                 </div>
               </div>
 
-              <div class="mt-auto flex items-center justify-between pt-3 border-t border-gray-50 dark:border-white/5">
-                <button @click.stop="confirmToggleStatus(item)" class="flex items-center gap-1.5 cursor-pointer">
-                  <ToggleSwitch :modelValue="item.estado" :readonly="true" class="scale-75 pointer-events-none" />
-                  <span :class="['text-xs font-black uppercase transition-colors', item.estado ? 'text-[#1D9E75]' : 'text-gray-400']">{{ item.estado ? "Activo" : "Inactivo" }}</span>
+              <div
+                class="mt-auto flex items-center justify-between pt-3 border-t border-gray-50 dark:border-white/5"
+              >
+                <button
+                  @click.stop="
+                    can('modalidades:editar') && confirmToggleStatus(item)
+                  "
+                  class="flex items-center gap-1.5 cursor-pointer"
+                >
+                  <ToggleSwitch
+                    :modelValue="item.estado"
+                    :readonly="true"
+                    class="scale-75 pointer-events-none"
+                  />
+                  <span
+                    :class="[
+                      'text-xs font-black uppercase transition-colors',
+                      item.estado ? 'text-[#1D9E75]' : 'text-gray-400',
+                    ]"
+                    >{{ item.estado ? "Activo" : "Inactivo" }}</span
+                  >
                 </button>
                 <div class="flex items-center gap-1.5">
-                  <button @click.stop="viewItem(item)" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-gray-100 dark:bg-[#222] text-gray-700 dark:text-gray-300 text-xs font-black hover:bg-gray-200 dark:hover:bg-[#333] transition-colors border border-gray-200 dark:border-[#2a2a2a]">
+                  <PermisoBadge
+                    v-if="!can('modalidades:ver') && can('modalidades:listar')" />
+                  <button
+                    v-if="can('modalidades:ver')"
+                    @click.stop="viewItem(item)"
+                    class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-gray-100 dark:bg-[#222] text-gray-700 dark:text-gray-300 text-xs font-black hover:bg-gray-200 dark:hover:bg-[#333] transition-colors border border-gray-200 dark:border-[#2a2a2a]"
+                  >
                     <Eye class="w-3.5 h-3.5 shrink-0" />
                     <span>Ver</span>
                   </button>
-                  <button @click.stop="editItem(item)" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-gray-900 dark:bg-white text-white dark:text-gray-900 text-xs font-black hover:opacity-80 transition-opacity border border-transparent">
+                  <PermisoBadge
+                    v-if="!can('modalidades:editar') && can('modalidades:listar')" />
+                  <button
+                    v-if="can('modalidades:editar')"
+                    @click.stop="editItem(item)"
+                    class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-gray-900 dark:bg-white text-white dark:text-gray-900 text-xs font-black hover:opacity-80 transition-opacity border border-transparent"
+                  >
                     <Edit2 class="w-3.5 h-3.5 shrink-0" />
                     <span>Editar</span>
                   </button>

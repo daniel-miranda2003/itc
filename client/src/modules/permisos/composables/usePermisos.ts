@@ -29,7 +29,12 @@ export function usePermisos() {
       };
       const response = await permisoService.getAll(params);
       const apiData = response.data as any;
-      if (apiData && apiData.success && apiData.data && Array.isArray(apiData.data.permisos)) {
+      if (
+        apiData &&
+        apiData.success &&
+        apiData.data &&
+        Array.isArray(apiData.data.permisos)
+      ) {
         permisos.value = apiData.data.permisos as Permiso[];
       } else if (apiData && Array.isArray(apiData.data)) {
         permisos.value = apiData.data as Permiso[];

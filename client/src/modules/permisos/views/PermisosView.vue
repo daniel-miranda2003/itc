@@ -13,9 +13,8 @@ import SummaryBar from "@/shared/components/table/SummaryBar.vue";
 import SearchField from "@/shared/components/table/SearchField.vue";
 import FilterChips from "@/shared/components/table/FilterChips.vue";
 import Tag from "primevue/tag";
-import StatusPill from "@/shared/components/table/StatusPill.vue";
-import RowActions from "@/shared/components/table/RowActions.vue";
-import EntityCell from "@/shared/components/table/EntityCell.vue";
+import PermisoBadge from "@/shared/components/PermisoBadge.vue";
+import { usePermiso } from "@/shared/composables/usePermiso";
 import {
   Key,
   LayoutGrid,
@@ -32,6 +31,7 @@ import { usePermisos } from "@/modules/permisos/composables/usePermisos";
 import { permisoService } from "@/modules/permisos/services/permisoService";
 import type { Permiso, PermisoForm } from "@/modules/permisos/types";
 const toast = useToast();
+const { can } = usePermiso();
 const estadoChipItems = estadoChips();
 const { permisos, loading, lazyParams, fetchPermisos, onSort } = usePermisos();
 const isTableView = ref(true);
@@ -102,7 +102,8 @@ const savePermiso = async () => {
   serverErrors.value = {};
 
   const newErrors: Record<string, string> = {};
-  if (!permisoForm.value.nombre) newErrors.nombre = "El nombre del permiso es obligatorio";
+  if (!permisoForm.value.nombre)
+    newErrors.nombre = "El nombre del permiso es obligatorio";
 
   if (Object.keys(newErrors).length > 0) {
     serverErrors.value = newErrors;
@@ -140,9 +141,15 @@ const savePermiso = async () => {
     permisoDialog.value = false;
     fetchPermisos();
   } catch (error: any) {
-    if (error.response?.data?.errors && Array.isArray(error.response.data.errors)) {
+    if (
+      error.response?.data?.errors &&
+      Array.isArray(error.response.data.errors)
+    ) {
       serverErrors.value = error.response.data.errors.reduce(
-        (acc: Record<string, string>, curr: { path: string; message: string }) => {
+        (
+          acc: Record<string, string>,
+          curr: { path: string; message: string },
+        ) => {
           acc[curr.path] = curr.message;
           return acc;
         },
@@ -277,17 +284,19 @@ const onFilter = () => {
           </Button>
         </div>
         <Button
+          v-if="can('permisos:crear')"
           @click="openNew"
           label="Nuevo Permiso"
           class="!bg-[var(--p-primary-900)] dark:!bg-white !text-white dark:!text-[var(--p-primary-900)] !border-none !rounded-xl !px-6 !py-3 !font-black !shadow-lg hover:!scale-105 transition-transform shrink-0"
         >
           <template #icon><Plus class="w-5 h-5 mr-2" /></template>
         </Button>
+        <PermisoBadge v-else />
       </div>
     </header>
 
     <div
-      v-if="selectedPermisos.length > 0"
+      v-if="selectedPermisos.length > 0 && can('permisos:editar')"
       class="p-4 bg-gray-900 dark:bg-white rounded-2xl flex items-center justify-between shadow-2xl animate-in slide-in-from-top duration-500"
     >
       <div class="flex items-center gap-4 text-white dark:text-gray-900">
@@ -402,6 +411,7 @@ const onFilter = () => {
           :rows="rowsPerPage"
         >
           <Column
+            v-if="can('permisos:editar')"
             selectionMode="multiple"
             headerStyle="width: 4rem; padding-left: 1.5rem"
           ></Column>
@@ -444,6 +454,7 @@ const onFilter = () => {
             <template #body="slotProps">
               <div class="flex items-center gap-2.5">
                 <div
+                  v-if="can('permisos:editar')"
                   @click.stop="confirmToggleStatus(slotProps.data)"
                   class="cursor-pointer"
                   v-tooltip.top="
@@ -456,6 +467,12 @@ const onFilter = () => {
                     class="scale-75 pointer-events-none"
                   />
                 </div>
+                <ToggleSwitch
+                  v-else
+                  :modelValue="slotProps.data.estado"
+                  readonly
+                  class="scale-75 pointer-events-none"
+                />
                 <span
                   :class="[
                     'text-xs font-black uppercase',
@@ -501,9 +518,32 @@ const onFilter = () => {
               }}</span>
             </template>
           </Column>
-          <Column header="" headerStyle="width: 7.5rem; text-align: right">
+          <Column header="" headerStyle="width: 10rem; text-align: right">
             <template #body="slotProps">
-              <RowActions @view="viewPermiso(slotProps.data)" @edit="editPermiso(slotProps.data)" />
+              <div class="flex items-center gap-1 justify-end">
+                <PermisoBadge
+                  v-if="!can('permisos:ver') && can('permisos:listar')"
+                />
+                <button
+                  v-if="can('permisos:ver')"
+                  @click.stop="viewPermiso(slotProps.data)"
+                  class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-gray-100 dark:bg-[#222] text-gray-700 dark:text-gray-300 text-xs font-black hover:bg-gray-200 dark:hover:bg-[#333] transition-colors border border-gray-200 dark:border-[#2a2a2a]"
+                >
+                  <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /></svg>
+                  <span>Ver</span>
+                </button>
+                <PermisoBadge
+                  v-if="!can('permisos:editar') && can('permisos:listar')"
+                />
+                <button
+                  v-if="can('permisos:editar')"
+                  @click.stop="editPermiso(slotProps.data)"
+                  class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-gray-900 dark:bg-white text-white dark:text-gray-900 text-xs font-black hover:opacity-80 transition-opacity border border-transparent"
+                >
+                  <Edit2 class="w-3.5 h-3.5 shrink-0" />
+                  <span>Editar</span>
+                </button>
+              </div>
             </template>
           </Column>
         </DataTable>
@@ -536,51 +576,137 @@ const onFilter = () => {
                 :value="permiso.estado ? '● Activo' : 'Inactivo'"
                 :severity="'secondary'"
                 class="!text-[9px] !font-black shrink-0"
-                :class="permiso.estado ? '!text-primary-600 !bg-primary-50 dark:!text-primary-400 dark:!bg-primary-900/10' : ''"
+                :class="
+                  permiso.estado
+                    ? '!text-primary-600 !bg-primary-50 dark:!text-primary-400 dark:!bg-primary-900/10'
+                    : ''
+                "
               />
             </div>
-            <h3 class="font-black text-gray-900 dark:text-white text-sm leading-snug mb-0.5">
+            <h3
+              class="font-black text-gray-900 dark:text-white text-sm leading-snug mb-0.5"
+            >
               {{ permiso.nombre }}
             </h3>
             <p class="text-xs text-gray-400 font-medium line-clamp-1 mb-1">
               {{ permiso.descripcion || "Sin descripción" }}
             </p>
-            <p class="text-[10px] font-black text-gray-400 uppercase tracking-[0.15em] mb-4">
+            <p
+              class="text-[10px] font-black text-gray-400 uppercase tracking-[0.15em] mb-4"
+            >
               {{ permiso.modulo || "General" }}
             </p>
 
-            <div class="flex flex-col gap-2 mb-4 p-3 bg-gray-50/50 dark:bg-white/5 rounded-xl border border-gray-100 dark:border-white/5">
+            <div
+              class="flex flex-col gap-2 mb-4 p-3 bg-gray-50/50 dark:bg-white/5 rounded-xl border border-gray-100 dark:border-white/5"
+            >
               <div class="flex items-center justify-between">
-                <div class="flex items-center gap-2 text-[9px] font-black text-gray-400 uppercase tracking-wider">
+                <div
+                  class="flex items-center gap-2 text-[9px] font-black text-gray-400 uppercase tracking-wider"
+                >
                   <Calendar class="w-3 h-3" /> Registro
                 </div>
-                <span class="text-[10px] font-bold text-gray-600 dark:text-gray-300">{{ permiso.creadoEn }}</span>
+                <span
+                  class="text-[10px] font-bold text-gray-600 dark:text-gray-300"
+                  >{{ permiso.creadoEn }}</span
+                >
               </div>
               <div class="flex items-center justify-between">
-                <div class="flex items-center gap-2 text-[9px] font-black text-gray-400 uppercase tracking-wider">
+                <div
+                  class="flex items-center gap-2 text-[9px] font-black text-gray-400 uppercase tracking-wider"
+                >
                   <Clock class="w-3 h-3" /> Actualizado
                 </div>
-                <span class="text-[10px] font-bold text-gray-600 dark:text-gray-300">{{ permiso.actualizadoEn }}</span>
+                <span
+                  class="text-[10px] font-bold text-gray-600 dark:text-gray-300"
+                  >{{ permiso.actualizadoEn }}</span
+                >
               </div>
-              <div v-if="permiso.actualizadoPorUser" class="flex items-center justify-between">
-                <div class="flex items-center gap-2 text-[9px] font-black text-gray-400 uppercase tracking-wider">
+              <div
+                v-if="permiso.actualizadoPorUser"
+                class="flex items-center justify-between"
+              >
+                <div
+                  class="flex items-center gap-2 text-[9px] font-black text-gray-400 uppercase tracking-wider"
+                >
                   <Shield class="w-3 h-3" /> Responsable
                 </div>
-                <span class="text-[10px] font-bold text-gray-600 dark:text-gray-300">{{ permiso.actualizadoPorUser?.nombreUsuario || "—" }}</span>
+                <span
+                  class="text-[10px] font-bold text-gray-600 dark:text-gray-300"
+                  >{{ permiso.actualizadoPorUser?.nombreUsuario || "—" }}</span
+                >
               </div>
             </div>
 
-            <div class="mt-auto flex items-center justify-between pt-3 border-t border-gray-50 dark:border-white/5">
-              <button @click.stop="confirmToggleStatus(permiso)" class="flex items-center gap-1.5 cursor-pointer">
-                <ToggleSwitch :modelValue="permiso.estado" :readonly="true" class="scale-75 pointer-events-none" />
-                <span :class="['text-xs font-black uppercase transition-colors', permiso.estado ? 'text-[#1D9E75]' : 'text-gray-400']">{{ permiso.estado ? "Activo" : "Inactivo" }}</span>
+            <div
+              class="mt-auto flex items-center justify-between pt-3 border-t border-gray-50 dark:border-white/5"
+            >
+              <button
+                v-if="can('permisos:editar')"
+                @click.stop="confirmToggleStatus(permiso)"
+                class="flex items-center gap-1.5 cursor-pointer"
+              >
+                <ToggleSwitch
+                  :modelValue="permiso.estado"
+                  :readonly="true"
+                  class="scale-75 pointer-events-none"
+                />
+              </button>
+              <button
+                v-else
+                class="flex items-center gap-1.5"
+              >
+                <ToggleSwitch
+                  :modelValue="permiso.estado"
+                  readonly
+                  class="scale-75 pointer-events-none"
+                />
+                <span
+                  :class="[
+                    'text-xs font-black uppercase transition-colors',
+                    permiso.estado ? 'text-[#1D9E75]' : 'text-gray-400',
+                  ]"
+                  >{{ permiso.estado ? "Activo" : "Inactivo" }}</span
+                >
               </button>
               <div class="flex items-center gap-1.5">
-                <button @click.stop="viewPermiso(permiso)" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-gray-100 dark:bg-[#222] text-gray-700 dark:text-gray-300 text-xs font-black hover:bg-gray-200 dark:hover:bg-[#333] transition-colors border border-gray-200 dark:border-[#2a2a2a]">
-                  <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                <PermisoBadge
+                  v-if="!can('permisos:ver') && can('permisos:listar')"
+                />
+                <button
+                  v-if="can('permisos:ver')"
+                  @click.stop="viewPermiso(permiso)"
+                  class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-gray-100 dark:bg-[#222] text-gray-700 dark:text-gray-300 text-xs font-black hover:bg-gray-200 dark:hover:bg-[#333] transition-colors border border-gray-200 dark:border-[#2a2a2a]"
+                >
+                  <svg
+                    class="w-3.5 h-3.5 shrink-0"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      stroke-width="2"
+                      d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
+                    />
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      stroke-width="2"
+                      d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"
+                    />
+                  </svg>
                   <span>Ver</span>
                 </button>
-                <button @click.stop="editPermiso(permiso)" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-gray-900 dark:bg-white text-white dark:text-gray-900 text-xs font-black hover:opacity-80 transition-opacity border border-transparent">
+                <PermisoBadge
+                  v-if="!can('permisos:editar') && can('permisos:listar')"
+                />
+                <button
+                  v-if="can('permisos:editar')"
+                  @click.stop="editPermiso(permiso)"
+                  class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-gray-900 dark:bg-white text-white dark:text-gray-900 text-xs font-black hover:opacity-80 transition-opacity border border-transparent"
+                >
                   <Edit2 class="w-3.5 h-3.5 shrink-0" />
                   <span>Editar</span>
                 </button>
@@ -617,7 +743,11 @@ const onFilter = () => {
             :invalid="submitted && !!serverErrors.nombre"
             class="w-full !py-3 !rounded-xl !bg-gray-50 dark:!bg-[#1a1a1a] !border-none dark:!text-white"
           />
-          <small v-if="submitted && serverErrors.nombre" class="text-red-500 text-[10px] font-black uppercase ml-1">{{ serverErrors.nombre }}</small>
+          <small
+            v-if="submitted && serverErrors.nombre"
+            class="text-red-500 text-[10px] font-black uppercase ml-1"
+            >{{ serverErrors.nombre }}</small
+          >
         </div>
         <div class="flex flex-col gap-2">
           <label
@@ -667,21 +797,58 @@ const onFilter = () => {
       :pt="{ header: { class: '!p-0 !border-0' }, content: { class: '!p-0' } }"
     >
       <template #header>
-        <div class="flex items-center justify-between w-full px-6 pt-6 pb-4 border-b border-gray-100 dark:border-white/5">
+        <div
+          class="flex items-center justify-between w-full px-6 pt-6 pb-4 border-b border-gray-100 dark:border-white/5"
+        >
           <div class="flex items-center gap-4">
-            <div class="w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 bg-gray-50 dark:bg-[#222] border border-gray-100 dark:border-[#333] text-gray-600 dark:text-gray-300">
+            <div
+              class="w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 bg-gray-50 dark:bg-[#222] border border-gray-100 dark:border-[#333] text-gray-600 dark:text-gray-300"
+            >
               <Key class="w-6 h-6" />
             </div>
             <div>
-              <h2 class="text-lg font-black text-gray-900 dark:text-white leading-none mb-1.5">{{ permisoView?.nombre }}</h2>
-              <Tag :value="permisoView?.estado ? 'ACTIVO' : 'INACTIVO'" :severity="permisoView?.estado ? 'success' : 'secondary'" class="!text-[9px] !font-black" />
+              <h2
+                class="text-lg font-black text-gray-900 dark:text-white leading-none mb-1.5"
+              >
+                {{ permisoView?.nombre }}
+              </h2>
+              <Tag
+                :value="permisoView?.estado ? 'ACTIVO' : 'INACTIVO'"
+                :severity="permisoView?.estado ? 'success' : 'secondary'"
+                class="!text-[9px] !font-black"
+              />
             </div>
           </div>
           <div class="flex items-center gap-2">
-            <Button @click="editPermiso(permisoView!); viewDialog = false" label="Editar" size="small"
-              class="!bg-gray-900 dark:!bg-white !text-white dark:!text-gray-900 !border-none !font-black !text-xs !px-4 !py-2 !rounded-xl" />
-            <Button @click="viewDialog = false" variant="text" rounded class="!text-gray-400 !p-2">
-              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+            <Button
+              v-if="can('permisos:editar')"
+              @click="
+                editPermiso(permisoView!);
+                viewDialog = false;
+              "
+              label="Editar"
+              size="small"
+              class="!bg-gray-900 dark:!bg-white !text-white dark:!text-gray-900 !border-none !font-black !text-xs !px-4 !py-2 !rounded-xl"
+            />
+            <Button
+              @click="viewDialog = false"
+              variant="text"
+              rounded
+              class="!text-gray-400 !p-2"
+            >
+              <svg
+                class="w-5 h-5"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  d="M6 18L18 6M6 6l12 12"
+                />
+              </svg>
             </Button>
           </div>
         </div>
@@ -690,35 +857,71 @@ const onFilter = () => {
       <div v-if="permisoView" class="overflow-auto max-h-[70vh]">
         <div class="flex flex-col gap-5 p-6">
           <div class="flex flex-col gap-1">
-            <span class="text-[10px] font-black uppercase tracking-widest text-gray-400">Nombre</span>
-            <span class="text-base font-black text-gray-900 dark:text-white">{{ permisoView.nombre }}</span>
+            <span
+              class="text-[10px] font-black uppercase tracking-widest text-gray-400"
+              >Nombre</span
+            >
+            <span class="text-base font-black text-gray-900 dark:text-white">{{
+              permisoView.nombre
+            }}</span>
           </div>
           <div class="flex flex-col gap-1">
-            <span class="text-[10px] font-black uppercase tracking-widest text-gray-400">Descripción</span>
-            <span class="text-sm font-medium text-gray-600 dark:text-gray-300">{{ permisoView.descripcion || 'Sin descripción' }}</span>
+            <span
+              class="text-[10px] font-black uppercase tracking-widest text-gray-400"
+              >Descripción</span
+            >
+            <span
+              class="text-sm font-medium text-gray-600 dark:text-gray-300"
+              >{{ permisoView.descripcion || "Sin descripción" }}</span
+            >
           </div>
           <div class="flex flex-col gap-1">
-            <span class="text-[10px] font-black uppercase tracking-widest text-gray-400">Módulo</span>
-            <span class="text-sm font-bold text-gray-900 dark:text-white">{{ permisoView.modulo || 'General' }}</span>
+            <span
+              class="text-[10px] font-black uppercase tracking-widest text-gray-400"
+              >Módulo</span
+            >
+            <span class="text-sm font-bold text-gray-900 dark:text-white">{{
+              permisoView.modulo || "General"
+            }}</span>
           </div>
         </div>
 
-        <div class="flex items-center gap-6 px-6 py-4 bg-gray-50/50 dark:bg-white/[0.02] border-t border-gray-100 dark:border-white/5">
+        <div
+          class="flex items-center gap-6 px-6 py-4 bg-gray-50/50 dark:bg-white/[0.02] border-t border-gray-100 dark:border-white/5"
+        >
           <div class="flex items-center gap-2">
             <Calendar class="w-3.5 h-3.5 text-gray-400" />
-            <span class="text-[10px] font-black text-gray-400 uppercase">Creado</span>
-            <span class="text-[11px] font-bold text-gray-600 dark:text-gray-300">{{ permisoView.creadoEn }}</span>
+            <span class="text-[10px] font-black text-gray-400 uppercase"
+              >Creado</span
+            >
+            <span
+              class="text-[11px] font-bold text-gray-600 dark:text-gray-300"
+              >{{ permisoView.creadoEn }}</span
+            >
           </div>
           <div class="flex items-center gap-2">
             <Clock class="w-3.5 h-3.5 text-gray-400" />
-            <span class="text-[10px] font-black text-gray-400 uppercase">Actualizado</span>
-            <span class="text-[11px] font-bold text-gray-600 dark:text-gray-300">{{ permisoView.actualizadoEn }}</span>
+            <span class="text-[10px] font-black text-gray-400 uppercase"
+              >Actualizado</span
+            >
+            <span
+              class="text-[11px] font-bold text-gray-600 dark:text-gray-300"
+              >{{ permisoView.actualizadoEn }}</span
+            >
           </div>
         </div>
-        <div v-if="permisoView.actualizadoPorUser" class="px-6 py-3 border-t border-gray-100 dark:border-white/5 flex items-center gap-2">
+        <div
+          v-if="permisoView.actualizadoPorUser"
+          class="px-6 py-3 border-t border-gray-100 dark:border-white/5 flex items-center gap-2"
+        >
           <Shield class="w-3.5 h-3.5 text-gray-400" />
-          <span class="text-[10px] font-black text-gray-400 uppercase">Responsable</span>
-          <span class="text-[11px] font-bold text-gray-600 dark:text-gray-300">{{ permisoView.actualizadoPorUser?.nombreUsuario }}</span>
+          <span class="text-[10px] font-black text-gray-400 uppercase"
+            >Responsable</span
+          >
+          <span
+            class="text-[11px] font-bold text-gray-600 dark:text-gray-300"
+            >{{ permisoView.actualizadoPorUser?.nombreUsuario }}</span
+          >
         </div>
       </div>
     </Dialog>

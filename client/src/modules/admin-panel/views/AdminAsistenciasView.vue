@@ -11,6 +11,8 @@ import Button from "primevue/button";
 import Skeleton from "primevue/skeleton";
 import DatePicker from "primevue/datepicker";
 import SearchField from "@/shared/components/table/SearchField.vue";
+import PermisoBadge from "@/shared/components/PermisoBadge.vue";
+import { usePermiso } from "@/shared/composables/usePermiso";
 import {
   ChevronLeft,
   ChevronRight,
@@ -25,6 +27,7 @@ import {
 } from "lucide-vue-next";
 
 const toast = useToast();
+const { can } = usePermiso();
 
 const paralelos = ref<AdminParaleloInfo[]>([]);
 const loadingParalelos = ref(true);
@@ -58,10 +61,16 @@ function cancelEdit() {
   editMode.value = false;
 }
 
-function avatarInitials(estudianteNombre: string, estudianteNombres: string): string {
-  const apellidoPaterno = (estudianteNombre || "").split(/\s+/).filter(Boolean)[0] || "";
-  const primerNombre = (estudianteNombres || "").split(/\s+/).filter(Boolean)[0] || "";
-  if (apellidoPaterno && primerNombre) return (apellidoPaterno[0] + primerNombre[0]).toUpperCase();
+function avatarInitials(
+  estudianteNombre: string,
+  estudianteNombres: string,
+): string {
+  const apellidoPaterno =
+    (estudianteNombre || "").split(/\s+/).filter(Boolean)[0] || "";
+  const primerNombre =
+    (estudianteNombres || "").split(/\s+/).filter(Boolean)[0] || "";
+  if (apellidoPaterno && primerNombre)
+    return (apellidoPaterno[0] + primerNombre[0]).toUpperCase();
   if (apellidoPaterno) return apellidoPaterno[0].toUpperCase();
   return "?";
 }
@@ -69,7 +78,8 @@ function avatarInitials(estudianteNombre: string, estudianteNombres: string): st
 const cursosUnicos = computed(() => {
   const map = new Map<string, string>();
   for (const p of paralelos.value) {
-    if (selectedPeriodo.value && p.periodoNombre !== selectedPeriodo.value) continue;
+    if (selectedPeriodo.value && p.periodoNombre !== selectedPeriodo.value)
+      continue;
     if (!map.has(p.cursoId)) map.set(p.cursoId, p.cursoNombre);
   }
   return Array.from(map.entries()).map(([id, nombre]) => ({ id, nombre }));
@@ -78,7 +88,9 @@ const cursosUnicos = computed(() => {
 const paralelosFiltrados = computed(() => {
   let filtered = paralelos.value;
   if (selectedPeriodo.value) {
-    filtered = filtered.filter((p) => p.periodoNombre === selectedPeriodo.value);
+    filtered = filtered.filter(
+      (p) => p.periodoNombre === selectedPeriodo.value,
+    );
   }
   if (selectedCurso.value) {
     filtered = filtered.filter((p) => p.cursoId === selectedCurso.value);
@@ -527,14 +539,17 @@ onMounted(loadParalelos);
           class="!text-gray-600 dark:!text-gray-400 !bg-gray-200 dark:!bg-[#333] !border-none !font-bold !text-xs !uppercase !tracking-wider !px-5 !py-3 !rounded-xl"
         />
         <Button
-          v-if="!editMode"
+          v-if="!editMode && can('asistencias:editar')"
           label="Editar"
           icon="pi pi-pencil"
           @click="enableEdit"
           class="!bg-[var(--p-primary-700)] !text-white !border-none !font-bold !text-xs !uppercase !tracking-widest !px-6 !py-3 !rounded-xl"
         />
+        <PermisoBadge
+          v-else-if="!editMode && can('asistencias:listar')"
+        />
         <Button
-          v-if="editMode"
+          v-if="editMode && can('asistencias:editar')"
           label="Guardar"
           icon="pi pi-save"
           @click="saveAsistencias"
@@ -688,7 +703,12 @@ onMounted(loadParalelos);
                     <div
                       class="w-8 h-8 rounded-full bg-gray-200 dark:bg-gray-700 flex items-center justify-center text-xs font-bold text-gray-600 dark:text-gray-300"
                     >
-                      {{ avatarInitials(asis.estudianteNombre, asis.estudianteNombres) }}
+                      {{
+                        avatarInitials(
+                          asis.estudianteNombre,
+                          asis.estudianteNombres,
+                        )
+                      }}
                     </div>
                     <span
                       class="font-medium text-sm text-gray-900 dark:text-white"

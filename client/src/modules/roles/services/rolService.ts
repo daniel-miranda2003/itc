@@ -1,5 +1,5 @@
 import { apiClient as api } from "@/core/http/axios";
-import type { Rol, RolForm } from "../types";
+import type { Rol, RolForm } from "@/modules/roles/types/index";
 
 export const rolService = {
   async list(params: {
@@ -12,7 +12,8 @@ export const rolService = {
     if (params.search) query.set("search", params.search);
     if (params.sortField) query.set("sortField", params.sortField);
     if (params.sortOrder) query.set("sortOrder", params.sortOrder.toString());
-    if (params.estado !== undefined && params.estado !== "") query.set("estado", params.estado.toString());
+    if (params.estado !== undefined && params.estado !== "")
+      query.set("estado", params.estado.toString());
     return api.get<{ data: Rol[] }>(`/roles?${query.toString()}`);
   },
 

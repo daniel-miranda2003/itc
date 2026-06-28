@@ -136,9 +136,9 @@ describe("authService", () => {
         data: { success: false, message: "Código incorrecto" },
       });
 
-      await expect(
-        authService.verificarMfa("token", "000000"),
-      ).rejects.toThrow("Código incorrecto");
+      await expect(authService.verificarMfa("token", "000000")).rejects.toThrow(
+        "Código incorrecto",
+      );
     });
   });
 
@@ -218,9 +218,9 @@ describe("authService", () => {
         data: { success: false, message: "Token inválido" },
       });
 
-      await expect(
-        authService.completarSetup("bad-token", {}),
-      ).rejects.toThrow("Token inválido");
+      await expect(authService.completarSetup("bad-token", {})).rejects.toThrow(
+        "Token inválido",
+      );
     });
   });
 });

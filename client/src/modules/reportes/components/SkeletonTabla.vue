@@ -39,11 +39,7 @@ defineProps<{
             v-for="c in etiquetas?.length ?? columnas ?? 7"
             :key="c"
             class="px-5 py-4 animate-pulse"
-            :class="
-              r % 2 === 0
-                ? 'bg-gray-50/80 dark:bg-white/[0.02]'
-                : ''
-            "
+            :class="r % 2 === 0 ? 'bg-gray-50/80 dark:bg-white/[0.02]' : ''"
           />
         </tr>
       </tbody>

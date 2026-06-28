@@ -1,30 +1,32 @@
 <script setup lang="ts">
 import { ref, watch, onMounted, computed } from "vue";
 import { useRoute, useRouter } from "vue-router";
-import { useReporteGestion } from "../composables/useReporteGestion";
-import { useExportReporte } from "../composables/useExportReporte";
-import { CATALOGO_REPORTES } from "../types/reportes.types";
+import { useReporteGestion } from "@/modules/reportes/composables/useReporteGestion";
+import { useExportReporte } from "@/modules/reportes/composables/useExportReporte";
+import { CATALOGO_REPORTES } from "@/modules/reportes/types/reportes.types";
 import type {
   TipoReporte,
   FilaMatriculado,
   FilaAsistencia,
   FilaCalificacion,
   FilaDocente,
-} from "../types/reportes.types";
+} from "@/modules/reportes/types/reportes.types.ts";
 import Select from "primevue/select";
 import DatePicker from "primevue/datepicker";
 import Button from "primevue/button";
-import BadgeEstado from "../components/BadgeEstado.vue";
-import SkeletonTabla from "../components/SkeletonTabla.vue";
-import ExportToolbar from "../components/ExportToolbar.vue";
-import ExportModal from "../components/ExportModal.vue";
+import BadgeEstado from "@/modules/reportes/components/BadgeEstado.vue";
+import SkeletonTabla from "@/modules/reportes/components/SkeletonTabla.vue";
+import ExportToolbar from "@/modules/reportes/components/ExportToolbar.vue";
+import ExportModal from "@/modules/reportes/components/ExportModal.vue";
 import type {
   PreviewColumna,
   PreviewFila,
-} from "../components/ExportModal.vue";
+} from "@/modules/reportes/components/ExportModal.vue";
 import PaginationBar from "@/shared/components/table/PaginationBar.vue";
+import { usePermiso } from "@/shared/composables/usePermiso";
 import { Filter, FileText, RefreshCw, AlertTriangle } from "lucide-vue-next";
 
+const { can } = usePermiso();
 const route = useRoute();
 const router = useRouter();
 
@@ -654,6 +656,7 @@ function cerrarModal() {
           </div>
         </div>
         <ExportToolbar
+          v-if="can('reportes:exportar')"
           :exportando-pdf="exportandoPdf"
           :exportando-excel="exportandoExcel"
           :exportando-word="exportandoWord"
@@ -675,23 +678,82 @@ function cerrarModal() {
           <table class="w-full text-left text-xs whitespace-nowrap">
             <thead
               class="border-b border-gray-100 dark:border-[#222]"
-              style="background: var(--color-background-secondary); color: var(--color-text-tertiary)"
+              style="
+                background: var(--color-background-secondary);
+                color: var(--color-text-tertiary);
+              "
             >
               <tr>
-                <th class="px-6 py-4 font-bold uppercase text-[11px] tracking-wider">#</th>
-                <th class="px-6 py-4 font-bold uppercase text-[11px] tracking-wider">CI</th>
-                <th class="px-6 py-4 font-bold uppercase text-[11px] tracking-wider">Estudiante</th>
-                <th class="px-6 py-4 font-bold uppercase text-[11px] tracking-wider">Género</th>
-                <th class="px-6 py-4 font-bold uppercase text-[11px] tracking-wider">F. Matrícula</th>
-                <th class="px-6 py-4 font-bold uppercase text-[11px] tracking-wider">Pago</th>
-                <th class="px-6 py-4 font-bold uppercase text-[11px] tracking-wider">Curso</th>
-                <th class="px-6 py-4 font-bold uppercase text-[11px] tracking-wider">Paralelo</th>
-                <th class="px-6 py-4 font-bold uppercase text-[11px] tracking-wider">Turno</th>
-                <th class="px-6 py-4 font-bold uppercase text-[11px] tracking-wider">Docente</th>
-                <th class="px-6 py-4 font-bold uppercase text-[11px] tracking-wider">Matrícula</th>
-                <th class="px-6 py-4 font-bold uppercase text-[11px] tracking-wider text-center">Nota</th>
-                <th class="px-6 py-4 font-bold uppercase text-[11px] tracking-wider text-center">Asist.</th>
-                <th class="px-6 py-4 font-bold uppercase text-[11px] tracking-wider text-center">Resultado</th>
+                <th
+                  class="px-6 py-4 font-bold uppercase text-[11px] tracking-wider"
+                >
+                  #
+                </th>
+                <th
+                  class="px-6 py-4 font-bold uppercase text-[11px] tracking-wider"
+                >
+                  CI
+                </th>
+                <th
+                  class="px-6 py-4 font-bold uppercase text-[11px] tracking-wider"
+                >
+                  Estudiante
+                </th>
+                <th
+                  class="px-6 py-4 font-bold uppercase text-[11px] tracking-wider"
+                >
+                  Género
+                </th>
+                <th
+                  class="px-6 py-4 font-bold uppercase text-[11px] tracking-wider"
+                >
+                  F. Matrícula
+                </th>
+                <th
+                  class="px-6 py-4 font-bold uppercase text-[11px] tracking-wider"
+                >
+                  Pago
+                </th>
+                <th
+                  class="px-6 py-4 font-bold uppercase text-[11px] tracking-wider"
+                >
+                  Curso
+                </th>
+                <th
+                  class="px-6 py-4 font-bold uppercase text-[11px] tracking-wider"
+                >
+                  Paralelo
+                </th>
+                <th
+                  class="px-6 py-4 font-bold uppercase text-[11px] tracking-wider"
+                >
+                  Turno
+                </th>
+                <th
+                  class="px-6 py-4 font-bold uppercase text-[11px] tracking-wider"
+                >
+                  Docente
+                </th>
+                <th
+                  class="px-6 py-4 font-bold uppercase text-[11px] tracking-wider"
+                >
+                  Matrícula
+                </th>
+                <th
+                  class="px-6 py-4 font-bold uppercase text-[11px] tracking-wider text-center"
+                >
+                  Nota
+                </th>
+                <th
+                  class="px-6 py-4 font-bold uppercase text-[11px] tracking-wider text-center"
+                >
+                  Asist.
+                </th>
+                <th
+                  class="px-6 py-4 font-bold uppercase text-[11px] tracking-wider text-center"
+                >
+                  Resultado
+                </th>
               </tr>
             </thead>
             <tbody
@@ -819,19 +881,62 @@ function cerrarModal() {
           <table class="w-full text-left text-xs whitespace-nowrap">
             <thead
               class="border-b border-gray-100 dark:border-[#222]"
-              style="background: var(--color-background-secondary); color: var(--color-text-tertiary)"
+              style="
+                background: var(--color-background-secondary);
+                color: var(--color-text-tertiary);
+              "
             >
               <tr>
-                <th class="px-6 py-4 font-bold uppercase text-[11px] tracking-wider">#</th>
-                <th class="px-6 py-4 font-bold uppercase text-[11px] tracking-wider">CI</th>
-                <th class="px-6 py-4 font-bold uppercase text-[11px] tracking-wider">Estudiante</th>
-                <th class="px-6 py-4 font-bold uppercase text-[11px] tracking-wider">Clases</th>
-                <th class="px-6 py-4 font-bold uppercase text-[11px] tracking-wider text-primary-600 dark:text-primary-400">P</th>
-                <th class="px-6 py-4 font-bold uppercase text-[11px] tracking-wider text-red-500">A</th>
-                <th class="px-6 py-4 font-bold uppercase text-[11px] tracking-wider text-amber-500">T</th>
-                <th class="px-6 py-4 font-bold uppercase text-[11px] tracking-wider text-blue-500">L</th>
-                <th class="px-6 py-4 font-bold uppercase text-[11px] tracking-wider">% Asistencia</th>
-                <th class="px-6 py-4 font-bold uppercase text-[11px] tracking-wider">Estado</th>
+                <th
+                  class="px-6 py-4 font-bold uppercase text-[11px] tracking-wider"
+                >
+                  #
+                </th>
+                <th
+                  class="px-6 py-4 font-bold uppercase text-[11px] tracking-wider"
+                >
+                  CI
+                </th>
+                <th
+                  class="px-6 py-4 font-bold uppercase text-[11px] tracking-wider"
+                >
+                  Estudiante
+                </th>
+                <th
+                  class="px-6 py-4 font-bold uppercase text-[11px] tracking-wider"
+                >
+                  Clases
+                </th>
+                <th
+                  class="px-6 py-4 font-bold uppercase text-[11px] tracking-wider text-primary-600 dark:text-primary-400"
+                >
+                  P
+                </th>
+                <th
+                  class="px-6 py-4 font-bold uppercase text-[11px] tracking-wider text-red-500"
+                >
+                  A
+                </th>
+                <th
+                  class="px-6 py-4 font-bold uppercase text-[11px] tracking-wider text-amber-500"
+                >
+                  T
+                </th>
+                <th
+                  class="px-6 py-4 font-bold uppercase text-[11px] tracking-wider text-blue-500"
+                >
+                  L
+                </th>
+                <th
+                  class="px-6 py-4 font-bold uppercase text-[11px] tracking-wider"
+                >
+                  % Asistencia
+                </th>
+                <th
+                  class="px-6 py-4 font-bold uppercase text-[11px] tracking-wider"
+                >
+                  Estado
+                </th>
               </tr>
             </thead>
             <tbody
@@ -895,12 +1000,27 @@ function cerrarModal() {
           <table class="w-full text-left text-xs whitespace-nowrap">
             <thead
               class="border-b border-gray-100 dark:border-[#222]"
-              style="background: var(--color-background-secondary); color: var(--color-text-tertiary)"
+              style="
+                background: var(--color-background-secondary);
+                color: var(--color-text-tertiary);
+              "
             >
               <tr>
-                <th class="px-6 py-4 font-bold uppercase text-[11px] tracking-wider">#</th>
-                <th class="px-6 py-4 font-bold uppercase text-[11px] tracking-wider">CI</th>
-                <th class="px-6 py-4 font-bold uppercase text-[11px] tracking-wider">Estudiante</th>
+                <th
+                  class="px-6 py-4 font-bold uppercase text-[11px] tracking-wider"
+                >
+                  #
+                </th>
+                <th
+                  class="px-6 py-4 font-bold uppercase text-[11px] tracking-wider"
+                >
+                  CI
+                </th>
+                <th
+                  class="px-6 py-4 font-bold uppercase text-[11px] tracking-wider"
+                >
+                  Estudiante
+                </th>
                 <th
                   v-for="col in columnasActividades"
                   :key="col.id"
@@ -916,8 +1036,16 @@ function cerrarModal() {
                     >({{ col.pesoPct }}%)</span
                   >
                 </th>
-                <th class="px-6 py-4 font-bold uppercase text-[11px] tracking-wider text-center">Ponderado</th>
-                <th class="px-6 py-4 font-bold uppercase text-[11px] tracking-wider">Estado</th>
+                <th
+                  class="px-6 py-4 font-bold uppercase text-[11px] tracking-wider text-center"
+                >
+                  Ponderado
+                </th>
+                <th
+                  class="px-6 py-4 font-bold uppercase text-[11px] tracking-wider"
+                >
+                  Estado
+                </th>
               </tr>
             </thead>
             <tbody
@@ -965,20 +1093,67 @@ function cerrarModal() {
           <table class="w-full text-left text-xs whitespace-nowrap">
             <thead
               class="border-b border-gray-100 dark:border-[#222]"
-              style="background: var(--color-background-secondary); color: var(--color-text-tertiary)"
+              style="
+                background: var(--color-background-secondary);
+                color: var(--color-text-tertiary);
+              "
             >
               <tr>
-                <th class="px-6 py-4 font-bold uppercase text-[11px] tracking-wider">#</th>
-                <th class="px-6 py-4 font-bold uppercase text-[11px] tracking-wider">CI</th>
-                <th class="px-6 py-4 font-bold uppercase text-[11px] tracking-wider">Docente</th>
-                <th class="px-6 py-4 font-bold uppercase text-[11px] tracking-wider">Género</th>
-                <th class="px-6 py-4 font-bold uppercase text-[11px] tracking-wider">Especialidad</th>
-                <th class="px-6 py-4 font-bold uppercase text-[11px] tracking-wider">Grado</th>
-                <th class="px-6 py-4 font-bold uppercase text-[11px] tracking-wider">Teléfono</th>
-                <th class="px-6 py-4 font-bold uppercase text-[11px] tracking-wider">Correo</th>
-                <th class="px-6 py-4 font-bold uppercase text-[11px] tracking-wider">Cursos Asignados</th>
-                <th class="px-6 py-4 font-bold uppercase text-[11px] tracking-wider">Paralelos</th>
-                <th class="px-6 py-4 font-bold uppercase text-[11px] tracking-wider text-center">Total Est.</th>
+                <th
+                  class="px-6 py-4 font-bold uppercase text-[11px] tracking-wider"
+                >
+                  #
+                </th>
+                <th
+                  class="px-6 py-4 font-bold uppercase text-[11px] tracking-wider"
+                >
+                  CI
+                </th>
+                <th
+                  class="px-6 py-4 font-bold uppercase text-[11px] tracking-wider"
+                >
+                  Docente
+                </th>
+                <th
+                  class="px-6 py-4 font-bold uppercase text-[11px] tracking-wider"
+                >
+                  Género
+                </th>
+                <th
+                  class="px-6 py-4 font-bold uppercase text-[11px] tracking-wider"
+                >
+                  Especialidad
+                </th>
+                <th
+                  class="px-6 py-4 font-bold uppercase text-[11px] tracking-wider"
+                >
+                  Grado
+                </th>
+                <th
+                  class="px-6 py-4 font-bold uppercase text-[11px] tracking-wider"
+                >
+                  Teléfono
+                </th>
+                <th
+                  class="px-6 py-4 font-bold uppercase text-[11px] tracking-wider"
+                >
+                  Correo
+                </th>
+                <th
+                  class="px-6 py-4 font-bold uppercase text-[11px] tracking-wider"
+                >
+                  Cursos Asignados
+                </th>
+                <th
+                  class="px-6 py-4 font-bold uppercase text-[11px] tracking-wider"
+                >
+                  Paralelos
+                </th>
+                <th
+                  class="px-6 py-4 font-bold uppercase text-[11px] tracking-wider text-center"
+                >
+                  Total Est.
+                </th>
               </tr>
             </thead>
             <tbody
@@ -1107,7 +1282,10 @@ function cerrarModal() {
                 <table class="w-full text-left text-xs whitespace-nowrap">
                   <thead
                     class="border-b border-gray-200 dark:border-[#333]"
-                    style="background: var(--color-background-primary); color: var(--color-text-tertiary)"
+                    style="
+                      background: var(--color-background-primary);
+                      color: var(--color-text-tertiary);
+                    "
                   >
                     <tr>
                       <th class="px-5 py-3.5">Programa de Estudio</th>

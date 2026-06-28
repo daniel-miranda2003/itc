@@ -5,17 +5,13 @@ import Column from "primevue/column";
 import Button from "primevue/button";
 import Skeleton from "primevue/skeleton";
 import Tag from "primevue/tag";
-import { Shield, LayoutGrid, List, Eye } from "lucide-vue-next";
+import { LayoutGrid, List } from "lucide-vue-next";
 import { useAuditoria } from "@/features/auditoria/composables/useAuditoria";
 import { tiempoRelativo } from "@/shared/utils/fecha";
 import FiltrosAuditoria from "@/features/auditoria/components/FiltrosAuditoria.vue";
 import DetalleEvento from "@/features/auditoria/components/DetalleEvento.vue";
 import RowsPerPage from "@/shared/components/table/RowsPerPage.vue";
 import PaginationBar from "@/shared/components/table/PaginationBar.vue";
-import PermisoBadge from "@/shared/components/PermisoBadge.vue";
-import { usePermiso } from "@/shared/composables/usePermiso";
-
-const { tiene } = usePermiso();
 
 const {
   eventos,
@@ -61,11 +57,6 @@ function severidadTag(metodo: string) {
   if (m === "PUT") return "info" as const;
   if (m === "DELETE") return "danger" as const;
   return "secondary" as const;
-}
-
-function onSort(event: { sortField: string; sortOrder: -1 | 1 }) {
-  sortField.value = event.sortField;
-  sortOrder.value = event.sortOrder;
 }
 
 onMounted(() => {
@@ -132,7 +123,12 @@ onMounted(() => {
 
     <div v-if="error" class="flex flex-col items-center gap-3 py-8">
       <p class="text-sm text-red-500">{{ error }}</p>
-      <Button label="Reintentar" icon="pi pi-refresh" severity="danger" @click="cargar()" />
+      <Button
+        label="Reintentar"
+        icon="pi pi-refresh"
+        severity="danger"
+        @click="cargar()"
+      />
     </div>
 
     <template v-else>
@@ -148,7 +144,10 @@ onMounted(() => {
         </div>
 
         <div v-if="cargando" class="p-6 table-datatable-wrapper">
-          <DataTable :value="Array(rowsPerPage).fill({})" class="table-datatable">
+          <DataTable
+            :value="Array(rowsPerPage).fill({})"
+            class="table-datatable"
+          >
             <Column header="#" headerStyle="width: 3.5rem"
               ><template #body><Skeleton width="1.5rem" /></template
             ></Column>
@@ -214,7 +213,6 @@ onMounted(() => {
               :value="eventos"
               :sortField="sortField"
               :sortOrder="sortOrder"
-              @sort="onSort"
               class="table-datatable"
               dataKey="id"
               responsiveLayout="scroll"
@@ -226,7 +224,12 @@ onMounted(() => {
                   }}</span>
                 </template>
               </Column>
-              <Column field="metodo" header="Método" sortable headerStyle="width: 6rem">
+              <Column
+                field="metodo"
+                header="Método"
+                sortable
+                headerStyle="width: 6rem"
+              >
                 <template #body="slotProps">
                   <Tag
                     :value="slotProps.data.metodo"
@@ -237,7 +240,9 @@ onMounted(() => {
               </Column>
               <Column field="accion" header="Acción" sortable>
                 <template #body="slotProps">
-                  <span class="text-xs font-medium text-gray-800 dark:text-gray-200">
+                  <span
+                    class="text-xs font-medium text-gray-800 dark:text-gray-200"
+                  >
                     {{ slotProps.data.accion || "—" }}
                   </span>
                 </template>
@@ -259,7 +264,9 @@ onMounted(() => {
               </Column>
               <Column field="usuario.nombreUsuario" header="Usuario" sortable>
                 <template #body="slotProps">
-                  <span class="text-xs font-medium text-gray-800 dark:text-gray-200">
+                  <span
+                    class="text-xs font-medium text-gray-800 dark:text-gray-200"
+                  >
                     {{ slotProps.data.usuario?.nombreUsuario || "Sistema" }}
                   </span>
                 </template>
@@ -311,7 +318,9 @@ onMounted(() => {
           </div>
 
           <div v-else class="animate-in zoom-in-95 duration-500">
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 p-6">
+            <div
+              class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 p-6"
+            >
               <div
                 v-for="evento in paginatedCardData"
                 :key="evento.id"
@@ -323,7 +332,9 @@ onMounted(() => {
                     :severity="severidadTag(evento.metodo)"
                     class="!text-[10px] !font-bold shrink-0"
                   />
-                  <span class="text-xs font-bold text-gray-900 dark:text-white truncate">
+                  <span
+                    class="text-xs font-bold text-gray-900 dark:text-white truncate"
+                  >
                     {{ evento.accion || "—" }}
                   </span>
                 </div>
@@ -333,21 +344,31 @@ onMounted(() => {
                 >
                   {{ evento.ruta }}
                 </p>
-                <div class="flex flex-col gap-1.5 mb-3 p-3 bg-gray-50/50 dark:bg-white/5 rounded-xl border border-gray-100 dark:border-white/5 text-xs">
+                <div
+                  class="flex flex-col gap-1.5 mb-3 p-3 bg-gray-50/50 dark:bg-white/5 rounded-xl border border-gray-100 dark:border-white/5 text-xs"
+                >
                   <div class="flex items-center justify-between">
-                    <span class="text-[10px] font-bold text-gray-400 uppercase">Usuario</span>
-                    <span class="text-[11px] font-medium text-gray-700 dark:text-gray-300">
+                    <span class="text-[10px] font-bold text-gray-400 uppercase"
+                      >Usuario</span
+                    >
+                    <span
+                      class="text-[11px] font-medium text-gray-700 dark:text-gray-300"
+                    >
                       {{ evento.usuario?.nombreUsuario || "Sistema" }}
                     </span>
                   </div>
                   <div class="flex items-center justify-between">
-                    <span class="text-[10px] font-bold text-gray-400 uppercase">IP</span>
+                    <span class="text-[10px] font-bold text-gray-400 uppercase"
+                      >IP</span
+                    >
                     <span class="text-[11px] font-mono text-gray-500">
                       {{ evento.ip || "—" }}
                     </span>
                   </div>
                   <div class="flex items-center justify-between">
-                    <span class="text-[10px] font-bold text-gray-400 uppercase">Fecha</span>
+                    <span class="text-[10px] font-bold text-gray-400 uppercase"
+                      >Fecha</span
+                    >
                     <span class="text-[11px] font-bold text-gray-500">
                       {{ tiempoRelativo(evento.creadoEn) }}
                     </span>
@@ -376,7 +397,6 @@ onMounted(() => {
         </div>
       </div>
     </template>
-
     <DetalleEvento
       v-model:visible="dialogoDetalle"
       :evento="eventoSeleccionado"

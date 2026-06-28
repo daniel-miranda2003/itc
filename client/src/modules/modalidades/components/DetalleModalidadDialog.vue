@@ -20,7 +20,6 @@ const dialogVisible = computed({
   get: () => props.visible,
   set: (v) => emit("update:visible", v),
 });
-
 </script>
 
 <template>

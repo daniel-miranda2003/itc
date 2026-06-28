@@ -6,7 +6,11 @@ import Select from "primevue/select";
 import RadioButton from "primevue/radiobutton";
 import { useToast } from "primevue/usetoast";
 import { matriculaService } from "@/modules/matricula/services/matriculaService";
-import type { MatriculaEstudiante, CursoSelect, ParaleloSelect } from "@/modules/matricula/types";
+import type {
+  MatriculaEstudiante,
+  CursoSelect,
+  ParaleloSelect,
+} from "@/modules/matricula/types";
 import { Edit2, Loader2, GraduationCap, Users } from "lucide-vue-next";
 
 const props = defineProps<{
@@ -112,7 +116,8 @@ const save = async () => {
     emit("saved");
     dialogVisible.value = false;
   } catch (error: any) {
-    const detail = error.response?.data?.message || "Error al actualizar matrícula";
+    const detail =
+      error.response?.data?.message || "Error al actualizar matrícula";
     toast.add({ severity: "error", summary: "Error", detail, life: 5000 });
   } finally {
     saving.value = false;
@@ -131,7 +136,10 @@ const save = async () => {
   >
     <div class="space-y-6 py-4">
       <div class="flex flex-col gap-2">
-        <label class="text-[10px] font-black text-gray-400 uppercase tracking-wider">Curso</label>
+        <label
+          class="text-[10px] font-black text-gray-400 uppercase tracking-wider"
+          >Curso</label
+        >
         <Select
           v-model="selectedCursoId"
           :options="cursos"
@@ -140,14 +148,17 @@ const save = async () => {
           placeholder="Seleccionar curso"
           :loading="loadingCursos"
           filter
-          filterFields="['nombre', 'programas.nombre']"
+          :filterFields="['nombre', 'programas.nombre']"
           class="w-full"
           @change="onCursoChange"
         />
       </div>
 
       <div class="flex flex-col gap-2">
-        <label class="text-[10px] font-black text-gray-400 uppercase tracking-wider">Paralelo</label>
+        <label
+          class="text-[10px] font-black text-gray-400 uppercase tracking-wider"
+          >Paralelo</label
+        >
         <Select
           v-model="selectedParaleloId"
           :options="paralelos"
@@ -163,34 +174,67 @@ const save = async () => {
             <div class="flex items-center justify-between w-full gap-3">
               <div class="flex items-center gap-2 min-w-0">
                 <GraduationCap class="w-4 h-4 text-primary-500 shrink-0" />
-                <span class="text-sm font-bold truncate">{{ slotProps.option.nombre }}</span>
-                <span class="text-xs text-gray-400">· {{ slotProps.option.turno }}</span>
+                <span class="text-sm font-bold truncate">{{
+                  slotProps.option.nombre
+                }}</span>
+                <span class="text-xs text-gray-400"
+                  >· {{ slotProps.option.turno }}</span
+                >
               </div>
-              <div v-if="slotProps.option.capacidadMaxima" class="flex items-center gap-1 shrink-0 text-[10px] font-bold"
-                :class="(slotProps.option.matriculasCount ?? 0) >= slotProps.option.capacidadMaxima ? 'text-red-500' : 'text-green-600'"
+              <div
+                v-if="slotProps.option.capacidadMaxima"
+                class="flex items-center gap-1 shrink-0 text-[10px] font-bold"
+                :class="
+                  (slotProps.option.matriculasCount ?? 0) >=
+                  slotProps.option.capacidadMaxima
+                    ? 'text-red-500'
+                    : 'text-green-600'
+                "
               >
                 <Users class="w-3 h-3" />
-                {{ slotProps.option.matriculasCount ?? 0 }}/{{ slotProps.option.capacidadMaxima }}
+                {{ slotProps.option.matriculasCount ?? 0 }}/{{
+                  slotProps.option.capacidadMaxima
+                }}
               </div>
             </div>
           </template>
         </Select>
-        <p v-if="selectedParalelo && selectedParalelo.capacidadMaxima" class="text-[10px] text-gray-400 flex items-center gap-1 mt-1">
+        <p
+          v-if="selectedParalelo && selectedParalelo.capacidadMaxima"
+          class="text-[10px] text-gray-400 flex items-center gap-1 mt-1"
+        >
           <Users class="w-3 h-3" />
-          Cupos: {{ selectedParalelo.matriculasCount ?? 0 }}/{{ selectedParalelo.capacidadMaxima }}
+          Cupos: {{ selectedParalelo.matriculasCount ?? 0 }}/{{
+            selectedParalelo.capacidadMaxima
+          }}
         </p>
       </div>
 
       <div class="flex flex-col gap-2">
-        <label class="text-[10px] font-black text-gray-400 uppercase tracking-wider">Tipo de Pago</label>
+        <label
+          class="text-[10px] font-black text-gray-400 uppercase tracking-wider"
+          >Tipo de Pago</label
+        >
         <div class="flex gap-4">
           <label class="flex items-center gap-2 cursor-pointer">
-            <RadioButton v-model="selectedTipoPago" inputId="tp-contado" value="CONTADO" />
-            <span class="text-sm font-bold text-gray-900 dark:text-white">Contado</span>
+            <RadioButton
+              v-model="selectedTipoPago"
+              inputId="tp-contado"
+              value="CONTADO"
+            />
+            <span class="text-sm font-bold text-gray-900 dark:text-white"
+              >Contado</span
+            >
           </label>
           <label class="flex items-center gap-2 cursor-pointer">
-            <RadioButton v-model="selectedTipoPago" inputId="tp-mensual" value="MENSUAL" />
-            <span class="text-sm font-bold text-gray-900 dark:text-white">Mensual</span>
+            <RadioButton
+              v-model="selectedTipoPago"
+              inputId="tp-mensual"
+              value="MENSUAL"
+            />
+            <span class="text-sm font-bold text-gray-900 dark:text-white"
+              >Mensual</span
+            >
           </label>
         </div>
       </div>

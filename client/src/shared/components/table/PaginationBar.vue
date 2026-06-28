@@ -35,7 +35,6 @@ const goFirst = () => emit("update:page", 0);
 const goPrev = () => canPrev.value && emit("update:page", props.page - 1);
 const goNext = () => canNext.value && emit("update:page", props.page + 1);
 const goLast = () => emit("update:page", totalPages.value - 1);
-
 </script>
 
 <template>

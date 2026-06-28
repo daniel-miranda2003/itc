@@ -160,6 +160,96 @@ describe("RolService", () => {
     });
   });
 
+  describe("update", () => {
+    it("should update role successfully", async () => {
+      const existingRol = {
+        id: "role-1",
+        nombre: "TEST_ROL",
+        estado: true,
+        creadoEn: new Date("2024-01-01"),
+        actualizadoEn: new Date("2024-01-01"),
+        permisos: [],
+        _count: { usuarios: 0, permisos: 0 },
+        creadoPorUser: null,
+        actualizadoPorUser: null,
+      };
+
+      const updatedRol = { ...existingRol, nombre: "UPDATED_ROL" };
+
+      (db.roles.findUnique as jest.Mock).mockResolvedValueOnce(existingRol);
+      (db.roles.findFirst as jest.Mock).mockResolvedValueOnce(null);
+      (db.roles.update as jest.Mock).mockResolvedValueOnce(updatedRol);
+      (db.roles.findUnique as jest.Mock).mockResolvedValueOnce(updatedRol);
+      (db.roles.findMany as jest.Mock).mockResolvedValue([updatedRol]);
+
+      const result = await RolService.update("role-1", { nombre: "updated_rol" }, "admin-1");
+      expect(result).toBeDefined();
+    });
+
+    it("should throw error when role not found", async () => {
+      (db.roles.findUnique as jest.Mock).mockResolvedValue(null);
+
+      await expect(RolService.update("nonexistent", { nombre: "test" })).rejects.toThrow("Rol no encontrado");
+    });
+
+    it("should throw error on duplicate nombre", async () => {
+      const existingRol = {
+        id: "role-1",
+        nombre: "TEST_ROL",
+        estado: true,
+        creadoEn: new Date("2024-01-01"),
+        actualizadoEn: new Date("2024-01-01"),
+        permisos: [],
+        _count: { usuarios: 0, permisos: 0 },
+        creadoPorUser: null,
+        actualizadoPorUser: null,
+      };
+
+      (db.roles.findUnique as jest.Mock).mockResolvedValueOnce(existingRol);
+      (db.roles.findFirst as jest.Mock).mockResolvedValueOnce({ id: "role-2", nombre: "DUPLICADO" });
+
+      await expect(RolService.update("role-1", { nombre: "duplicado" })).rejects.toThrow("Ya existe otro rol con ese nombre");
+    });
+  });
+
+  describe("list", () => {
+    it("should return paginated roles", async () => {
+      const mockRoles = [
+        {
+          id: "role-1",
+          nombre: "ADMINISTRADOR",
+          estado: true,
+          creadoEn: new Date("2024-01-01"),
+          actualizadoEn: new Date("2024-01-01"),
+          permisos: [],
+          _count: { usuarios: 5, permisos: 3 },
+          creadoPorUser: null,
+          actualizadoPorUser: null,
+        },
+      ];
+
+      (db.roles.count as jest.Mock).mockResolvedValue(1);
+      (db.roles.findMany as jest.Mock).mockResolvedValue(mockRoles);
+
+      const result = await RolService.list({ page: 1, limit: 10 });
+      expect(result.roles).toHaveLength(1);
+      expect(result.total).toBe(1);
+      expect(result.page).toBe(1);
+    });
+
+    it("should filter by search", async () => {
+      (db.roles.count as jest.Mock).mockResolvedValue(0);
+      (db.roles.findMany as jest.Mock).mockResolvedValue([]);
+
+      await RolService.list({ page: 1, limit: 10, search: "admin" });
+      expect(db.roles.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ nombre: { contains: "admin", mode: "insensitive" } }),
+        }),
+      );
+    });
+  });
+
   describe("bulkDisable", () => {
     it("should disable multiple roles", async () => {
       (db.roles.updateMany as jest.Mock).mockResolvedValue({ count: 2 });

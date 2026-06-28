@@ -1,28 +1,48 @@
 <script setup lang="ts">
-import { computed } from "vue"
-import VChart from "vue-echarts"
-import { use } from "echarts/core"
-import { CanvasRenderer } from "echarts/renderers"
-import { BarChart } from "echarts/charts"
-import { TooltipComponent, GridComponent, LegendComponent } from "echarts/components"
-import { useDark } from "@vueuse/core"
-import type { DatosAsistenciaSemanal } from "@/features/dashboard/types/dashboard.types"
+import { computed } from "vue";
+import VChart from "vue-echarts";
+import { use } from "echarts/core";
+import { CanvasRenderer } from "echarts/renderers";
+import { BarChart } from "echarts/charts";
+import {
+  TooltipComponent,
+  GridComponent,
+  LegendComponent,
+} from "echarts/components";
+import { useDark } from "@vueuse/core";
+import type { DatosAsistenciaSemanal } from "@/features/dashboard/types/dashboard.types";
 
-use([CanvasRenderer, BarChart, TooltipComponent, GridComponent, LegendComponent])
+use([
+  CanvasRenderer,
+  BarChart,
+  TooltipComponent,
+  GridComponent,
+  LegendComponent,
+]);
 
 const props = defineProps<{
-  datos: DatosAsistenciaSemanal[]
-}>()
+  datos: DatosAsistenciaSemanal[];
+}>();
 
-const isDark = useDark()
+const isDark = useDark();
 
 const colores = computed(() =>
   isDark.value
-    ? { presente: "#4ade80", tarde: "#facc15", ausente: "#f87171", licencia: "#818cf8" }
-    : { presente: "#16a34a", tarde: "#eab308", ausente: "#dc2626", licencia: "#4f46e5" },
-)
+    ? {
+        presente: "#4ade80",
+        tarde: "#facc15",
+        ausente: "#f87171",
+        licencia: "#818cf8",
+      }
+    : {
+        presente: "#16a34a",
+        tarde: "#eab308",
+        ausente: "#dc2626",
+        licencia: "#4f46e5",
+      },
+);
 
-const semanas = computed(() => props.datos.map((d) => d.semana))
+const semanas = computed(() => props.datos.map((d) => d.semana));
 
 const option = computed(() => ({
   tooltip: {
@@ -30,13 +50,13 @@ const option = computed(() => ({
     axisPointer: { type: "shadow" as const },
     textStyle: { fontSize: 14 },
     formatter: (params: any) => {
-      const total = params.reduce((s: number, p: any) => s + p.value, 0)
-      let html = `<strong class="text-base">${params[0].axisValue}</strong><br/>`
+      const total = params.reduce((s: number, p: any) => s + p.value, 0);
+      let html = `<strong class="text-base">${params[0].axisValue}</strong><br/>`;
       params.forEach((p: any) => {
-        const pct = total > 0 ? ((p.value / total) * 100).toFixed(1) : "0.0"
-        html += `<span style="font-size:13px">${p.marker} ${p.seriesName}: <strong>${p.value}</strong> (${pct}%)</span><br/>`
-      })
-      return html
+        const pct = total > 0 ? ((p.value / total) * 100).toFixed(1) : "0.0";
+        html += `<span style="font-size:13px">${p.marker} ${p.seriesName}: <strong>${p.value}</strong> (${pct}%)</span><br/>`;
+      });
+      return html;
     },
   },
   legend: {
@@ -90,7 +110,7 @@ const option = computed(() => ({
       data: props.datos.map((d) => d.licencia),
     },
   ],
-}))
+}));
 </script>
 
 <template>
@@ -101,7 +121,11 @@ const option = computed(() => ({
       Asistencia semanal
     </h3>
     <div class="flex-1 min-h-0">
-      <VChart :option="option" autoresize style="height: 100%; min-height: 280px" />
+      <VChart
+        :option="option"
+        autoresize
+        style="height: 100%; min-height: 280px"
+      />
     </div>
   </div>
 </template>

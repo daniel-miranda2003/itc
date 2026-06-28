@@ -97,7 +97,6 @@ const verParalelo = (paraleloId: string) => {
       </div>
     </div>
 
-    <!-- Loading -->
     <div v-if="loading" class="space-y-8">
       <div v-for="g in 2" :key="g">
         <Skeleton width="30%" height="1.75rem" class="mb-4" />
@@ -119,7 +118,6 @@ const verParalelo = (paraleloId: string) => {
       </div>
     </div>
 
-    <!-- Empty -->
     <div v-else-if="paralelos.length === 0" class="text-center py-20">
       <div
         class="w-20 h-20 rounded-full bg-gray-100 dark:bg-[#222] flex items-center justify-center mx-auto mb-4"
@@ -134,14 +132,12 @@ const verParalelo = (paraleloId: string) => {
       </p>
     </div>
 
-    <!-- Cursos agrupados -->
     <div v-else class="space-y-6">
       <div
         v-for="curso in cursosAgrupados"
         :key="curso.cursoId"
         class="rounded-2xl bg-white dark:bg-[#161616] border border-gray-200 dark:border-[#222] overflow-hidden"
       >
-        <!-- Course header -->
         <div class="p-6 pb-4 border-b border-gray-100 dark:border-[#222]">
           <div class="flex items-start justify-between gap-4">
             <div class="flex items-start gap-4">
@@ -192,7 +188,6 @@ const verParalelo = (paraleloId: string) => {
           </div>
         </div>
 
-        <!-- Paralelos list -->
         <div class="divide-y divide-gray-100 dark:divide-[#222]">
           <div
             v-for="p in curso.paralelos"

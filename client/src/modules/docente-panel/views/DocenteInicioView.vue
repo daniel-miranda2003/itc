@@ -48,29 +48,6 @@ const user = computed(() => authStore.currentUser);
 const loading = ref(true);
 const dashboard = ref<DashboardInfo | null>(null);
 
-const TIPO_CONFIG: Record<string, { color: string; bg: string }> = {
-  EXAMEN: {
-    color: "text-gray-700 dark:text-gray-300",
-    bg: "bg-gray-100 dark:bg-white/10",
-  },
-  PRACTICA: {
-    color: "text-gray-700 dark:text-gray-300",
-    bg: "bg-gray-100 dark:bg-white/10",
-  },
-  TAREA: {
-    color: "text-gray-700 dark:text-gray-300",
-    bg: "bg-gray-100 dark:bg-white/10",
-  },
-  PROYECTO: {
-    color: "text-gray-700 dark:text-gray-300",
-    bg: "bg-gray-100 dark:bg-white/10",
-  },
-  OTRO: {
-    color: "text-gray-600 dark:text-gray-400",
-    bg: "bg-gray-100 dark:bg-white/10",
-  },
-};
-
 const TIPO_LABEL: Record<string, string> = {
   EXAMEN: "Examen",
   PRACTICA: "Práctica",
@@ -349,7 +326,9 @@ onMounted(loadDashboard);
             <div
               class="w-11 h-11 rounded-xl bg-primary-50 dark:bg-primary-900/10 border border-primary-100 dark:border-primary-800/20 flex items-center justify-center"
             >
-              <FileText class="w-5 h-5 text-primary-600 dark:text-primary-400" />
+              <FileText
+                class="w-5 h-5 text-primary-600 dark:text-primary-400"
+              />
             </div>
             <div>
               <p class="text-2xl font-black text-gray-900 dark:text-white">
@@ -367,7 +346,9 @@ onMounted(loadDashboard);
             <div
               class="w-11 h-11 rounded-xl bg-primary-50 dark:bg-primary-900/10 border border-primary-100 dark:border-primary-800/20 flex items-center justify-center"
             >
-              <TrendingUp class="w-5 h-5 text-primary-600 dark:text-primary-400" />
+              <TrendingUp
+                class="w-5 h-5 text-primary-600 dark:text-primary-400"
+              />
             </div>
             <div>
               <p class="text-2xl font-black text-gray-900 dark:text-white">
@@ -391,7 +372,19 @@ onMounted(loadDashboard);
             <div
               class="w-10 h-10 rounded-xl bg-primary-50 dark:bg-primary-900/10 border border-primary-100 dark:border-primary-800/20 flex items-center justify-center"
             >
-              <svg class="w-5 h-5 text-primary-600 dark:text-primary-400" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><line x1="9" y1="3" x2="9" y2="21"/></svg>
+              <svg
+                class="w-5 h-5 text-primary-600 dark:text-primary-400"
+                xmlns="http://www.w3.org/2000/svg"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
+                <line x1="9" y1="3" x2="9" y2="21" />
+              </svg>
             </div>
             <div>
               <h3 class="font-bold text-gray-900 dark:text-white">
@@ -425,7 +418,19 @@ onMounted(loadDashboard);
             <div
               class="w-10 h-10 rounded-xl bg-primary-50 dark:bg-primary-900/10 border border-primary-100 dark:border-primary-800/20 flex items-center justify-center"
             >
-              <svg class="w-5 h-5 text-primary-600 dark:text-primary-400" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></svg>
+              <svg
+                class="w-5 h-5 text-primary-600 dark:text-primary-400"
+                xmlns="http://www.w3.org/2000/svg"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M21.21 15.89A10 10 0 1 1 8 2.83" />
+                <path d="M22 12A10 10 0 0 0 12 2v10z" />
+              </svg>
             </div>
             <div>
               <h3 class="font-bold text-gray-900 dark:text-white">
@@ -548,7 +553,9 @@ onMounted(loadDashboard);
             <div
               class="w-10 h-10 rounded-xl bg-primary-50 dark:bg-primary-900/10 border border-primary-100 dark:border-primary-800/20 flex items-center justify-center"
             >
-              <FileText class="w-5 h-5 text-primary-600 dark:text-primary-400" />
+              <FileText
+                class="w-5 h-5 text-primary-600 dark:text-primary-400"
+              />
             </div>
             <div>
               <h3 class="font-bold text-gray-900 dark:text-white">
@@ -658,7 +665,10 @@ onMounted(loadDashboard);
               <div
                 class="w-12 h-12 rounded-xl bg-primary-50 dark:bg-primary-900/10 border border-primary-100 dark:border-primary-800/20 flex items-center justify-center shrink-0"
               >
-                <component :is="item.icon" class="w-6 h-6 text-primary-600 dark:text-primary-400" />
+                <component
+                  :is="item.icon"
+                  class="w-6 h-6 text-primary-600 dark:text-primary-400"
+                />
               </div>
               <div class="flex-1 min-w-0">
                 <h3

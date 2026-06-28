@@ -3,7 +3,7 @@ import { ref, computed } from "vue";
 import Dialog from "primevue/dialog";
 import Button from "primevue/button";
 import Tag from "primevue/tag";
-import type { Backup } from "../types";
+import type { Backup } from "@/modules/backups/types/index";
 import {
   X,
   HardDrive,

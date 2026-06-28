@@ -150,6 +150,60 @@ describe("PermisoService", () => {
     });
   });
 
+  describe("update", () => {
+    it("should update permission successfully", async () => {
+      const existingPermiso = {
+        id: "perm-1",
+        nombre: "USUARIOS_LEER",
+        descripcion: "Original",
+        modulo: "USUARIOS",
+        estado: true,
+        creadoEn: new Date("2024-01-01"),
+        actualizadoEn: new Date("2024-01-01"),
+        creadoPorUser: null,
+        actualizadoPorUser: null,
+      };
+
+      const updatedPermiso = {
+        ...existingPermiso,
+        nombre: "USUARIOS_EDITAR",
+        descripcion: "Updated",
+        actualizadoEn: new Date(),
+      };
+
+      (db.permisos.findUnique as jest.Mock).mockResolvedValueOnce(existingPermiso);
+      (db.permisos.findFirst as jest.Mock).mockResolvedValueOnce(null);
+      (db.permisos.update as jest.Mock).mockResolvedValueOnce(updatedPermiso);
+      (db.permisos.findUnique as jest.Mock).mockResolvedValueOnce(updatedPermiso);
+
+      const result = await PermisoService.update("perm-1", { nombre: "usuarios_editar", descripcion: "Updated" }, "admin-1");
+      expect(result).toBeDefined();
+    });
+
+    it("should throw error when permission not found", async () => {
+      (db.permisos.findUnique as jest.Mock).mockResolvedValue(null);
+
+      await expect(PermisoService.update("nonexistent", { nombre: "test" })).rejects.toThrow("Permiso no encontrado");
+    });
+
+    it("should throw error on duplicate nombre", async () => {
+      const existingPermiso = {
+        id: "perm-1",
+        nombre: "USUARIOS_LEER",
+        estado: true,
+        creadoEn: new Date("2024-01-01"),
+        actualizadoEn: new Date("2024-01-01"),
+        creadoPorUser: null,
+        actualizadoPorUser: null,
+      };
+
+      (db.permisos.findUnique as jest.Mock).mockResolvedValueOnce(existingPermiso);
+      (db.permisos.findFirst as jest.Mock).mockResolvedValueOnce({ id: "perm-2", nombre: "DUPLICADO" });
+
+      await expect(PermisoService.update("perm-1", { nombre: "duplicado" })).rejects.toThrow("El permiso ya existe");
+    });
+  });
+
   describe("list", () => {
     it("should return paginated permissions", async () => {
       const mockPermisos = [

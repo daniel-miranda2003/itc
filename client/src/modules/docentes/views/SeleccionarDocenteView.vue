@@ -96,14 +96,21 @@ const filteredDocentes = computed(() => {
 });
 
 const totalDocentes = computed(() => filteredDocentes.value.length);
-const activosCount = computed(() => docentes.value.filter((d) => d.estado).length);
-const inactivosCount = computed(() => docentes.value.filter((d) => !d.estado).length);
+const activosCount = computed(
+  () => docentes.value.filter((d) => d.estado).length,
+);
+const inactivosCount = computed(
+  () => docentes.value.filter((d) => !d.estado).length,
+);
 
-const summaryMetrics = computed(() => [
-  { label: "Total", value: docentes.value.length },
-  { label: "Activos", value: activosCount.value },
-  { label: "Inactivos", value: inactivosCount.value },
-] as const);
+const summaryMetrics = computed(
+  () =>
+    [
+      { label: "Total", value: docentes.value.length },
+      { label: "Activos", value: activosCount.value },
+      { label: "Inactivos", value: inactivosCount.value },
+    ] as const,
+);
 
 const paginatedDocentes = computed(() =>
   filteredDocentes.value.slice(
@@ -135,9 +142,13 @@ function seleccionar(docente: Docente) {
 
 <template>
   <div class="space-y-6 animate-in fade-in duration-700">
-    <header class="flex flex-col md:flex-row md:items-center justify-between gap-6">
+    <header
+      class="flex flex-col md:flex-row md:items-center justify-between gap-6"
+    >
       <div>
-        <h1 class="text-3xl font-black text-gray-900 dark:text-white tracking-tight">
+        <h1
+          class="text-3xl font-black text-gray-900 dark:text-white tracking-tight"
+        >
           Panel del Docente
         </h1>
         <p class="text-gray-500 dark:text-gray-400 font-medium mt-1">
@@ -148,16 +159,29 @@ function seleccionar(docente: Docente) {
 
     <div v-if="loading" class="space-y-6">
       <div class="grid grid-cols-3 gap-3">
-        <div v-for="i in 3" :key="i" class="p-4 rounded-xl border border-gray-100 dark:border-[#262626]" style="background: var(--color-background-secondary)">
+        <div
+          v-for="i in 3"
+          :key="i"
+          class="p-4 rounded-xl border border-gray-100 dark:border-[#262626]"
+          style="background: var(--color-background-secondary)"
+        >
           <Skeleton width="40%" height="0.6rem" class="mb-2" />
           <Skeleton width="25%" height="1.4rem" />
         </div>
       </div>
-      <div class="rounded-xl border border-gray-100 dark:border-[#262626] p-4" style="background: var(--color-background-primary)">
+      <div
+        class="rounded-xl border border-gray-100 dark:border-[#262626] p-4"
+        style="background: var(--color-background-primary)"
+      >
         <Skeleton width="100%" height="2.5rem" />
       </div>
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-        <div v-for="i in 6" :key="i" class="p-5 rounded-xl border border-gray-100 dark:border-[#262626]" style="background: var(--color-background-primary)">
+        <div
+          v-for="i in 6"
+          :key="i"
+          class="p-5 rounded-xl border border-gray-100 dark:border-[#262626]"
+          style="background: var(--color-background-primary)"
+        >
           <div class="flex items-center gap-4">
             <Skeleton shape="circle" size="3.5rem" />
             <div class="space-y-2 flex-1">
@@ -178,7 +202,10 @@ function seleccionar(docente: Docente) {
           class="p-4 rounded-xl border border-gray-100 dark:border-[#262626]"
           style="background: var(--color-background-secondary)"
         >
-          <p class="text-[10px] font-black uppercase tracking-widest" style="color: var(--color-text-tertiary)">
+          <p
+            class="text-[10px] font-black uppercase tracking-widest"
+            style="color: var(--color-text-tertiary)"
+          >
             {{ m.label }}
           </p>
           <p class="text-2xl font-black text-gray-900 dark:text-white mt-0.5">
@@ -187,7 +214,10 @@ function seleccionar(docente: Docente) {
         </div>
       </div>
 
-      <div class="rounded-xl border border-gray-100 dark:border-[#262626] p-4" style="background: var(--color-background-primary)">
+      <div
+        class="rounded-xl border border-gray-100 dark:border-[#262626] p-4"
+        style="background: var(--color-background-primary)"
+      >
         <div class="flex flex-col gap-4">
           <div class="w-full max-w-md">
             <SearchField
@@ -197,7 +227,11 @@ function seleccionar(docente: Docente) {
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div class="flex flex-col gap-1.5">
-              <label class="text-[10px] font-black uppercase tracking-widest" style="color: var(--color-text-tertiary)">Estado</label>
+              <label
+                class="text-[10px] font-black uppercase tracking-widest"
+                style="color: var(--color-text-tertiary)"
+                >Estado</label
+              >
               <Select
                 v-model="filterEstado"
                 :options="estadoOptions"
@@ -208,7 +242,11 @@ function seleccionar(docente: Docente) {
               />
             </div>
             <div class="flex flex-col gap-1.5">
-              <label class="text-[10px] font-black uppercase tracking-widest" style="color: var(--color-text-tertiary)">Especialidad</label>
+              <label
+                class="text-[10px] font-black uppercase tracking-widest"
+                style="color: var(--color-text-tertiary)"
+                >Especialidad</label
+              >
               <Select
                 v-model="filterEspecialidad"
                 :options="especialidadOptions"
@@ -219,7 +257,11 @@ function seleccionar(docente: Docente) {
               />
             </div>
             <div class="flex flex-col gap-1.5">
-              <label class="text-[10px] font-black uppercase tracking-widest" style="color: var(--color-text-tertiary)">Gestión de Registro</label>
+              <label
+                class="text-[10px] font-black uppercase tracking-widest"
+                style="color: var(--color-text-tertiary)"
+                >Gestión de Registro</label
+              >
               <Select
                 v-model="filterGestion"
                 :options="gestionOptions"
@@ -233,7 +275,10 @@ function seleccionar(docente: Docente) {
         </div>
       </div>
 
-      <div v-if="paginatedDocentes.length === 0" class="flex flex-col items-center justify-center py-16 px-4 text-center">
+      <div
+        v-if="paginatedDocentes.length === 0"
+        class="flex flex-col items-center justify-center py-16 px-4 text-center"
+      >
         <div
           class="w-20 h-20 mb-6 rounded-full flex items-center justify-center"
           style="background: var(--color-background-secondary)"
@@ -241,7 +286,11 @@ function seleccionar(docente: Docente) {
           <UserCircle class="w-10 h-10 text-gray-400" />
         </div>
         <h3 class="text-lg font-black text-gray-900 dark:text-white mb-2">
-          {{ searchQuery || filterEstado || filterEspecialidad || filterGestion ? "Sin resultados" : "Sin docentes registrados" }}
+          {{
+            searchQuery || filterEstado || filterEspecialidad || filterGestion
+              ? "Sin resultados"
+              : "Sin docentes registrados"
+          }}
         </h3>
         <p class="text-sm text-gray-500 dark:text-gray-400 max-w-sm">
           {{
@@ -275,7 +324,9 @@ function seleccionar(docente: Docente) {
               </div>
               <div class="flex-1 min-w-0">
                 <div class="flex items-center gap-2 mb-1">
-                  <h3 class="font-black text-gray-900 dark:text-white text-sm truncate">
+                  <h3
+                    class="font-black text-gray-900 dark:text-white text-sm truncate"
+                  >
                     {{ docente.nombre }} {{ docente.apellido }}
                   </h3>
                   <span
@@ -286,15 +337,21 @@ function seleccionar(docente: Docente) {
                         : 'bg-gray-100 text-gray-500 dark:bg-white/10 dark:text-gray-400'
                     "
                   >
-                    {{ docente.estado ? 'Activo' : 'Inactivo' }}
+                    {{ docente.estado ? "Activo" : "Inactivo" }}
                   </span>
                 </div>
                 <div class="space-y-0.5">
-                  <p class="text-xs font-medium truncate flex items-center gap-1.5" style="color: var(--color-text-tertiary)">
+                  <p
+                    class="text-xs font-medium truncate flex items-center gap-1.5"
+                    style="color: var(--color-text-tertiary)"
+                  >
                     <Mail class="w-3 h-3 shrink-0" />
                     {{ docente.correo || "Sin correo" }}
                   </p>
-                  <p class="text-xs font-medium truncate flex items-center gap-1.5" style="color: var(--color-text-tertiary)">
+                  <p
+                    class="text-xs font-medium truncate flex items-center gap-1.5"
+                    style="color: var(--color-text-tertiary)"
+                  >
                     <Phone class="w-3 h-3 shrink-0" />
                     {{ docente.telefono || "Sin teléfono" }}
                   </p>

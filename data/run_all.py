@@ -18,6 +18,7 @@ SCRIPTS = [
     "11_actividades.py",
     "12_calificaciones.py",
     "13_asistencias.py",
+    "14_permisos_roles.py",
 ]
 
 def imprimir_tabla(resultados):

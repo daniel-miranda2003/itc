@@ -28,7 +28,6 @@ const toast = useToast();
 
 const loading = ref(true);
 const saving = ref(false);
-const isEdit = computed(() => !!route.params.id);
 const estudiante = ref<Estudiante | null>(null);
 const imageFile = ref<File | null>(null);
 const imagePreview = ref("");
@@ -45,16 +44,8 @@ const form = reactive({
   lugarNacimiento: "",
 });
 
-const fullName = computed(() => {
-  return (
-    [form.apellido, form.segundoApellido, form.nombre]
-      .filter(Boolean)
-      .join(" ") || "Nuevo Estudiante"
-  );
-});
-
-const currentImageUrl = computed(() => {
-  if (!estudiante.value?.imagen) return null;
+const currentImageUrl = computed<string | undefined>(() => {
+  if (!estudiante.value?.imagen) return undefined;
   return `${apiBase.value}/${estudiante.value.imagen.replace(/\\/g, "/")}`;
 });
 
@@ -66,14 +57,21 @@ const handleImageUpload = (event: Event) => {
   if (file.size > 5 * 1024 * 1024) return;
   imageFile.value = file;
   const reader = new FileReader();
-  reader.onload = (e) => { imagePreview.value = e.target?.result as string; };
+  reader.onload = (e) => {
+    imagePreview.value = e.target?.result as string;
+  };
   reader.readAsDataURL(file);
 };
 
 const loadEstudiante = async () => {
   const id = route.params.id as string;
   if (!id) {
-    toast.add({ severity: "error", summary: "Error", detail: "ID no válido", life: 3000 });
+    toast.add({
+      severity: "error",
+      summary: "Error",
+      detail: "ID no válido",
+      life: 3000,
+    });
     router.push("/estudiantes");
     return;
   }
@@ -92,7 +90,12 @@ const loadEstudiante = async () => {
       form.genero = e.genero || "MASCULINO";
       form.lugarNacimiento = e.lugarNacimiento || "";
     } else {
-      toast.add({ severity: "error", summary: "Error", detail: "Estudiante no encontrado", life: 3000 });
+      toast.add({
+        severity: "error",
+        summary: "Error",
+        detail: "Estudiante no encontrado",
+        life: 3000,
+      });
       router.push("/estudiantes");
     }
   } catch (e: any) {
@@ -123,7 +126,8 @@ const handleSave = async () => {
       if (form.correo) formData.append("correo", form.correo);
       formData.append("telefono", form.telefono);
       formData.append("genero", form.genero);
-      if (form.lugarNacimiento) formData.append("lugarNacimiento", form.lugarNacimiento.toUpperCase());
+      if (form.lugarNacimiento)
+        formData.append("lugarNacimiento", form.lugarNacimiento.toUpperCase());
       await estudianteService.updateWithFile(id, formData);
     } else {
       await estudianteService.update(id, {
@@ -165,9 +169,13 @@ onMounted(loadEstudiante);
 
 <template>
   <div class="space-y-8 animate-in fade-in duration-700">
-    <header class="flex flex-col md:flex-row md:items-center justify-between gap-6 overflow-visible">
+    <header
+      class="flex flex-col md:flex-row md:items-center justify-between gap-6 overflow-visible"
+    >
       <div class="min-w-0 flex-1">
-        <h1 class="text-3xl font-black text-gray-900 dark:text-white tracking-tight">
+        <h1
+          class="text-3xl font-black text-gray-900 dark:text-white tracking-tight"
+        >
           Edición de Estudiante
         </h1>
         <p class="text-gray-500 dark:text-gray-400 font-medium mt-1">
@@ -184,7 +192,10 @@ onMounted(loadEstudiante);
       </Button>
     </header>
 
-    <div v-if="loading" class="bg-white dark:bg-[#161616] rounded-3xl border border-gray-100 dark:border-white/5 p-8">
+    <div
+      v-if="loading"
+      class="bg-white dark:bg-[#161616] rounded-3xl border border-gray-100 dark:border-white/5 p-8"
+    >
       <div class="flex items-center gap-6 mb-8">
         <Skeleton shape="circle" size="4rem" class="!rounded-xl" />
         <div class="space-y-2 flex-1">
@@ -193,22 +204,34 @@ onMounted(loadEstudiante);
         </div>
       </div>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
-        <div v-for="i in 6" :key="i"><Skeleton width="100%" height="3rem" /></div>
+        <div v-for="i in 6" :key="i">
+          <Skeleton width="100%" height="3rem" />
+        </div>
       </div>
     </div>
 
     <template v-else>
-      <div class="bg-white dark:bg-[#161616] rounded-3xl border border-gray-100 dark:border-white/5 shadow-[0_8px_30px_rgb(0,0,0,0.04)] dark:shadow-[0_8px_30px_rgb(0,0,0,0.2)] overflow-hidden transition-all duration-500">
-        <div class="p-6 border-b border-gray-50 dark:border-white/5 bg-gradient-to-r from-gray-50/50 to-white dark:from-[#1a1a1a] dark:to-[#161616]">
+      <div
+        class="bg-white dark:bg-[#161616] rounded-3xl border border-gray-100 dark:border-white/5 shadow-[0_8px_30px_rgb(0,0,0,0.04)] dark:shadow-[0_8px_30px_rgb(0,0,0,0.2)] overflow-hidden transition-all duration-500"
+      >
+        <div
+          class="p-6 border-b border-gray-50 dark:border-white/5 bg-gradient-to-r from-gray-50/50 to-white dark:from-[#1a1a1a] dark:to-[#161616]"
+        >
           <div class="flex items-center gap-4">
-            <div class="w-12 h-12 rounded-2xl bg-gray-900 dark:bg-white flex items-center justify-center shadow-lg transform transition-transform hover:scale-105">
+            <div
+              class="w-12 h-12 rounded-2xl bg-gray-900 dark:bg-white flex items-center justify-center shadow-lg transform transition-transform hover:scale-105"
+            >
               <User class="w-6 h-6 text-white dark:text-gray-900" />
             </div>
             <div>
-              <h2 class="text-lg font-black text-gray-900 dark:text-white uppercase tracking-wider leading-none mb-1">
+              <h2
+                class="text-lg font-black text-gray-900 dark:text-white uppercase tracking-wider leading-none mb-1"
+              >
                 Formulario de Edición
               </h2>
-              <p class="text-[10px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest">
+              <p
+                class="text-[10px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest"
+              >
                 Actualice la información del estudiante
               </p>
             </div>
@@ -220,20 +243,41 @@ onMounted(loadEstudiante);
             <div class="space-y-8">
               <div class="flex items-center gap-4">
                 <div class="h-px flex-1 bg-gray-100 dark:bg-white/5"></div>
-                <h3 class="text-xs font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.3em] px-4">Información Personal</h3>
+                <h3
+                  class="text-xs font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.3em] px-4"
+                >
+                  Información Personal
+                </h3>
                 <div class="h-px flex-1 bg-gray-100 dark:bg-white/5"></div>
               </div>
 
               <div class="flex justify-center mb-6">
                 <div class="relative">
-                  <div v-if="imagePreview || currentImageUrl" class="w-28 h-28 rounded-2xl border-2 border-gray-100 dark:border-white/10 shadow-lg overflow-hidden bg-white">
-                    <img :src="imagePreview || currentImageUrl" alt="Foto" class="w-full h-full object-cover" />
+                  <div
+                    v-if="imagePreview || currentImageUrl"
+                    class="w-28 h-28 rounded-2xl border-2 border-gray-100 dark:border-white/10 shadow-lg overflow-hidden bg-white"
+                  >
+                    <img
+                      :src="imagePreview || currentImageUrl"
+                      alt="Foto"
+                      class="w-full h-full object-cover"
+                    />
                   </div>
-                  <div v-else class="w-28 h-28 rounded-2xl border-2 border-gray-100 dark:border-white/10 bg-gradient-to-br from-primary-500 to-primary-700 flex items-center justify-center shadow-lg">
+                  <div
+                    v-else
+                    class="w-28 h-28 rounded-2xl border-2 border-gray-100 dark:border-white/10 bg-gradient-to-br from-primary-500 to-primary-700 flex items-center justify-center shadow-lg"
+                  >
                     <User class="w-10 h-10 text-white/70" />
                   </div>
-                  <label class="absolute -bottom-1 -right-1 w-8 h-8 rounded-full bg-gray-900 dark:bg-white border-2 border-white dark:border-[#161616] shadow flex items-center justify-center cursor-pointer hover:scale-110 transition-transform">
-                    <input type="file" accept="image/jpeg,image/png,image/webp" class="hidden" @change="handleImageUpload" />
+                  <label
+                    class="absolute -bottom-1 -right-1 w-8 h-8 rounded-full bg-gray-900 dark:bg-white border-2 border-white dark:border-[#161616] shadow flex items-center justify-center cursor-pointer hover:scale-110 transition-transform"
+                  >
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      class="hidden"
+                      @change="handleImageUpload"
+                    />
                     <Camera class="w-3.5 h-3.5 text-white dark:text-gray-900" />
                   </label>
                 </div>
@@ -241,11 +285,15 @@ onMounted(loadEstudiante);
 
               <div class="grid grid-cols-1 md:grid-cols-2 gap-x-10 gap-y-8">
                 <div class="flex flex-col gap-2.5">
-                  <label class="text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em] ml-1">
+                  <label
+                    class="text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em] ml-1"
+                  >
                     Primer Apellido <span class="text-red-400">*</span>
                   </label>
                   <div class="relative group">
-                    <User class="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 z-10 group-focus-within:text-gray-900 dark:group-focus-within:text-white transition-colors" />
+                    <User
+                      class="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 z-10 group-focus-within:text-gray-900 dark:group-focus-within:text-white transition-colors"
+                    />
                     <InputText
                       v-model="form.apellido"
                       class="!w-full !pl-11 !py-4 !rounded-2xl !bg-gray-50 dark:!bg-[#1a1a1a] !border-none shadow-inner focus:!ring-2 focus:!ring-gray-900/5"
@@ -254,11 +302,15 @@ onMounted(loadEstudiante);
                   </div>
                 </div>
                 <div class="flex flex-col gap-2.5">
-                  <label class="text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em] ml-1">
+                  <label
+                    class="text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em] ml-1"
+                  >
                     Segundo Apellido <span class="text-red-400">*</span>
                   </label>
                   <div class="relative group">
-                    <User class="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 z-10 group-focus-within:text-gray-900 dark:group-focus-within:text-white transition-colors" />
+                    <User
+                      class="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 z-10 group-focus-within:text-gray-900 dark:group-focus-within:text-white transition-colors"
+                    />
                     <InputText
                       v-model="form.segundoApellido"
                       class="!w-full !pl-11 !py-4 !rounded-2xl !bg-gray-50 dark:!bg-[#1a1a1a] !border-none shadow-inner focus:!ring-2 focus:!ring-gray-900/5"
@@ -267,11 +319,15 @@ onMounted(loadEstudiante);
                   </div>
                 </div>
                 <div class="md:col-span-2 flex flex-col gap-2.5">
-                  <label class="text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em] ml-1">
+                  <label
+                    class="text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em] ml-1"
+                  >
                     Nombre <span class="text-red-400">*</span>
                   </label>
                   <div class="relative group">
-                    <User class="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 z-10 group-focus-within:text-gray-900 dark:group-focus-within:text-white transition-colors" />
+                    <User
+                      class="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 z-10 group-focus-within:text-gray-900 dark:group-focus-within:text-white transition-colors"
+                    />
                     <InputText
                       v-model="form.nombre"
                       class="!w-full !pl-11 !py-4 !rounded-2xl !bg-gray-50 dark:!bg-[#1a1a1a] !border-none shadow-inner focus:!ring-2 focus:!ring-gray-900/5"
@@ -280,11 +336,15 @@ onMounted(loadEstudiante);
                   </div>
                 </div>
                 <div class="flex flex-col gap-2.5">
-                  <label class="text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em] ml-1">
+                  <label
+                    class="text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em] ml-1"
+                  >
                     Cédula de Identidad
                   </label>
                   <div class="relative group">
-                    <Hash class="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 z-10 group-focus-within:text-gray-900 dark:group-focus-within:text-white transition-colors" />
+                    <Hash
+                      class="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 z-10 group-focus-within:text-gray-900 dark:group-focus-within:text-white transition-colors"
+                    />
                     <InputText
                       v-model="form.ci"
                       class="!w-full !pl-11 !py-4 !rounded-2xl !bg-gray-50 dark:!bg-[#1a1a1a] !border-none shadow-inner focus:!ring-2 focus:!ring-gray-900/5"
@@ -293,11 +353,26 @@ onMounted(loadEstudiante);
                   </div>
                 </div>
                 <div class="flex flex-col gap-2.5">
-                  <label class="text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em] ml-1">Género</label>
+                  <label
+                    class="text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em] ml-1"
+                    >Género</label
+                  >
                   <div class="flex items-center gap-6 py-4">
-                    <div v-for="g in ['MASCULINO', 'FEMENINO', 'OTRO']" :key="g" class="flex items-center gap-2">
-                      <RadioButton v-model="form.genero" :inputId="g" :value="g" />
-                      <label :for="g" class="text-sm font-bold text-gray-600 dark:text-gray-400 cursor-pointer">{{ g.charAt(0) + g.slice(1).toLowerCase() }}</label>
+                    <div
+                      v-for="g in ['MASCULINO', 'FEMENINO', 'OTRO']"
+                      :key="g"
+                      class="flex items-center gap-2"
+                    >
+                      <RadioButton
+                        v-model="form.genero"
+                        :inputId="g"
+                        :value="g"
+                      />
+                      <label
+                        :for="g"
+                        class="text-sm font-bold text-gray-600 dark:text-gray-400 cursor-pointer"
+                        >{{ g.charAt(0) + g.slice(1).toLowerCase() }}</label
+                      >
                     </div>
                   </div>
                 </div>
@@ -307,15 +382,24 @@ onMounted(loadEstudiante);
             <div class="space-y-8">
               <div class="flex items-center gap-4">
                 <div class="h-px flex-1 bg-gray-100 dark:bg-white/5"></div>
-                <h3 class="text-xs font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.3em] px-4">Contacto</h3>
+                <h3
+                  class="text-xs font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.3em] px-4"
+                >
+                  Contacto
+                </h3>
                 <div class="h-px flex-1 bg-gray-100 dark:bg-white/5"></div>
               </div>
 
               <div class="grid grid-cols-1 md:grid-cols-2 gap-x-10 gap-y-8">
                 <div class="flex flex-col gap-2.5">
-                  <label class="text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em] ml-1">Correo Electrónico</label>
+                  <label
+                    class="text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em] ml-1"
+                    >Correo Electrónico</label
+                  >
                   <div class="relative group">
-                    <Mail class="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 z-10 group-focus-within:text-gray-900 dark:group-focus-within:text-white transition-colors" />
+                    <Mail
+                      class="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 z-10 group-focus-within:text-gray-900 dark:group-focus-within:text-white transition-colors"
+                    />
                     <InputText
                       v-model="form.correo"
                       type="email"
@@ -325,11 +409,15 @@ onMounted(loadEstudiante);
                   </div>
                 </div>
                 <div class="flex flex-col gap-2.5">
-                  <label class="text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em] ml-1">
+                  <label
+                    class="text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em] ml-1"
+                  >
                     Teléfono <span class="text-red-400">*</span>
                   </label>
                   <div class="relative group">
-                    <Phone class="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 z-10 group-focus-within:text-gray-900 dark:group-focus-within:text-white transition-colors" />
+                    <Phone
+                      class="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 z-10 group-focus-within:text-gray-900 dark:group-focus-within:text-white transition-colors"
+                    />
                     <InputMask
                       v-model="form.telefono"
                       mask="99999999"
@@ -339,9 +427,14 @@ onMounted(loadEstudiante);
                   </div>
                 </div>
                 <div class="md:col-span-2 flex flex-col gap-2.5">
-                  <label class="text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em] ml-1">Lugar de Nacimiento</label>
+                  <label
+                    class="text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em] ml-1"
+                    >Lugar de Nacimiento</label
+                  >
                   <div class="relative group">
-                    <MapPin class="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 z-10 group-focus-within:text-gray-900 dark:group-focus-within:text-white transition-colors" />
+                    <MapPin
+                      class="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 z-10 group-focus-within:text-gray-900 dark:group-focus-within:text-white transition-colors"
+                    />
                     <InputText
                       v-model="form.lugarNacimiento"
                       class="!w-full !pl-11 !py-4 !rounded-2xl !bg-gray-50 dark:!bg-[#1a1a1a] !border-none shadow-inner focus:!ring-2 focus:!ring-gray-900/5"
@@ -354,7 +447,9 @@ onMounted(loadEstudiante);
           </div>
         </div>
 
-        <div class="border-t border-gray-100 dark:border-white/5 p-8 bg-gray-50/30 dark:bg-white/[0.02] overflow-visible">
+        <div
+          class="border-t border-gray-100 dark:border-white/5 p-8 bg-gray-50/30 dark:bg-white/[0.02] overflow-visible"
+        >
           <div class="flex items-center justify-end gap-4 overflow-visible">
             <Button
               @click="cancel"

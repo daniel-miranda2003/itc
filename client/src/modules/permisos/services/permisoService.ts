@@ -16,8 +16,17 @@ export const permisoService = {
     if (params.search) query.set("search", params.search);
     if (params.sortField) query.set("sortField", params.sortField);
     if (params.sortOrder) query.set("sortOrder", params.sortOrder.toString());
-    if (params.estado !== undefined && params.estado !== "") query.set("estado", params.estado.toString());
-    return api.get<{ data: { permisos: Permiso[]; total: number; page: number; limit: number; totalPages: number } }>(`/permisos?${query.toString()}`);
+    if (params.estado !== undefined && params.estado !== "")
+      query.set("estado", params.estado.toString());
+    return api.get<{
+      data: {
+        permisos: Permiso[];
+        total: number;
+        page: number;
+        limit: number;
+        totalPages: number;
+      };
+    }>(`/permisos?${query.toString()}`);
   },
 
   async getAll(params?: {
@@ -30,7 +39,8 @@ export const permisoService = {
     if (params?.search) query.set("search", params.search);
     if (params?.sortField) query.set("sortField", params.sortField);
     if (params?.sortOrder) query.set("sortOrder", params.sortOrder.toString());
-    if (params?.estado !== undefined && params.estado !== "") query.set("estado", params.estado.toString());
+    if (params?.estado !== undefined && params.estado !== "")
+      query.set("estado", params.estado.toString());
     return api.get<{ data: Permiso[] }>(`/permisos?${query.toString()}`);
   },
 

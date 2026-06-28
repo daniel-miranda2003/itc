@@ -12,7 +12,7 @@ from helpers import (
 from datetime import datetime, date
 from uuid import uuid4
 
-TOTAL_ESTUDIANTES = 1000
+TOTAL_ESTUDIANTES = 750
 
 PERFILES_PONDERADOS = ["REGULAR"] * 65 + ["EN_RIESGO"] * 20 + ["DESERTOR"] * 15
 
@@ -57,7 +57,7 @@ try:
             estado = random.random() < 0.98
             app_habilitada = random.random() < 0.95
             app_usuario = f"est_{ci}"
-            app_pass = hash_password(f"itc{ci}")
+            app_pass = hash_password("Itcedu123*")
             codigo_qr = str(uuid4())
             creado_en = fecha_random_entre(
                 datetime(2021, 11, 1), datetime(2022, 1, 28)

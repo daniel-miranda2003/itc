@@ -26,13 +26,10 @@ export function useFeriadosAcademicos() {
         lazyParams.sortOrder,
         lazyParams.filters.estado,
       );
-      const apiData = response.data;
-      if (apiData && apiData.success && apiData.data && Array.isArray(apiData.data.feriados)) {
-        items.value = apiData.data.feriados;
-      } else if (apiData && Array.isArray(apiData.data)) {
-        items.value = apiData.data;
-      } else if (Array.isArray(apiData)) {
-        items.value = apiData;
+      if (response.success && Array.isArray(response.data)) {
+        items.value = response.data;
+      } else if (Array.isArray(response)) {
+        items.value = response;
       } else {
         items.value = [];
       }
@@ -70,7 +67,11 @@ export function useFeriadosAcademicos() {
     fetchItems();
   };
 
-  watch(() => lazyParams.filters, () => onFilter(), { deep: true });
+  watch(
+    () => lazyParams.filters,
+    () => onFilter(),
+    { deep: true },
+  );
 
   fetchItems();
 

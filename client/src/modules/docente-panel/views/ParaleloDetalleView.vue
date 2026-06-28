@@ -63,7 +63,6 @@ const verEstudiante = (e: { id: string }) => {
 
 <template>
   <div class="p-4 lg:p-6 max-w-full space-y-5">
-    <!-- Loading -->
     <template v-if="loading">
       <Skeleton width="60%" height="2.5rem" />
       <Skeleton width="40%" height="1.25rem" />
@@ -85,7 +84,6 @@ const verEstudiante = (e: { id: string }) => {
       </div>
     </template>
 
-    <!-- Empty / Error -->
     <div v-else-if="!detalleParalelo" class="text-center py-20">
       <div
         class="w-20 h-20 rounded-full bg-gray-100 dark:bg-[#222] flex items-center justify-center mx-auto mb-4"
@@ -107,7 +105,6 @@ const verEstudiante = (e: { id: string }) => {
     </div>
 
     <template v-else>
-      <!-- Header Card with Breadcrumb -->
       <div
         class="rounded-2xl bg-white dark:bg-[#161616] border border-gray-200 dark:border-[#222] p-6 lg:p-8"
       >
@@ -201,9 +198,7 @@ const verEstudiante = (e: { id: string }) => {
         </div>
       </div>
 
-      <!-- Content Grid -->
       <div class="grid grid-cols-1 xl:grid-cols-3 gap-5">
-        <!-- Students Table -->
         <div
           class="xl:col-span-2 rounded-2xl bg-white dark:bg-[#161616] border border-gray-200 dark:border-[#222] overflow-hidden"
         >
@@ -307,8 +302,6 @@ const verEstudiante = (e: { id: string }) => {
             </table>
           </div>
         </div>
-
-        <!-- Schedule Sidebar -->
         <div
           class="rounded-2xl bg-white dark:bg-[#161616] border border-gray-200 dark:border-[#222] overflow-hidden"
         >

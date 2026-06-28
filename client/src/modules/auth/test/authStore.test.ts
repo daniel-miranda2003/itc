@@ -33,6 +33,7 @@ describe("AuthStore", () => {
       id: "1",
       correo: "admin@test.com",
       nombreUsuario: "admin",
+      permisos: [] as string[],
       rol: { id: "1", nombre: "ADMINISTRADOR" },
       tipo: "usuario" as const,
     };
@@ -71,6 +72,7 @@ describe("AuthStore", () => {
       id: "1",
       correo: "admin@test.com",
       nombreUsuario: "admin",
+      permisos: [],
       rol: { id: "1", nombre: "ADMINISTRADOR" },
       tipo: "usuario",
     });
@@ -92,6 +94,7 @@ describe("AuthStore", () => {
       id: "1",
       correo: "admin@test.com",
       nombreUsuario: "admin",
+      permisos: [],
       rol: { id: "1", nombre: "ADMINISTRADOR" },
       tipo: "usuario",
     };
@@ -139,6 +142,7 @@ describe("AuthStore", () => {
       id: "1",
       correo: "admin@test.com",
       nombreUsuario: "admin",
+      permisos: [],
       rol: { id: "1", nombre: "ADMINISTRADOR" },
       tipo: "usuario",
     });

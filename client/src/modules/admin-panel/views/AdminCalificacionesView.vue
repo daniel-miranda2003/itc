@@ -15,6 +15,8 @@ import Skeleton from "primevue/skeleton";
 import DataTable from "primevue/datatable";
 import Column from "primevue/column";
 import SearchField from "@/shared/components/table/SearchField.vue";
+import PermisoBadge from "@/shared/components/PermisoBadge.vue";
+import { usePermiso } from "@/shared/composables/usePermiso";
 import {
   FileText,
   GraduationCap,
@@ -27,6 +29,7 @@ import {
 } from "lucide-vue-next";
 
 const toast = useToast();
+const { can } = usePermiso();
 const paralelos = ref<AdminParaleloInfo[]>([]);
 const loadingParalelos = ref(true);
 const selectedCurso = ref<string | null>(null);
@@ -85,7 +88,8 @@ const TIPO_LABEL: Record<string, string> = {
 const cursosUnicos = computed(() => {
   const map = new Map<string, string>();
   for (const p of paralelos.value) {
-    if (selectedPeriodo.value && p.periodoNombre !== selectedPeriodo.value) continue;
+    if (selectedPeriodo.value && p.periodoNombre !== selectedPeriodo.value)
+      continue;
     if (!map.has(p.cursoId)) map.set(p.cursoId, p.cursoNombre);
   }
   return Array.from(map.entries()).map(([id, nombre]) => ({ id, nombre }));
@@ -94,7 +98,9 @@ const cursosUnicos = computed(() => {
 const paralelosFiltrados = computed(() => {
   let filtered = paralelos.value;
   if (selectedPeriodo.value) {
-    filtered = filtered.filter((p) => p.periodoNombre === selectedPeriodo.value);
+    filtered = filtered.filter(
+      (p) => p.periodoNombre === selectedPeriodo.value,
+    );
   }
   if (selectedCurso.value) {
     filtered = filtered.filter((p) => p.cursoId === selectedCurso.value);
@@ -167,7 +173,10 @@ function formatearFecha(fecha: string | null | undefined): string {
   return fecha.split(",")[0];
 }
 
-function nombreCompleto(estudianteNombre: string, estudianteApellido: string): string {
+function nombreCompleto(
+  estudianteNombre: string,
+  estudianteApellido: string,
+): string {
   const parts = (estudianteNombre || "").split(/\s+/).filter(Boolean);
   const paterno = parts[0] || "";
   const nombres = parts.slice(1).join(" ");
@@ -179,7 +188,8 @@ function avatarInitials(estudianteNombre: string): string {
   const parts = (estudianteNombre || "").split(/\s+/).filter(Boolean);
   const paterno = parts[0] || "";
   const primerNombre = parts[1] || "";
-  if (paterno && primerNombre) return (paterno[0] + primerNombre[0]).toUpperCase();
+  if (paterno && primerNombre)
+    return (paterno[0] + primerNombre[0]).toUpperCase();
   if (paterno) return paterno[0].toUpperCase();
   return "?";
 }
@@ -499,10 +509,9 @@ onMounted(loadParalelos);
         <div
           class="bg-white dark:bg-[#161616] border border-gray-200 dark:border-[#222] rounded-2xl overflow-hidden shadow-sm"
         >
-          <div
-            class="px-5 py-3 border-b border-gray-100 dark:border-[#222]"
-          >
-            <span class="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider"
+          <div class="px-5 py-3 border-b border-gray-100 dark:border-[#222]">
+            <span
+              class="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider"
               >Actividades</span
             >
           </div>
@@ -521,7 +530,9 @@ onMounted(loadParalelos);
               "
             >
               <component
-                :is="selectedActividad?.id === act.id ? ChevronDown : ChevronRight"
+                :is="
+                  selectedActividad?.id === act.id ? ChevronDown : ChevronRight
+                "
                 class="w-4 h-4 text-gray-400 shrink-0"
               />
               <span
@@ -529,7 +540,9 @@ onMounted(loadParalelos);
               >
                 {{ act.titulo }}
               </span>
-              <span class="text-[10px] text-gray-400 whitespace-nowrap shrink-0">
+              <span
+                class="text-[10px] text-gray-400 whitespace-nowrap shrink-0"
+              >
                 {{ formatearFecha(act.creadoEn) }}
               </span>
             </div>
@@ -543,7 +556,9 @@ onMounted(loadParalelos);
             <div
               class="flex flex-col items-center justify-center h-full min-h-[300px] text-center"
             >
-              <FileText class="w-10 h-10 text-gray-300 dark:text-gray-600 mb-4" />
+              <FileText
+                class="w-10 h-10 text-gray-300 dark:text-gray-600 mb-4"
+              />
               <p class="text-sm text-gray-400 dark:text-gray-500">
                 Selecciona una actividad
               </p>
@@ -551,26 +566,37 @@ onMounted(loadParalelos);
           </template>
           <template v-else>
             <!-- Activity details header -->
-            <div class="px-5 py-3 border-b border-gray-100 dark:border-[#222] space-y-1.5">
-              <h2
-                class="text-base font-bold text-gray-900 dark:text-white"
-              >
+            <div
+              class="px-5 py-3 border-b border-gray-100 dark:border-[#222] space-y-1.5"
+            >
+              <h2 class="text-base font-bold text-gray-900 dark:text-white">
                 {{ selectedActividad.titulo }}
               </h2>
               <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
                 <span
                   class="shrink-0 px-2 py-0.5 rounded text-[9px] font-bold"
                   :class="
-                    (TIPO_CONFIG[selectedActividad.tipo] || TIPO_CONFIG['OTRO']).bg +
+                    (TIPO_CONFIG[selectedActividad.tipo] || TIPO_CONFIG['OTRO'])
+                      .bg +
                     ' ' +
-                    (TIPO_CONFIG[selectedActividad.tipo] || TIPO_CONFIG['OTRO']).color
+                    (TIPO_CONFIG[selectedActividad.tipo] || TIPO_CONFIG['OTRO'])
+                      .color
                   "
                 >
-                  {{ TIPO_LABEL[selectedActividad.tipo] || selectedActividad.tipo }}
+                  {{
+                    TIPO_LABEL[selectedActividad.tipo] || selectedActividad.tipo
+                  }}
                 </span>
                 <span class="text-[10px] text-gray-400 shrink-0">
-                  <span class="font-semibold text-gray-500 dark:text-gray-400">Entrega:</span>
-                  {{ formatearFecha(selectedActividad.fechaEntrega || selectedActividad.creadoEn) }}
+                  <span class="font-semibold text-gray-500 dark:text-gray-400"
+                    >Entrega:</span
+                  >
+                  {{
+                    formatearFecha(
+                      selectedActividad.fechaEntrega ||
+                        selectedActividad.creadoEn,
+                    )
+                  }}
                 </span>
                 <span
                   v-if="selectedActividad.publicada"
@@ -601,7 +627,9 @@ onMounted(loadParalelos);
               <div
                 class="flex flex-col items-center justify-center h-full min-h-[300px] text-center"
               >
-                <GraduationCap class="w-10 h-10 text-gray-300 dark:text-gray-600 mb-4" />
+                <GraduationCap
+                  class="w-10 h-10 text-gray-300 dark:text-gray-600 mb-4"
+                />
                 <p class="text-sm text-gray-400 dark:text-gray-500">
                   Esta actividad no tiene estudiantes asociados
                 </p>
@@ -612,199 +640,227 @@ onMounted(loadParalelos);
               <div
                 class="flex flex-wrap items-center gap-2 px-5 py-3 border-b border-gray-100 dark:border-[#222]"
               >
-              <div
-                class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-green-200 dark:border-green-800 bg-green-50 dark:bg-green-900/10"
-              >
-                <CheckCircle2 class="w-3.5 h-3.5 text-green-600 dark:text-green-400" />
-                <span class="text-xs font-bold text-green-700 dark:text-green-300">{{
-                  aprobados
-                }}</span>
-                <span class="text-[10px] text-gray-500 dark:text-gray-400">Aprob</span>
-              </div>
-              <div
-                class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-900/10"
-              >
-                <XCircle class="w-3.5 h-3.5 text-red-600 dark:text-red-400" />
-                <span class="text-xs font-bold text-red-700 dark:text-red-300">{{
-                  reprobados
-                }}</span>
-                <span class="text-[10px] text-gray-500 dark:text-gray-400">Reprob</span>
-              </div>
-              <div
-                class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-200 dark:border-[#333] bg-gray-50 dark:bg-[#1e1e1e]"
-              >
-                <AlertTriangle class="w-3.5 h-3.5 text-gray-400" />
-                <span class="text-xs font-bold text-gray-900 dark:text-white">{{
-                  sinNota
-                }}</span>
-                <span class="text-[10px] text-gray-500 dark:text-gray-400">Sin nota</span>
-              </div>
-              <div
-                class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-200 dark:border-[#333] bg-gray-50 dark:bg-[#1e1e1e]"
-              >
-                <GraduationCap class="w-3.5 h-3.5 text-gray-400" />
-                <span class="text-xs font-bold text-gray-900 dark:text-white">{{
-                  promedio
-                }}</span>
-                <span class="text-[10px] text-gray-500 dark:text-gray-400">Prom</span>
-              </div>
-              <div
-                v-if="politicas"
-                class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-900/10"
-              >
-                <span class="text-[10px] text-blue-600 dark:text-blue-400 font-bold"
-                  >Mín {{ puntajeMinimo }}</span
+                <div
+                  class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-green-200 dark:border-green-800 bg-green-50 dark:bg-green-900/10"
                 >
-              </div>
-              <span
-                v-if="isDirty"
-                class="text-[10px] font-semibold text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/20 px-2 py-1 rounded"
-              >
-                Sin guardar
-              </span>
-              <div class="flex-1" />
-              <Button
-                :label="selectedActividad?.publicada ? 'Despublicar' : 'Publicar'"
-                :icon="selectedActividad?.publicada ? 'pi pi-undo' : 'pi pi-send'"
-                @click="
-                  selectedActividad?.publicada
-                    ? unpublishCalificaciones()
-                    : publishCalificaciones()
-                "
-                :loading="publishing"
-                class="!font-black !text-[10px] !uppercase !tracking-widest !px-3 !py-1.5 !rounded-lg"
-                :class="
-                  selectedActividad?.publicada
-                    ? '!bg-gray-500 !text-white !border-none'
-                    : '!bg-amber-500 !text-white !border-none'
-                "
-              />
-              <Button
-                label="Guardar"
-                icon="pi pi-save"
-                @click="saveCalificaciones"
-                :loading="saving"
-                :disabled="!isDirty"
-                class="!bg-[var(--p-primary-700)] !text-white !border-none !font-black !text-[10px] !uppercase !tracking-widest !px-3 !py-1.5 !rounded-lg"
-              />
-            </div>
-            <!-- Search field -->
-            <div class="px-5 py-3 border-b border-gray-100 dark:border-[#222]">
-              <SearchField
-                v-model="searchQuery"
-                placeholder="Buscar estudiante..."
-                class="max-w-xs"
-              />
-            </div>
-            <!-- Students table -->
-            <DataTable
-              :value="filteredCalificaciones"
-              class="table-datatable"
-              dataKey="estudianteId"
-              responsiveLayout="scroll"
-              sortField="estudianteNombre"
-              :sortOrder="1"
-            >
-              <Column header="#" headerStyle="width: 3rem">
-                <template #body="slotProps">
-                  <span class="table-entity-sub font-medium">
-                    {{ (slotProps.index + 1).toString().padStart(2, "0") }}
-                  </span>
-                </template>
-              </Column>
-              <Column
-                field="estudianteNombre"
-                header="Estudiante"
-                sortable
-                headerStyle="min-width: 12rem"
-              >
-                <template #body="slotProps">
-                  <div class="flex items-center gap-3">
-                    <div
-                      class="w-8 h-8 rounded-full bg-gradient-to-br from-primary-500 to-primary-700 flex items-center justify-center text-white text-[10px] font-bold shrink-0 shadow-sm"
-                    >
-                        {{ avatarInitials(slotProps.data.estudianteNombre) }}
-                    </div>
-                    <div class="min-w-0 leading-tight">
-                      <span class="table-entity-name text-sm">{{
-                        nombreCompleto(slotProps.data.estudianteNombre, slotProps.data.estudianteApellido)
-                      }}</span>
-                    </div>
-                  </div>
-                </template>
-              </Column>
-              <Column field="puntaje" header="Nota" headerStyle="width: 8rem">
-                <template #body="slotProps">
-                  <div class="flex items-center justify-center gap-2">
-                    <InputNumber
-                      :modelValue="slotProps.data.puntaje"
-                      @update:modelValue="
-                        (val) => {
-                          slotProps.data.puntaje = val ?? 0;
-                          isDirty = true;
-                        }
-                      "
-                      :min="0"
-                      :max="100"
-                      class="w-20"
-                      fluid
-                      :input-class="
-                        '!text-center !font-bold !text-xs ' +
-                        gradeInputClass(slotProps.data.puntaje)
-                      "
-                    />
-                    <div
-                      class="w-2 h-2 rounded-full shrink-0"
-                      :class="
-                        slotProps.data.puntaje >= puntajeMinimo
-                          ? 'bg-green-500'
-                          : slotProps.data.puntaje > 0
-                            ? 'bg-red-500'
-                            : 'bg-gray-300 dark:bg-gray-600'
-                      "
-                    />
-                  </div>
-                </template>
-              </Column>
-              <Column header="Retroalimentación">
-                <template #body="slotProps">
-                  <input
-                    :value="slotProps.data.retroalimentacion"
-                    @input="
-                      slotProps.data.retroalimentacion = (
-                        $event.target as HTMLInputElement
-                      ).value;
-                      isDirty = true;
-                    "
-                    placeholder="Sin retroalimentación"
-                    class="w-full bg-transparent text-xs text-gray-600 dark:text-gray-400 border-b border-transparent hover:border-gray-300 dark:hover:border-gray-600 focus:border-[var(--p-primary-700)] dark:focus:border-[var(--p-primary-400)] outline-none transition-colors py-1"
+                  <CheckCircle2
+                    class="w-3.5 h-3.5 text-green-600 dark:text-green-400"
                   />
-                </template>
-              </Column>
-              <Column header="Estado" headerStyle="width: 7rem">
-                <template #body="slotProps">
-                  <div class="flex justify-center">
-                    <span
-                      v-if="slotProps.data.publicada"
-                      class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[9px] font-bold bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-300"
-                    >
-                      <CheckCircle2 class="w-2.5 h-2.5" /> Publicado
+                  <span
+                    class="text-xs font-bold text-green-700 dark:text-green-300"
+                    >{{ aprobados }}</span
+                  >
+                  <span class="text-[10px] text-gray-500 dark:text-gray-400"
+                    >Aprob</span
+                  >
+                </div>
+                <div
+                  class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-900/10"
+                >
+                  <XCircle class="w-3.5 h-3.5 text-red-600 dark:text-red-400" />
+                  <span
+                    class="text-xs font-bold text-red-700 dark:text-red-300"
+                    >{{ reprobados }}</span
+                  >
+                  <span class="text-[10px] text-gray-500 dark:text-gray-400"
+                    >Reprob</span
+                  >
+                </div>
+                <div
+                  class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-200 dark:border-[#333] bg-gray-50 dark:bg-[#1e1e1e]"
+                >
+                  <AlertTriangle class="w-3.5 h-3.5 text-gray-400" />
+                  <span
+                    class="text-xs font-bold text-gray-900 dark:text-white"
+                    >{{ sinNota }}</span
+                  >
+                  <span class="text-[10px] text-gray-500 dark:text-gray-400"
+                    >Sin nota</span
+                  >
+                </div>
+                <div
+                  class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-200 dark:border-[#333] bg-gray-50 dark:bg-[#1e1e1e]"
+                >
+                  <GraduationCap class="w-3.5 h-3.5 text-gray-400" />
+                  <span
+                    class="text-xs font-bold text-gray-900 dark:text-white"
+                    >{{ promedio }}</span
+                  >
+                  <span class="text-[10px] text-gray-500 dark:text-gray-400"
+                    >Prom</span
+                  >
+                </div>
+                <div
+                  v-if="politicas"
+                  class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-900/10"
+                >
+                  <span
+                    class="text-[10px] text-blue-600 dark:text-blue-400 font-bold"
+                    >Mín {{ puntajeMinimo }}</span
+                  >
+                </div>
+                <span
+                  v-if="isDirty"
+                  class="text-[10px] font-semibold text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/20 px-2 py-1 rounded"
+                >
+                  Sin guardar
+                </span>
+                <div class="flex-1" />
+                <Button
+                  v-if="can('calificaciones:editar')"
+                  :label="
+                    selectedActividad?.publicada ? 'Despublicar' : 'Publicar'
+                  "
+                  :icon="
+                    selectedActividad?.publicada ? 'pi pi-undo' : 'pi pi-send'
+                  "
+                  @click="
+                    selectedActividad?.publicada
+                      ? unpublishCalificaciones()
+                      : publishCalificaciones()
+                  "
+                  :loading="publishing"
+                  class="!font-black !text-[10px] !uppercase !tracking-widest !px-3 !py-1.5 !rounded-lg"
+                  :class="
+                    selectedActividad?.publicada
+                      ? '!bg-gray-500 !text-white !border-none'
+                      : '!bg-amber-500 !text-white !border-none'
+                  "
+                />
+                <Button
+                  v-if="can('calificaciones:editar')"
+                  label="Guardar"
+                  icon="pi pi-save"
+                  @click="saveCalificaciones"
+                  :loading="saving"
+                  :disabled="!isDirty"
+                  class="!bg-[var(--p-primary-700)] !text-white !border-none !font-black !text-[10px] !uppercase !tracking-widest !px-3 !py-1.5 !rounded-lg"
+                />
+                <PermisoBadge
+                  v-else-if="can('calificaciones:listar')"
+                />
+              </div>
+              <!-- Search field -->
+              <div
+                class="px-5 py-3 border-b border-gray-100 dark:border-[#222]"
+              >
+                <SearchField
+                  v-model="searchQuery"
+                  placeholder="Buscar estudiante..."
+                  class="max-w-xs"
+                />
+              </div>
+              <!-- Students table -->
+              <DataTable
+                :value="filteredCalificaciones"
+                class="table-datatable"
+                dataKey="estudianteId"
+                responsiveLayout="scroll"
+                sortField="estudianteNombre"
+                :sortOrder="1"
+              >
+                <Column header="#" headerStyle="width: 3rem">
+                  <template #body="slotProps">
+                    <span class="table-entity-sub font-medium">
+                      {{ (slotProps.index + 1).toString().padStart(2, "0") }}
                     </span>
-                    <span
-                      v-else
-                      class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[9px] font-bold bg-gray-100 text-gray-500 dark:bg-gray-800 dark:text-gray-400"
-                    >
-                      No publicado
-                    </span>
-                  </div>
-                </template>
-              </Column>
-            </DataTable>
-          </template>
+                  </template>
+                </Column>
+                <Column
+                  field="estudianteNombre"
+                  header="Estudiante"
+                  sortable
+                  headerStyle="min-width: 12rem"
+                >
+                  <template #body="slotProps">
+                    <div class="flex items-center gap-3">
+                      <div
+                        class="w-8 h-8 rounded-full bg-gradient-to-br from-primary-500 to-primary-700 flex items-center justify-center text-white text-[10px] font-bold shrink-0 shadow-sm"
+                      >
+                        {{ avatarInitials(slotProps.data.estudianteNombre) }}
+                      </div>
+                      <div class="min-w-0 leading-tight">
+                        <span class="table-entity-name text-sm">{{
+                          nombreCompleto(
+                            slotProps.data.estudianteNombre,
+                            slotProps.data.estudianteApellido,
+                          )
+                        }}</span>
+                      </div>
+                    </div>
+                  </template>
+                </Column>
+                <Column field="puntaje" header="Nota" headerStyle="width: 8rem">
+                  <template #body="slotProps">
+                    <div class="flex items-center justify-center gap-2">
+                      <InputNumber
+                        :modelValue="slotProps.data.puntaje"
+                        @update:modelValue="
+                          (val) => {
+                            slotProps.data.puntaje = val ?? 0;
+                            isDirty = true;
+                          }
+                        "
+                        :min="0"
+                        :max="100"
+                        class="w-20"
+                        fluid
+                        :input-class="
+                          '!text-center !font-bold !text-xs ' +
+                          gradeInputClass(slotProps.data.puntaje)
+                        "
+                      />
+                      <div
+                        class="w-2 h-2 rounded-full shrink-0"
+                        :class="
+                          slotProps.data.puntaje >= puntajeMinimo
+                            ? 'bg-green-500'
+                            : slotProps.data.puntaje > 0
+                              ? 'bg-red-500'
+                              : 'bg-gray-300 dark:bg-gray-600'
+                        "
+                      />
+                    </div>
+                  </template>
+                </Column>
+                <Column header="Retroalimentación">
+                  <template #body="slotProps">
+                    <input
+                      :value="slotProps.data.retroalimentacion"
+                      @input="
+                        slotProps.data.retroalimentacion = (
+                          $event.target as HTMLInputElement
+                        ).value;
+                        isDirty = true;
+                      "
+                      placeholder="Sin retroalimentación"
+                      class="w-full bg-transparent text-xs text-gray-600 dark:text-gray-400 border-b border-transparent hover:border-gray-300 dark:hover:border-gray-600 focus:border-[var(--p-primary-700)] dark:focus:border-[var(--p-primary-400)] outline-none transition-colors py-1"
+                    />
+                  </template>
+                </Column>
+                <Column header="Estado" headerStyle="width: 7rem">
+                  <template #body="slotProps">
+                    <div class="flex justify-center">
+                      <span
+                        v-if="slotProps.data.publicada"
+                        class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[9px] font-bold bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-300"
+                      >
+                        <CheckCircle2 class="w-2.5 h-2.5" /> Publicado
+                      </span>
+                      <span
+                        v-else
+                        class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[9px] font-bold bg-gray-100 text-gray-500 dark:bg-gray-800 dark:text-gray-400"
+                      >
+                        No publicado
+                      </span>
+                    </div>
+                  </template>
+                </Column>
+              </DataTable>
+            </template>
           </template>
         </div>
       </div>
     </template>
-
   </div>
 </template>

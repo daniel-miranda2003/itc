@@ -186,12 +186,10 @@ FE -> API: Cierra conexión SSE
 
 **Tabla 3.XX Resultados generales de las pruebas**
 
-| Métrica | Resultado |
-|---|---|
-| Total de pruebas ejecutadas | 305 |
-| Pruebas exitosas | 305 |
-| Pruebas fallidas | 0 |
-| Porcentaje de éxito | 100% |
+| Módulo | Pruebas ejecutadas | Exitosas | Fallidas |
+|---|---|---|---|
+| sesiones (server) | 8 | 8 | 0 |
+| **Total** | **8** | **8** | **0** |
 
 **Endpoints principales del Dashboard**
 

@@ -48,29 +48,43 @@ export function useReporteGestion(tipoReporte: TipoReporte) {
 
   const totalDatos = computed(() => {
     switch (tipoReporte) {
-      case "MATRICULADOS_POR_CURSO": return datosMatriculados.value.length;
-      case "ASISTENCIA_CONSOLIDADA": return datosAsistencia.value.length;
-      case "CALIFICACIONES_FINALES": return datosCalificaciones.value.length;
-      case "DOCENTES_POR_PERIODO": return datosDocentes.value.length;
-      default: return 0;
+      case "MATRICULADOS_POR_CURSO":
+        return datosMatriculados.value.length;
+      case "ASISTENCIA_CONSOLIDADA":
+        return datosAsistencia.value.length;
+      case "CALIFICACIONES_FINALES":
+        return datosCalificaciones.value.length;
+      case "DOCENTES_POR_PERIODO":
+        return datosDocentes.value.length;
+      default:
+        return 0;
     }
   });
 
-  const totalPaginas = computed(() => Math.ceil(totalDatos.value / filasPorPagina));
+  const totalPaginas = computed(() =>
+    Math.ceil(totalDatos.value / filasPorPagina),
+  );
 
   const datosPaginados = computed(() => {
     const inicio = (paginaActual.value - 1) * filasPorPagina;
     const fin = inicio + filasPorPagina;
     switch (tipoReporte) {
-      case "MATRICULADOS_POR_CURSO": return datosMatriculados.value.slice(inicio, fin);
-      case "ASISTENCIA_CONSOLIDADA": return datosAsistencia.value.slice(inicio, fin);
-      case "CALIFICACIONES_FINALES": return datosCalificaciones.value.slice(inicio, fin);
-      case "DOCENTES_POR_PERIODO": return datosDocentes.value.slice(inicio, fin);
-      default: return [];
+      case "MATRICULADOS_POR_CURSO":
+        return datosMatriculados.value.slice(inicio, fin);
+      case "ASISTENCIA_CONSOLIDADA":
+        return datosAsistencia.value.slice(inicio, fin);
+      case "CALIFICACIONES_FINALES":
+        return datosCalificaciones.value.slice(inicio, fin);
+      case "DOCENTES_POR_PERIODO":
+        return datosDocentes.value.slice(inicio, fin);
+      default:
+        return [];
     }
   });
 
-  const hayDatos = computed(() => totalDatos.value > 0 || datosResumen.value !== null);
+  const hayDatos = computed(
+    () => totalDatos.value > 0 || datosResumen.value !== null,
+  );
 
   async function cargarPeriodos() {
     cargandoPeriodos.value = true;
@@ -97,9 +111,13 @@ export function useReporteGestion(tipoReporte: TipoReporte) {
     cargandoParalelos.value = true;
     try {
       if (filtros.value.cursoId) {
-        paralelos.value = await reportesService.getParalelosByCurso(filtros.value.cursoId);
+        paralelos.value = await reportesService.getParalelosByCurso(
+          filtros.value.cursoId,
+        );
       } else if (filtros.value.periodoId) {
-        paralelos.value = await reportesService.getParalelosByPeriodo(filtros.value.periodoId);
+        paralelos.value = await reportesService.getParalelosByPeriodo(
+          filtros.value.periodoId,
+        );
       }
     } finally {
       cargandoParalelos.value = false;
@@ -155,7 +173,8 @@ export function useReporteGestion(tipoReporte: TipoReporte) {
         }
       }
     } catch (e) {
-      error.value = e instanceof Error ? e.message : "Error al generar el reporte";
+      error.value =
+        e instanceof Error ? e.message : "Error al generar el reporte";
     } finally {
       cargando.value = false;
     }

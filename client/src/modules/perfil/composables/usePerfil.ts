@@ -1,12 +1,12 @@
 import { ref, computed } from "vue";
-import { perfilService } from "../services/perfilService";
+import { perfilService } from "@/modules/perfil/services/perfilService";
 import { useToast } from "primevue/usetoast";
 import { useAuthStore } from "@/modules/auth/stores/authStore";
 import type {
   UserDevice,
   ChangePasswordRequest,
   UpdateProfileRequest,
-} from "../types";
+} from "@/modules/perfil/types/index";
 
 export function usePerfilModule() {
   const toast = useToast();
@@ -67,7 +67,8 @@ export function usePerfilModule() {
       });
       return true;
     } catch (error: any) {
-      const detail = error.response?.data?.message || "Error al actualizar perfil";
+      const detail =
+        error.response?.data?.message || "Error al actualizar perfil";
       toast.add({
         severity: "error",
         summary: "Error",
@@ -92,7 +93,8 @@ export function usePerfilModule() {
       });
       return true;
     } catch (error: any) {
-      const detail = error.response?.data?.message || "Error al actualizar foto de perfil";
+      const detail =
+        error.response?.data?.message || "Error al actualizar foto de perfil";
       toast.add({
         severity: "error",
         summary: "Error",
@@ -114,7 +116,8 @@ export function usePerfilModule() {
       });
       return true;
     } catch (error: any) {
-      const detail = error.response?.data?.message || "Error al cambiar contraseña";
+      const detail =
+        error.response?.data?.message || "Error al cambiar contraseña";
       toast.add({
         severity: "error",
         summary: "Error",

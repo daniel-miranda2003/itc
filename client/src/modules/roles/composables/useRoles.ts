@@ -29,7 +29,12 @@ export function useRoles() {
       };
       const response = await rolService.list(params);
       const apiData = response.data as any;
-      if (apiData && apiData.success && apiData.data && Array.isArray(apiData.data.roles)) {
+      if (
+        apiData &&
+        apiData.success &&
+        apiData.data &&
+        Array.isArray(apiData.data.roles)
+      ) {
         roles.value = apiData.data.roles as Rol[];
       } else if (apiData && Array.isArray(apiData.data)) {
         roles.value = apiData.data as Rol[];

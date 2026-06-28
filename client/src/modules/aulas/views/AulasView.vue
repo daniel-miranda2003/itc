@@ -28,19 +28,18 @@ import SummaryBar from "@/shared/components/table/SummaryBar.vue";
 import SearchField from "@/shared/components/table/SearchField.vue";
 import FilterChips from "@/shared/components/table/FilterChips.vue";
 import StatusPill from "@/shared/components/table/StatusPill.vue";
-import RowActions from "@/shared/components/table/RowActions.vue";
 import EntityCell from "@/shared/components/table/EntityCell.vue";
 import RowsPerPage from "@/shared/components/table/RowsPerPage.vue";
+import PermisoBadge from "@/shared/components/PermisoBadge.vue";
+import { usePermiso } from "@/shared/composables/usePermiso";
 import DetalleAulaDialog from "@/modules/aulas/components/DetalleAulaDialog.vue";
 import PaginationBar from "@/shared/components/table/PaginationBar.vue";
 import { useAulas } from "@/modules/aulas/composables/useAulas";
 import { aulaService } from "@/modules/aulas/services/aulaService";
 import type { Aula, AulaForm } from "@/modules/aulas/types";
-import PermisoBadge from "@/shared/components/PermisoBadge.vue";
-import { usePermiso } from "@/shared/composables/usePermiso";
 const toast = useToast();
+const { can } = usePermiso();
 const estadoChipItems = estadoChips();
-const { tiene } = usePermiso();
 const { items, loading, lazyParams, fetchItems, onFilter, onSort } = useAulas();
 const selectedItems = ref<Aula[]>([]);
 const isTableView = ref(true);
@@ -260,16 +259,18 @@ const executeToggleStatus = async () => {
           ></Button>
         </div>
         <Button
+          v-if="can('aulas:crear')"
           @click="openNew"
           label="Nueva Aula"
           class="!bg-[var(--p-primary-900)] dark:!bg-white !text-white dark:!text-[var(--p-primary-900)] !border-none !rounded-xl !px-6 !py-3 !font-black !shadow-lg hover:!scale-105 transition-transform shrink-0 whitespace-nowrap"
           ><template #icon><Plus class="w-5 h-5 mr-2" /></template
         ></Button>
+        <PermisoBadge v-else />
       </div>
     </header>
 
     <div
-      v-if="selectedItems.length > 0"
+      v-if="selectedItems.length > 0 && can('aulas:editar')"
       class="p-4 bg-gray-900 dark:bg-white rounded-2xl flex items-center justify-between shadow-2xl animate-in slide-in-from-top duration-500"
     >
       <div class="flex items-center gap-4 text-white dark:text-gray-900">
@@ -388,7 +389,9 @@ const executeToggleStatus = async () => {
             dataKey="id"
             responsiveLayout="scroll"
           >
-            <Column selectionMode="multiple" headerStyle="width: 3rem" />
+            <Column
+              v-if="can('aulas:editar')"
+              selectionMode="multiple" headerStyle="width: 3rem" />
             <Column header="#" headerStyle="width: 3.5rem">
               <template #body="slotProps">
                 <span class="table-entity-sub font-medium">{{
@@ -418,7 +421,11 @@ const executeToggleStatus = async () => {
               <template #body="slotProps">
                 <StatusPill
                   :active="slotProps.data.estado"
-                  @click="confirmToggleStatus(slotProps.data)"
+                  :readonly="!can('aulas:editar')"
+                  @click="
+                    can('aulas:editar') &&
+                    confirmToggleStatus(slotProps.data)
+                  "
                 />
               </template>
             </Column>
@@ -453,12 +460,30 @@ const executeToggleStatus = async () => {
                 }}</span>
               </template>
             </Column>
-            <Column header="" headerStyle="width: 7.5rem; text-align: right">
+            <Column header="" headerStyle="width: 10rem; text-align: right">
               <template #body="slotProps">
-                <RowActions
-                  @view="viewItem(slotProps.data)"
-                  @edit="editItem(slotProps.data)"
-                />
+                <div class="flex items-center gap-1 justify-end">
+                  <PermisoBadge
+                    v-if="!can('aulas:ver') && can('aulas:listar')" />
+                  <button
+                    v-if="can('aulas:ver')"
+                    @click.stop="viewItem(slotProps.data)"
+                    class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-gray-100 dark:bg-[#222] text-gray-700 dark:text-gray-300 text-xs font-black hover:bg-gray-200 dark:hover:bg-[#333] transition-colors border border-gray-200 dark:border-[#2a2a2a]"
+                  >
+                    <Eye class="w-3.5 h-3.5 shrink-0" />
+                    <span>Ver</span>
+                  </button>
+                  <PermisoBadge
+                    v-if="!can('aulas:editar') && can('aulas:listar')" />
+                  <button
+                    v-if="can('aulas:editar')"
+                    @click.stop="editItem(slotProps.data)"
+                    class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-gray-900 dark:bg-white text-white dark:text-gray-900 text-xs font-black hover:opacity-80 transition-opacity border border-transparent"
+                  >
+                    <Edit2 class="w-3.5 h-3.5 shrink-0" />
+                    <span>Editar</span>
+                  </button>
+                </div>
               </template>
             </Column>
           </DataTable>
@@ -509,36 +534,72 @@ const executeToggleStatus = async () => {
               />
 
               <!-- Meta info -->
-              <div class="flex flex-col gap-2 mb-4 p-3 bg-gray-50/50 dark:bg-white/5 rounded-xl border border-gray-100 dark:border-white/5">
+              <div
+                class="flex flex-col gap-2 mb-4 p-3 bg-gray-50/50 dark:bg-white/5 rounded-xl border border-gray-100 dark:border-white/5"
+              >
                 <div class="flex items-center justify-between">
-                  <div class="flex items-center gap-2 text-[9px] font-black text-gray-400 uppercase tracking-wider">
+                  <div
+                    class="flex items-center gap-2 text-[9px] font-black text-gray-400 uppercase tracking-wider"
+                  >
                     <Calendar class="w-3 h-3" /> Registro
                   </div>
-                  <span class="text-[10px] font-bold text-gray-600 dark:text-gray-300">{{ item.creadoEn }}</span>
+                  <span
+                    class="text-[10px] font-bold text-gray-600 dark:text-gray-300"
+                    >{{ item.creadoEn }}</span
+                  >
                 </div>
                 <div class="flex items-center justify-between">
-                  <div class="flex items-center gap-2 text-[9px] font-black text-gray-400 uppercase tracking-wider">
+                  <div
+                    class="flex items-center gap-2 text-[9px] font-black text-gray-400 uppercase tracking-wider"
+                  >
                     <Clock class="w-3 h-3" /> Actualizado
                   </div>
-                  <span class="text-[10px] font-bold text-gray-600 dark:text-gray-300">{{ item.actualizadoEn }}</span>
+                  <span
+                    class="text-[10px] font-bold text-gray-600 dark:text-gray-300"
+                    >{{ item.actualizadoEn }}</span
+                  >
                 </div>
-                <div v-if="item.actualizadoPorUser" class="flex items-center justify-between">
-                  <div class="flex items-center gap-2 text-[9px] font-black text-gray-400 uppercase tracking-wider">
+                <div
+                  v-if="item.actualizadoPorUser"
+                  class="flex items-center justify-between"
+                >
+                  <div
+                    class="flex items-center gap-2 text-[9px] font-black text-gray-400 uppercase tracking-wider"
+                  >
                     <Shield class="w-3 h-3" /> Responsable
                   </div>
-                  <span class="text-[10px] font-bold text-gray-600 dark:text-gray-300">{{ item.actualizadoPorUser?.nombreUsuario || "—" }}</span>
+                  <span
+                    class="text-[10px] font-bold text-gray-600 dark:text-gray-300"
+                    >{{ item.actualizadoPorUser?.nombreUsuario || "—" }}</span
+                  >
                 </div>
-                <div v-if="item.ubicacion" class="flex items-center justify-between">
-                  <div class="flex items-center gap-2 text-[9px] font-black text-gray-400 uppercase tracking-wider">
+                <div
+                  v-if="item.ubicacion"
+                  class="flex items-center justify-between"
+                >
+                  <div
+                    class="flex items-center gap-2 text-[9px] font-black text-gray-400 uppercase tracking-wider"
+                  >
                     <MapPin class="w-3 h-3" /> Ubicación
                   </div>
-                  <span class="text-[10px] font-bold text-gray-600 dark:text-gray-300">{{ item.ubicacion }}</span>
+                  <span
+                    class="text-[10px] font-bold text-gray-600 dark:text-gray-300"
+                    >{{ item.ubicacion }}</span
+                  >
                 </div>
-                <div v-if="item.capacidad" class="flex items-center justify-between">
-                  <div class="flex items-center gap-2 text-[9px] font-black text-gray-400 uppercase tracking-wider">
+                <div
+                  v-if="item.capacidad"
+                  class="flex items-center justify-between"
+                >
+                  <div
+                    class="flex items-center gap-2 text-[9px] font-black text-gray-400 uppercase tracking-wider"
+                  >
                     <Users class="w-3 h-3" /> Capacidad
                   </div>
-                  <span class="text-[10px] font-bold text-gray-600 dark:text-gray-300">{{ item.capacidad }} personas</span>
+                  <span
+                    class="text-[10px] font-bold text-gray-600 dark:text-gray-300"
+                    >{{ item.capacidad }} personas</span
+                  >
                 </div>
               </div>
 
@@ -547,7 +608,9 @@ const executeToggleStatus = async () => {
                 class="mt-auto flex items-center justify-between pt-3 border-t border-gray-50 dark:border-white/5"
               >
                 <button
-                  @click.stop="confirmToggleStatus(item)"
+                  @click.stop="
+                    can('aulas:editar') && confirmToggleStatus(item)
+                  "
                   class="flex items-center gap-1.5 cursor-pointer"
                 >
                   <ToggleSwitch
@@ -564,14 +627,20 @@ const executeToggleStatus = async () => {
                   >
                 </button>
                 <div class="flex items-center gap-1.5">
+                  <PermisoBadge
+                    v-if="!can('aulas:ver') && can('aulas:listar')" />
                   <button
+                    v-if="can('aulas:ver')"
                     @click.stop="viewItem(item)"
                     class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-gray-100 dark:bg-[#222] text-gray-700 dark:text-gray-300 text-xs font-black hover:bg-gray-200 dark:hover:bg-[#333] transition-colors border border-gray-200 dark:border-[#2a2a2a]"
                   >
                     <Eye class="w-3.5 h-3.5 shrink-0" />
                     <span>Ver</span>
                   </button>
+                  <PermisoBadge
+                    v-if="!can('aulas:editar') && can('aulas:listar')" />
                   <button
+                    v-if="can('aulas:editar')"
                     @click="editItem(item)"
                     class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-gray-900 dark:bg-white text-white dark:text-gray-900 text-xs font-black hover:opacity-80 transition-opacity border border-transparent"
                   >

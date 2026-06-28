@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { ref, computed, watch, onMounted } from "vue";
-
 import { useToast } from "primevue/usetoast";
 import { apiClient } from "@/core/http/axios";
 import { docentePanelService } from "@/modules/docente-panel/services/docentePanelService";
@@ -57,10 +56,17 @@ const selectedCurso = ref<string | null>(null);
 const cursosUnicos = computed(() => {
   const arr = paralelos.value;
   if (!Array.isArray(arr)) return [];
-  const cursos = new Map<string, { nombre: string; fechaInicio: string | null; fechaFin: string | null }>();
+  const cursos = new Map<
+    string,
+    { nombre: string; fechaInicio: string | null; fechaFin: string | null }
+  >();
   for (const p of arr) {
     if (!cursos.has(p.cursoId)) {
-      cursos.set(p.cursoId, { nombre: p.cursoNombre, fechaInicio: p.fechaInicio, fechaFin: p.fechaFin });
+      cursos.set(p.cursoId, {
+        nombre: p.cursoNombre,
+        fechaInicio: p.fechaInicio,
+        fechaFin: p.fechaFin,
+      });
     }
   }
   return Array.from(cursos.entries()).map(([id, info]) => ({ id, ...info }));
@@ -209,7 +215,9 @@ async function loadPeriodoActual() {
     toast.add({
       severity: "warn",
       summary: "Aviso",
-      detail: error?.response?.data?.message || "No se pudo obtener el periodo actual",
+      detail:
+        error?.response?.data?.message ||
+        "No se pudo obtener el periodo actual",
       life: 3000,
     });
   }
@@ -503,10 +511,23 @@ onMounted(() => {
             <template #option="slotProps">
               <div class="flex flex-col py-0.5">
                 <span class="font-medium">{{ slotProps.option.nombre }}</span>
-                <span v-if="slotProps.option.fechaInicio" class="text-[11px] text-gray-400 mt-0.5">
-                  {{ new Date(slotProps.option.fechaInicio).toLocaleDateString("es-BO") }}
+                <span
+                  v-if="slotProps.option.fechaInicio"
+                  class="text-[11px] text-gray-400 mt-0.5"
+                >
+                  {{
+                    new Date(slotProps.option.fechaInicio).toLocaleDateString(
+                      "es-BO",
+                    )
+                  }}
                   &rarr;
-                  {{ slotProps.option.fechaFin ? new Date(slotProps.option.fechaFin).toLocaleDateString("es-BO") : "..." }}
+                  {{
+                    slotProps.option.fechaFin
+                      ? new Date(slotProps.option.fechaFin).toLocaleDateString(
+                          "es-BO",
+                        )
+                      : "..."
+                  }}
                 </span>
               </div>
             </template>
@@ -541,10 +562,23 @@ onMounted(() => {
                       : ""
                   }}
                 </span>
-                <span v-if="slotProps.option.fechaInicio" class="text-[11px] text-gray-400">
-                  {{ new Date(slotProps.option.fechaInicio).toLocaleDateString("es-BO") }}
+                <span
+                  v-if="slotProps.option.fechaInicio"
+                  class="text-[11px] text-gray-400"
+                >
+                  {{
+                    new Date(slotProps.option.fechaInicio).toLocaleDateString(
+                      "es-BO",
+                    )
+                  }}
                   &rarr;
-                  {{ slotProps.option.fechaFin ? new Date(slotProps.option.fechaFin).toLocaleDateString("es-BO") : "..." }}
+                  {{
+                    slotProps.option.fechaFin
+                      ? new Date(slotProps.option.fechaFin).toLocaleDateString(
+                          "es-BO",
+                        )
+                      : "..."
+                  }}
                 </span>
               </div>
             </template>

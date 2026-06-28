@@ -47,7 +47,9 @@ describe("cursoService", () => {
     const mockResp = { data: { success: true, data: { id: "1" } } };
     (apiClient.patch as any).mockResolvedValue(mockResp);
     const result = await cursoService.update("1", { nombre: "NUEVO" });
-    expect(apiClient.patch).toHaveBeenCalledWith("/cursos/1", { nombre: "NUEVO" });
+    expect(apiClient.patch).toHaveBeenCalledWith("/cursos/1", {
+      nombre: "NUEVO",
+    });
     expect(result).toEqual(mockResp.data);
   });
 
@@ -63,7 +65,9 @@ describe("cursoService", () => {
     const mockResp = { data: { success: true, data: { modified: 2 } } };
     (apiClient.patch as any).mockResolvedValue(mockResp);
     const result = await cursoService.bulkDisable(["1", "2"]);
-    expect(apiClient.patch).toHaveBeenCalledWith("/cursos", { ids: ["1", "2"] });
+    expect(apiClient.patch).toHaveBeenCalledWith("/cursos", {
+      ids: ["1", "2"],
+    });
     expect(result).toEqual(mockResp.data);
   });
 
@@ -79,7 +83,10 @@ describe("cursoService", () => {
     const mockResp = { data: { success: true, data: [] } };
     (apiClient.get as any).mockResolvedValue(mockResp);
     const result = await cursoService.getModalidades();
-    expect(apiClient.get).toHaveBeenCalledWith("/modalidades", expect.any(Object));
+    expect(apiClient.get).toHaveBeenCalledWith(
+      "/modalidades",
+      expect.any(Object),
+    );
     expect(result).toEqual(mockResp.data);
   });
 
@@ -87,7 +94,10 @@ describe("cursoService", () => {
     const mockResp = { data: { success: true, data: [] } };
     (apiClient.get as any).mockResolvedValue(mockResp);
     const result = await cursoService.getProgramas();
-    expect(apiClient.get).toHaveBeenCalledWith("/programas", expect.any(Object));
+    expect(apiClient.get).toHaveBeenCalledWith(
+      "/programas",
+      expect.any(Object),
+    );
     expect(result).toEqual(mockResp.data);
   });
 
@@ -95,7 +105,10 @@ describe("cursoService", () => {
     const mockResp = { data: { success: true, data: [] } };
     (apiClient.get as any).mockResolvedValue(mockResp);
     const result = await cursoService.getPeriodos();
-    expect(apiClient.get).toHaveBeenCalledWith("/periodos-academicos", expect.any(Object));
+    expect(apiClient.get).toHaveBeenCalledWith(
+      "/periodos-academicos",
+      expect.any(Object),
+    );
     expect(result).toEqual(mockResp.data);
   });
 
@@ -118,8 +131,15 @@ describe("cursoService", () => {
   it("disponibilidadAulas should call GET /aulas/disponibilidad", async () => {
     const mockResp = { data: { success: true, data: [] } };
     (apiClient.get as any).mockResolvedValue(mockResp);
-    const result = await cursoService.disponibilidadAulas({ diaSemana: "LUNES", horaInicio: "08:00", horaFin: "10:00" });
-    expect(apiClient.get).toHaveBeenCalledWith("/aulas/disponibilidad", expect.any(Object));
+    const result = await cursoService.disponibilidadAulas({
+      diaSemana: "LUNES",
+      horaInicio: "08:00",
+      horaFin: "10:00",
+    });
+    expect(apiClient.get).toHaveBeenCalledWith(
+      "/aulas/disponibilidad",
+      expect.any(Object),
+    );
     expect(result).toEqual(mockResp.data);
   });
 });

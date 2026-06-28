@@ -1,22 +1,34 @@
 <script setup lang="ts">
-import { computed } from "vue"
-import VChart from "vue-echarts"
-import { use } from "echarts/core"
-import { CanvasRenderer } from "echarts/renderers"
-import { BarChart } from "echarts/charts"
-import { TooltipComponent, GridComponent, LegendComponent } from "echarts/components"
-import { useDark } from "@vueuse/core"
-import type { DatosRendimientoPorPrograma } from "@/features/dashboard/types/dashboard.types"
+import { computed } from "vue";
+import VChart from "vue-echarts";
+import { use } from "echarts/core";
+import { CanvasRenderer } from "echarts/renderers";
+import { BarChart } from "echarts/charts";
+import {
+  TooltipComponent,
+  GridComponent,
+  LegendComponent,
+} from "echarts/components";
+import { useDark } from "@vueuse/core";
+import type { DatosRendimientoPorPrograma } from "@/features/dashboard/types/dashboard.types";
 
-use([CanvasRenderer, BarChart, TooltipComponent, GridComponent, LegendComponent])
+use([
+  CanvasRenderer,
+  BarChart,
+  TooltipComponent,
+  GridComponent,
+  LegendComponent,
+]);
 
 const props = defineProps<{
-  datos: DatosRendimientoPorPrograma[]
-}>()
+  datos: DatosRendimientoPorPrograma[];
+}>();
 
-const isDark = useDark()
+const isDark = useDark();
 
-const sorted = computed(() => [...props.datos].sort((a, b) => b.promedio - a.promedio))
+const sorted = computed(() =>
+  [...props.datos].sort((a, b) => b.promedio - a.promedio),
+);
 
 const option = computed(() => ({
   tooltip: {
@@ -24,8 +36,8 @@ const option = computed(() => ({
     axisPointer: { type: "shadow" as const },
     textStyle: { fontSize: 14 },
     formatter: (params: any) => {
-      const p = params[0]
-      return `<strong class="text-base">${p.name}</strong><br/><span style="font-size:13px">Promedio: <strong>${p.value.toFixed(1)}%</strong><br/>Estudiantes: ${sorted.value[p.dataIndex].totalEstudiantes}</span>`
+      const p = params[0];
+      return `<strong class="text-base">${p.name}</strong><br/><span style="font-size:13px">Promedio: <strong>${p.value.toFixed(1)}%</strong><br/>Estudiantes: ${sorted.value[p.dataIndex].totalEstudiantes}</span>`;
     },
   },
   grid: {
@@ -57,8 +69,22 @@ const option = computed(() => ({
         value: d.promedio,
         itemStyle: {
           color: isDark.value
-            ? ["#818cf8", "#4ade80", "#facc15", "#f87171", "#c084fc", "#22d3ee"][i % 6]
-            : ["#4f46e5", "#16a34a", "#eab308", "#dc2626", "#a855f7", "#0891b2"][i % 6],
+            ? [
+                "#818cf8",
+                "#4ade80",
+                "#facc15",
+                "#f87171",
+                "#c084fc",
+                "#22d3ee",
+              ][i % 6]
+            : [
+                "#4f46e5",
+                "#16a34a",
+                "#eab308",
+                "#dc2626",
+                "#a855f7",
+                "#0891b2",
+              ][i % 6],
           borderRadius: [0, 4, 4, 0],
         },
       })),
@@ -72,7 +98,7 @@ const option = computed(() => ({
       },
     },
   ],
-}))
+}));
 </script>
 
 <template>
@@ -83,7 +109,11 @@ const option = computed(() => ({
       Rendimiento por programa
     </h3>
     <div class="flex-1 min-h-0">
-      <VChart :option="option" autoresize style="height: 100%; min-height: 280px" />
+      <VChart
+        :option="option"
+        autoresize
+        style="height: 100%; min-height: 280px"
+      />
     </div>
   </div>
 </template>

@@ -33,11 +33,11 @@ import {
   ShieldAlert,
   FileText,
   UserCircle,
-  Lock,
   HardDrive,
 } from "lucide-vue-next";
 import Menu from "primevue/menu";
 import BreadcrumbBar from "@/shared/components/BreadcrumbBar.vue";
+import { usePermiso } from "@/shared/composables/usePermiso";
 
 const router = useRouter();
 const isDark = useDark();
@@ -48,6 +48,7 @@ const appTitle = import.meta.env.VITE_APP_NAME;
 const authStore = useAuthStore();
 const currentUser = computed(() => authStore.currentUser);
 const accordionState = reactive(new Map<string, boolean>());
+const { can, isAdministrador } = usePermiso();
 
 const showSessionWarning = ref(false);
 const sessionTimer = ref<any>(null);
@@ -77,19 +78,39 @@ const extendSession = async () => {
 };
 
 const menuItems = ref([
-  { icon: Home, label: "Inicio", route: "/inicio", permisos: ["DASHBOARD_LEER"] },
+  {
+    icon: Home,
+    label: "Inicio",
+    route: "/inicio",
+    permiso: "dashboard:listar",
+  },
 
-  { isSection: true, label: "Seguridad", permisos: ["USUARIOS_LEER", "ROLES_LEER", "PERMISOS_LEER"] },
+  {
+    isSection: true,
+    label: "Seguridad",
+    permiso: "usuarios:listar",
+    anyPermiso: ["usuarios:listar", "roles:listar", "permisos:listar"],
+  },
   {
     icon: Shield,
     label: "Usuarios",
     isAccordion: true,
     isOpen: false,
-    permisos: ["USUARIOS_LEER", "ROLES_LEER", "PERMISOS_LEER"],
+    anyPermiso: ["usuarios:listar", "roles:listar", "permisos:listar"],
     subItems: [
-      { icon: User, label: "Usuarios", route: "/usuarios", permisos: ["USUARIOS_LEER"] },
-      { icon: Key, label: "Roles", route: "/roles", permisos: ["ROLES_LEER"] },
-      { icon: ShieldAlert, label: "Permisos", route: "/permisos", permisos: ["PERMISOS_LEER"] },
+      {
+        icon: User,
+        label: "Usuarios",
+        route: "/usuarios",
+        permiso: "usuarios:listar",
+      },
+      { icon: Key, label: "Roles", route: "/roles", permiso: "roles:listar" },
+      {
+        icon: ShieldAlert,
+        label: "Permisos",
+        route: "/permisos",
+        permiso: "permisos:listar",
+      },
     ],
   },
   {
@@ -97,91 +118,160 @@ const menuItems = ref([
     label: "Docentes",
     isAccordion: true,
     isOpen: false,
-    permisos: ["DOCENTES_LEER"],
+    anyPermiso: ["docentes:listar", "panel_docente:listar"],
     subItems: [
-      { icon: GraduationCap, label: "Docentes", route: "/docentes", permisos: ["DOCENTES_LEER"] },
-      { icon: UserCircle, label: "Panel Docente", route: "/docentes/panel", permisos: ["DOCENTES_LEER"] },
+      {
+        icon: GraduationCap,
+        label: "Docentes",
+        route: "/docentes",
+        permiso: "docentes:listar",
+      },
+      {
+        icon: UserCircle,
+        label: "Panel Docente",
+        route: "/docentes/panel",
+        permiso: "panel_docente:listar",
+      },
     ],
   },
 
-  { isSection: true, label: "Plan Académico", permisos: ["PLAN_ACADEMICO_LEER"] },
-  { icon: CalendarDays, label: "Periodos", route: "/periodos-academicos", permisos: ["PLAN_ACADEMICO_LEER"] },
-  { icon: BookOpen, label: "Modalidades", route: "/modalidades", permisos: ["PLAN_ACADEMICO_LEER"] },
-  { icon: GraduationCap, label: "Programas", route: "/programas", permisos: ["PLAN_ACADEMICO_LEER"] },
-  { icon: Library, label: "Cursos", route: "/cursos", permisos: ["PLAN_ACADEMICO_LEER"] },
-  { icon: DoorOpen, label: "Aulas", route: "/aulas", permisos: ["PLAN_ACADEMICO_LEER"] },
-  { icon: PartyPopper, label: "Feriados", route: "/feriados-academicos", permisos: ["PLAN_ACADEMICO_LEER"] },
+  {
+    isSection: true,
+    label: "Plan Academico",
+    anyPermiso: ["cursos:listar", "periodos_academicos:listar", "modalidades:listar", "programas:listar", "aulas:listar", "feriados_academicos:listar"],
+  },
+  {
+    icon: CalendarDays,
+    label: "Periodos",
+    route: "/periodos-academicos",
+    permiso: "periodos_academicos:listar",
+  },
+  {
+    icon: BookOpen,
+    label: "Modalidades",
+    route: "/modalidades",
+    permiso: "modalidades:listar",
+  },
+  {
+    icon: GraduationCap,
+    label: "Programas",
+    route: "/programas",
+    permiso: "programas:listar",
+  },
+  {
+    icon: Library,
+    label: "Cursos",
+    route: "/cursos",
+    permiso: "cursos:listar",
+  },
+  {
+    icon: DoorOpen,
+    label: "Aulas",
+    route: "/aulas",
+    permiso: "aulas:listar",
+  },
+  {
+    icon: PartyPopper,
+    label: "Feriados",
+    route: "/feriados-academicos",
+    permiso: "feriados_academicos:listar",
+  },
 
-  { isSection: true, label: "Estudiantes", permisos: ["ESTUDIANTES_LEER", "MATRICULA_LEER"] },
-  { icon: User, label: "Estudiantes", route: "/estudiantes", permisos: ["ESTUDIANTES_LEER"] },
-  { icon: UserPlus, label: "Matrícula", route: "/matricula", permisos: ["MATRICULA_LEER"] },
+  {
+    isSection: true,
+    label: "Estudiantes",
+    anyPermiso: ["estudiantes:listar", "matriculas:listar"],
+  },
+  {
+    icon: User,
+    label: "Estudiantes",
+    route: "/estudiantes",
+    permiso: "estudiantes:listar",
+  },
+  {
+    icon: UserPlus,
+    label: "Matricula",
+    route: "/matricula",
+    permiso: "matriculas:listar",
+  },
 
-  { isSection: true, label: "Seguimiento", permisos: ["ASISTENCIAS_LEER", "CALIFICACIONES_LEER"] },
-  { icon: CalendarDays, label: "Asistencias", route: "/asistencias", permisos: ["ASISTENCIAS_LEER"] },
-  { icon: GraduationCap, label: "Calificaciones", route: "/calificaciones", permisos: ["CALIFICACIONES_LEER"] },
+  {
+    isSection: true,
+    label: "Seguimiento",
+    anyPermiso: ["asistencias:listar", "calificaciones:listar"],
+  },
+  {
+    icon: CalendarDays,
+    label: "Asistencias",
+    route: "/asistencias",
+    permiso: "asistencias:listar",
+  },
+  {
+    icon: GraduationCap,
+    label: "Calificaciones",
+    route: "/calificaciones",
+    permiso: "calificaciones:listar",
+  },
 
   {
     isSection: true,
     label: "Reportes",
-    permisos: ["REPORTES_LEER"],
+    anyPermiso: ["reportes:listar"],
   },
   {
     icon: FileText,
     label: "Reportes Cierre",
     route: "/reportes",
-    permisos: ["REPORTES_LEER"],
+    permiso: "reportes:listar",
   },
 
   {
     isSection: true,
     label: "Monitoreo",
-    permisos: ["MONITOREO_LEER"],
+    anyPermiso: ["sesiones:listar", "auditoria:listar"],
   },
   {
     icon: Radio,
     label: "Sesiones",
     route: "/sesiones",
-    permisos: ["MONITOREO_LEER"],
+    permiso: "sesiones:listar",
   },
   {
     icon: ShieldAlert,
-    label: "Auditoría",
+    label: "Auditoria",
     route: "/auditoria",
-    permisos: ["MONITOREO_LEER"],
+    permiso: "auditoria:listar",
   },
 
   {
     isSection: true,
     label: "Sistema",
-    permisos: ["BACKUPS_LEER"],
+    anyPermiso: ["backups:listar"],
   },
   {
     icon: HardDrive,
     label: "Respaldos",
     route: "/backups",
-    permisos: ["BACKUPS_LEER"],
+    permiso: "backups:listar",
   },
 ]);
 
-const userRol = computed(() => currentUser.value?.rol?.nombre);
-
-const userPermisos = computed(() => {
-  const permisos = currentUser.value?.rol?.permisos;
-  if (!Array.isArray(permisos)) return [];
-  return permisos.map((p: any) => p.nombre);
-});
-
-const isAdministrador = computed(() => userRol.value === "ADMINISTRADOR");
-
-function tienePermiso(permisos: string[]): boolean {
+function tienePermiso(permiso: string): boolean {
   if (isAdministrador.value) return true;
-  if (!permisos || permisos.length === 0) return true;
-  return permisos.some((p) => userPermisos.value.includes(p));
+  return can(permiso);
+}
+
+function tieneAlgunPermiso(permisos: string[]): boolean {
+  if (isAdministrador.value) return true;
+  return permisos.some((p) => can(p));
 }
 
 const menuItemsFiltrados = computed(() => {
   return menuItems.value.reduce((acc: any[], item: any) => {
-    if (item.permisos && !tienePermiso(item.permisos)) {
+    if (item.anyPermiso && !tieneAlgunPermiso(item.anyPermiso)) {
+      return acc;
+    }
+    if (item.permiso && !tienePermiso(item.permiso)) {
       return acc;
     }
     if (item.isSection) {
@@ -190,9 +280,7 @@ const menuItemsFiltrados = computed(() => {
     }
     if (item.subItems) {
       const hijosVisibles = item.subItems.filter((sub: any) => {
-        if (sub.permisos) {
-          return tienePermiso(sub.permisos);
-        }
+        if (sub.permiso) return tienePermiso(sub.permiso);
         return true;
       });
       if (hijosVisibles.length > 0) {
@@ -227,7 +315,7 @@ const profileItems = ref([
     command: () => router.push("/perfil"),
   },
   {
-    label: "Cerrar Sesión",
+    label: "Cerrar Sesion",
     icon: "pi pi-sign-out",
     command: () => confirmLogout(),
   },
@@ -281,7 +369,7 @@ onUnmounted(() => {
         isSidebarOpen ? 'w-72' : 'w-20',
       ]"
     >
-      <!-- Logo con ícono -->
+      <!-- Logo con icono -->
       <div
         class="h-20 flex items-center justify-center px-4 border-b border-gray-100 dark:border-[#222]"
       >
@@ -444,7 +532,7 @@ onUnmounted(() => {
             v-if="isSidebarOpen"
             class="ml-3 font-medium text-sm whitespace-nowrap"
           >
-            Cerrar Sesión
+            Cerrar Sesion
           </span>
         </button>
       </div>
@@ -496,7 +584,7 @@ onUnmounted(() => {
               <span
                 class="text-[10px] font-bold text-green-500 uppercase tracking-tighter"
               >
-                En Línea
+                En Linea
               </span>
             </div>
             <div class="relative">
@@ -541,7 +629,7 @@ onUnmounted(() => {
     </div>
     <Dialog
       v-model:visible="showLogoutDialog"
-      header="Confirmar Cierre de Sesión"
+      header="Confirmar Cierre de Sesion"
       :modal="true"
       :draggable="false"
       :dismissableMask="false"
@@ -549,7 +637,7 @@ onUnmounted(() => {
     >
       <div class="py-4">
         <p class="text-gray-600 dark:text-gray-300 font-medium">
-          ¿Estás seguro de que deseas cerrar tu sesión actual? Deberás ingresar
+          ¿Estas seguro de que deseas cerrar tu sesion actual? Deberas ingresar
           tus credenciales nuevamente para acceder.
         </p>
       </div>
@@ -562,7 +650,7 @@ onUnmounted(() => {
             class="!text-gray-400 !font-black !text-xs !uppercase !tracking-widest"
           />
           <Button
-            label="Cerrar Sesión"
+            label="Cerrar Sesion"
             @click="handleLogout"
             class="!bg-red-500 !text-white !border-none !font-black !text-xs !uppercase !tracking-widest !px-6 !py-3 !rounded-xl shadow-lg hover:bg-red-600"
           />
@@ -572,7 +660,7 @@ onUnmounted(() => {
 
     <Dialog
       v-model:visible="showSessionWarning"
-      header="Tu sesión está por expirar"
+      header="Tu sesion esta por expirar"
       :modal="true"
       :draggable="false"
       :closable="false"
@@ -585,20 +673,20 @@ onUnmounted(() => {
           <Key class="w-8 h-8 text-amber-600 dark:text-amber-400" />
         </div>
         <p class="text-gray-600 dark:text-gray-300 font-medium">
-          Tu sesión expirará en menos de 5 minutos por inactividad. ¿Deseas
-          mantener tu sesión activa?
+          Tu sesion expirara en menos de 5 minutos por inactividad. ¿Deseas
+          mantener tu sesion activa?
         </p>
       </div>
       <template #footer>
         <div class="flex gap-3 justify-center w-full">
           <Button
-            label="Cerrar Sesión"
+            label="Cerrar Sesion"
             variant="text"
             @click="handleLogout"
             class="!text-gray-400 !font-black !text-xs !uppercase !tracking-widest flex-1"
           />
           <Button
-            label="Mantener Sesión"
+            label="Mantener Sesion"
             @click="extendSession"
             class="!bg-[var(--p-primary-700)] !text-white !border-none !font-black !text-xs !uppercase !tracking-widest !px-6 !py-3 !rounded-xl shadow-lg hover:opacity-90 flex-1"
           />

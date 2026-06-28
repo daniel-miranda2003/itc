@@ -1,5 +1,10 @@
 <script setup lang="ts">
-import { IconEye, IconEdit, IconTrash, IconUserCircle } from "@tabler/icons-vue";
+import {
+  IconEye,
+  IconEdit,
+  IconTrash,
+  IconUserCircle,
+} from "@tabler/icons-vue";
 
 withDefaults(
   defineProps<{

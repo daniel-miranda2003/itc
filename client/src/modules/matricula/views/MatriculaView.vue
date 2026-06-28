@@ -20,8 +20,11 @@ import PasoContactos from "@/modules/matricula/components/PasoContactos.vue";
 import PasoMatricula from "@/modules/matricula/components/PasoMatricula.vue";
 import PasoResumen from "@/modules/matricula/components/PasoResumen.vue";
 import { useMatricula } from "@/modules/matricula/composables/useMatricula";
+import { usePermiso } from "@/shared/composables/usePermiso";
+import PermisoBadge from "@/shared/components/PermisoBadge.vue";
 
 const router = useRouter();
+const { can } = usePermiso();
 
 const {
   currentStep,
@@ -66,8 +69,8 @@ const {
 const isDirty = () => {
   if (bypassGuard.value) return false;
   if (submitted.value) return false;
-  
-  if (modoSeleccionado.value === 'existente') {
+
+  if (modoSeleccionado.value === "existente") {
     return !!(matriculaForm.cursoId || matriculaForm.paraleloId);
   } else {
     if (currentStep.value >= 4) return false;
@@ -164,17 +167,25 @@ const handleStudentFound = (estudiante: any) => {
 <template>
   <template v-if="!modoSeleccionado">
     <div class="h-[calc(100vh-160px)] animate-in fade-in duration-500">
-      <div class="bg-white dark:bg-[#161616] rounded-2xl border border-gray-100 dark:border-white/5 shadow-sm overflow-hidden h-full">
+      <div
+        class="bg-white dark:bg-[#161616] rounded-2xl border border-gray-100 dark:border-white/5 shadow-sm overflow-hidden h-full"
+      >
         <div class="p-6 border-b border-gray-100 dark:border-white/5">
           <div class="flex items-center gap-4">
-            <div class="w-10 h-10 rounded-xl bg-primary-600 flex items-center justify-center shadow-lg shrink-0">
+            <div
+              class="w-10 h-10 rounded-xl bg-primary-600 flex items-center justify-center shadow-lg shrink-0"
+            >
               <GraduationCap class="w-5 h-5 text-white" />
             </div>
             <div>
-              <h2 class="text-base font-black text-gray-900 dark:text-white uppercase tracking-wider leading-none mb-1">
+              <h2
+                class="text-base font-black text-gray-900 dark:text-white uppercase tracking-wider leading-none mb-1"
+              >
                 Nueva Matrícula
               </h2>
-              <p class="text-[10px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest">
+              <p
+                class="text-[10px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest"
+              >
                 Seleccione el tipo de inscripción
               </p>
             </div>
@@ -186,28 +197,48 @@ const handleStudentFound = (estudiante: any) => {
               @click="seleccionarModo('nuevo')"
               class="group relative bg-white dark:bg-[#1a1a1a] rounded-2xl border-2 border-gray-100 dark:border-white/5 p-10 text-center hover:border-primary-500 dark:hover:border-primary-500 hover:shadow-2xl hover:shadow-primary-500/10 transition-all duration-300"
             >
-              <div class="w-20 h-20 rounded-2xl bg-primary-50 dark:bg-primary-900/20 flex items-center justify-center mx-auto mb-5 group-hover:bg-primary-100 dark:group-hover:bg-primary-900/30 transition-colors">
-                <UserPlus class="w-10 h-10 text-primary-600 dark:text-primary-400" />
+              <div
+                class="w-20 h-20 rounded-2xl bg-primary-50 dark:bg-primary-900/20 flex items-center justify-center mx-auto mb-5 group-hover:bg-primary-100 dark:group-hover:bg-primary-900/30 transition-colors"
+              >
+                <UserPlus
+                  class="w-10 h-10 text-primary-600 dark:text-primary-400"
+                />
               </div>
-              <h3 class="text-lg font-black text-gray-900 dark:text-white uppercase tracking-wider mb-3">
+              <h3
+                class="text-lg font-black text-gray-900 dark:text-white uppercase tracking-wider mb-3"
+              >
                 Nuevo Estudiante
               </h3>
-              <p class="text-sm text-gray-400 dark:text-gray-500 font-medium leading-relaxed">
-                Registrar un estudiante que aún no está en el sistema. Completa todos sus datos personales, contactos de emergencia y selecciona el curso al que desea inscribirse.
+              <p
+                class="text-sm text-gray-400 dark:text-gray-500 font-medium leading-relaxed"
+              >
+                Registrar un estudiante que aún no está en el sistema. Completa
+                todos sus datos personales, contactos de emergencia y selecciona
+                el curso al que desea inscribirse.
               </p>
             </button>
             <button
               @click="seleccionarModo('existente')"
               class="group relative bg-white dark:bg-[#1a1a1a] rounded-2xl border-2 border-gray-100 dark:border-white/5 p-10 text-center hover:border-primary-500 dark:hover:border-primary-500 hover:shadow-2xl hover:shadow-primary-500/10 transition-all duration-300"
             >
-              <div class="w-20 h-20 rounded-2xl bg-primary-50 dark:bg-primary-900/20 flex items-center justify-center mx-auto mb-5 group-hover:bg-primary-100 dark:group-hover:bg-primary-900/30 transition-colors">
-                <UserSearch class="w-10 h-10 text-primary-600 dark:text-primary-400" />
+              <div
+                class="w-20 h-20 rounded-2xl bg-primary-50 dark:bg-primary-900/20 flex items-center justify-center mx-auto mb-5 group-hover:bg-primary-100 dark:group-hover:bg-primary-900/30 transition-colors"
+              >
+                <UserSearch
+                  class="w-10 h-10 text-primary-600 dark:text-primary-400"
+                />
               </div>
-              <h3 class="text-lg font-black text-gray-900 dark:text-white uppercase tracking-wider mb-3">
+              <h3
+                class="text-lg font-black text-gray-900 dark:text-white uppercase tracking-wider mb-3"
+              >
                 Estudiante Existente
               </h3>
-              <p class="text-sm text-gray-400 dark:text-gray-500 font-medium leading-relaxed">
-                Busca por cédula de identidad a un estudiante ya registrado para inscribirlo directamente en un nuevo curso, sin volver a ingresar sus datos personales.
+              <p
+                class="text-sm text-gray-400 dark:text-gray-500 font-medium leading-relaxed"
+              >
+                Busca por cédula de identidad a un estudiante ya registrado para
+                inscribirlo directamente en un nuevo curso, sin volver a
+                ingresar sus datos personales.
               </p>
             </button>
           </div>
@@ -217,9 +248,11 @@ const handleStudentFound = (estudiante: any) => {
   </template>
 
   <template v-else>
-    <div class="h-[calc(100vh-160px)] flex gap-6 animate-in fade-in duration-500">
+    <div
+      class="h-[calc(100vh-160px)] flex gap-6 animate-in fade-in duration-500"
+    >
       <aside
-        class="w-80 shrink-0 bg-white dark:bg-[#161616] rounded-2xl border border-gray-100 dark:border-white/5 shadow-sm overflow-hidden"
+        class="hidden lg:block w-72 xl:w-80 shrink-0 bg-white dark:bg-[#161616] rounded-2xl border border-gray-100 dark:border-white/5 shadow-sm overflow-hidden"
       >
         <StepperSidebar
           :currentStep="currentStep"
@@ -231,187 +264,226 @@ const handleStudentFound = (estudiante: any) => {
       </aside>
 
       <main class="flex-1 flex flex-col min-w-0">
-      <div
-        class="bg-white dark:bg-[#161616] rounded-2xl border border-gray-100 dark:border-white/5 shadow-sm flex-1 flex flex-col overflow-hidden"
-      >
         <div
-          class="p-4 border-b border-gray-100 dark:border-white/5 bg-gradient-to-r from-gray-50/50 to-white dark:from-[#1a1a1a] dark:to-[#161616]"
+          class="bg-white dark:bg-[#161616] rounded-2xl border border-gray-100 dark:border-white/5 shadow-sm flex-1 flex flex-col overflow-hidden"
         >
-          <div class="flex items-center gap-4">
-            <div
-              class="w-10 h-10 rounded-xl bg-primary-600 dark:bg-primary-500 flex items-center justify-center shadow-lg shrink-0"
-            >
-              <Check class="w-5 h-5 text-white" />
-            </div>
-            <div>
-              <h2
-                class="text-lg font-black text-gray-900 dark:text-white uppercase tracking-wider leading-none mb-1"
+          <div
+            class="p-4 border-b border-gray-100 dark:border-white/5 bg-gradient-to-r from-gray-50/50 to-white dark:from-[#1a1a1a] dark:to-[#161616]"
+          >
+            <div class="flex items-center gap-4">
+              <div
+                class="w-10 h-10 rounded-xl bg-primary-600 dark:bg-primary-500 flex items-center justify-center shadow-lg shrink-0"
               >
-                <template v-if="currentStep === 1 && modoSeleccionado === 'existente'"
-                  >Buscar Estudiante</template
-                >
-                <template v-else-if="currentStep === 1 && modoSeleccionado === 'nuevo'"
-                  >Datos Personales</template
-                >
-                <template v-else-if="currentStep === 2 && modoSeleccionado === 'existente'"
-                  >Selección de Curso</template
-                >
-                <template v-else-if="currentStep === 2 && modoSeleccionado === 'nuevo'"
-                  >Contactos de Emergencia</template
-                >
-                <template v-else-if="currentStep === 3 && modoSeleccionado === 'nuevo'"
-                  >Selección de Curso</template
-                >
-                <template v-else>Resumen y Confirmación</template>
-              </h2>
-              <p
-                class="text-[10px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest"
-              >
-                <template v-if="currentStep === 1 && modoSeleccionado === 'existente'"
-                  >Busque el estudiante por su cédula de identidad</template
-                >
-                <template v-else-if="currentStep === 1 && modoSeleccionado === 'nuevo'"
-                  >Ingrese la información de identidad del estudiante</template
-                >
-                <template v-else-if="currentStep === 2 && modoSeleccionado === 'existente'"
-                  >Seleccione curso, paralelo y método de pago</template
-                >
-                <template v-else-if="currentStep === 2 && modoSeleccionado === 'nuevo'"
-                  >Agregue los contactos de emergencia</template
-                >
-                <template v-else-if="currentStep === 3 && modoSeleccionado === 'nuevo'"
-                  >Seleccione curso, paralelo y método de pago</template
-                >
-                <template v-else
-                  >Revise los datos y confirme la matrícula</template
-                >
-              </p>
-            </div>
-          </div>
-        </div>
-
-        <div class="flex-1 overflow-y-auto p-6 lg:p-8">
-          <BuscarEstudiante
-            v-if="currentStep === 1 && modoSeleccionado === 'existente'"
-            @student-found="handleStudentFound"
-          />
-          <PasoDatosPersonales
-            v-else-if="currentStep === 1 && modoSeleccionado === 'nuevo'"
-            :form="estudianteForm"
-            :fieldErrors="fieldErrors"
-            :getError="getError"
-            :edadEstudiante="edadEstudiante"
-            :checkingCi="checkingCi"
-            :validateField="validateField"
-            :clearError="clearError"
-            :checkCiUnique="checkCiUnique"
-            @update:field="updateEstudianteField"
-          />
-          <PasoContactos
-            v-else-if="currentStep === 2 && modoSeleccionado === 'nuevo'"
-            :contactos="contactos"
-            :fieldErrors="fieldErrors"
-            :getError="getError"
-            @update:contacto="updateContactoField"
-            @add-contacto="addContacto"
-            @remove-contacto="removeContacto"
-          />
-          <PasoMatricula
-            v-else-if="
-              (currentStep === 2 && modoSeleccionado === 'existente') ||
-              (currentStep === 3 && modoSeleccionado === 'nuevo')
-            "
-            :cursos="availableCursos"
-            :paralelos="availableParalelos"
-            :matriculaForm="matriculaForm"
-            :cursoCosto="cursoCosto"
-            :loadingCursos="loadingCursos"
-            :loadingParalelos="loadingParalelos"
-            :fieldErrors="fieldErrors"
-            :getError="getError"
-            :existingStudent="existingStudent"
-            @update:cursoId="(v: any) => updateMatriculaField('cursoId', v)"
-            @update:paraleloId="
-              (v: any) => updateMatriculaField('paraleloId', v)
-            "
-            @update:tipoPago="(v: any) => updateMatriculaField('tipoPago', v)"
-          />
-          <PasoResumen
-            v-else-if="
-              (currentStep === 4 && modoSeleccionado === 'nuevo') ||
-              (currentStep === 3 && modoSeleccionado === 'existente')
-            "
-            :estudianteForm="estudianteForm"
-            :contactos="contactos"
-            :selectedCurso="selectedCurso"
-            :selectedParalelo="selectedParalelo"
-            :tipoPago="matriculaForm.tipoPago"
-            :horarios="horarios"
-            :cursoCosto="cursoCosto"
-          />
-        </div>
-
-        <div
-          class="border-t border-gray-100 dark:border-white/5 p-6 bg-gray-50/30 dark:bg-white/[0.02]"
-        >
-          <div class="flex items-center justify-between">
-            <Button
-              v-if="currentStep > 1"
-              @click="prevStep"
-              variant="text"
-              class="!px-6 !py-3 !rounded-xl !text-gray-400 !font-black !text-xs !uppercase !tracking-widest hover:!text-gray-900 dark:hover:!text-white transition-colors flex items-center gap-2"
-            >
-              <ArrowLeft class="w-4 h-4" />
-              Anterior
-            </Button>
-            <div v-else class="w-24"></div>
-
-            <template v-if="currentStep < totalSteps - 1">
-              <Button
-                @click="nextStep"
-                :disabled="currentStep === 1 && modoSeleccionado === 'existente' && !existingStudent"
-                class="!bg-primary-600 !text-white !border-none !font-black !text-xs !uppercase !tracking-widest !px-8 !py-4 !rounded-xl shadow-lg hover:!bg-primary-700 hover:shadow-xl hover:!scale-105 transition-all active:scale-95 flex items-center gap-2"
-              >
-                {{ (currentStep === 1 && modoSeleccionado === 'existente') ? 'Inscribir en nuevo curso' : 'Siguiente' }}
-                <ArrowRight class="w-4 h-4" />
-              </Button>
-            </template>
-
-            <template v-else-if="currentStep === totalSteps - 1">
-              <Button
-                @click="nextStep"
-                class="!bg-primary-600 !text-white !border-none !font-black !text-xs !uppercase !tracking-widest !px-8 !py-4 !rounded-xl shadow-lg hover:!bg-primary-700 hover:shadow-xl hover:!scale-105 transition-all active:scale-95 flex items-center gap-2"
-              >
-                Ver Resumen
-                <ArrowRight class="w-4 h-4" />
-              </Button>
-            </template>
-
-            <template v-else>
-              <div class="flex items-center gap-4">
-                <Button
-                  @click="handleNuevaMatricula"
-                  variant="outlined"
-                  class="!px-6 !py-3 !rounded-xl !border !border-gray-200 dark:!border-white/10 !text-gray-500 dark:!text-gray-400 hover:!border-primary-500 hover:!text-primary-600 dark:hover:!text-primary-400 transition-all !font-bold !text-xs !uppercase !tracking-widest flex items-center gap-2"
-                >
-                  <RotateCcw class="w-4 h-4" />
-                  Nueva Matrícula
-                </Button>
-                <Button
-                  @click="handleConfirmarMatricula"
-                  :loading="loading"
-                  class="!bg-green-600 !text-white !border-none !font-black !text-xs !uppercase !tracking-widest !px-8 !py-4 !rounded-xl shadow-lg hover:!bg-green-700 hover:shadow-xl hover:!scale-105 transition-all active:scale-95 flex items-center gap-2"
-                >
-                  <Check v-if="!loading" class="w-4 h-4" />
-                  Confirmar Matrícula
-                </Button>
+                <Check class="w-5 h-5 text-white" />
               </div>
-            </template>
+              <div>
+                <h2
+                  class="text-lg font-black text-gray-900 dark:text-white uppercase tracking-wider leading-none mb-1"
+                >
+                  <template
+                    v-if="currentStep === 1 && modoSeleccionado === 'existente'"
+                    >Buscar Estudiante</template
+                  >
+                  <template
+                    v-else-if="
+                      currentStep === 1 && modoSeleccionado === 'nuevo'
+                    "
+                    >Datos Personales</template
+                  >
+                  <template
+                    v-else-if="
+                      currentStep === 2 && modoSeleccionado === 'existente'
+                    "
+                    >Selección de Curso</template
+                  >
+                  <template
+                    v-else-if="
+                      currentStep === 2 && modoSeleccionado === 'nuevo'
+                    "
+                    >Contactos de Emergencia</template
+                  >
+                  <template
+                    v-else-if="
+                      currentStep === 3 && modoSeleccionado === 'nuevo'
+                    "
+                    >Selección de Curso</template
+                  >
+                  <template v-else>Resumen y Confirmación</template>
+                </h2>
+                <p
+                  class="text-[10px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest"
+                >
+                  <template
+                    v-if="currentStep === 1 && modoSeleccionado === 'existente'"
+                    >Busque el estudiante por su cédula de identidad</template
+                  >
+                  <template
+                    v-else-if="
+                      currentStep === 1 && modoSeleccionado === 'nuevo'
+                    "
+                    >Ingrese la información de identidad del
+                    estudiante</template
+                  >
+                  <template
+                    v-else-if="
+                      currentStep === 2 && modoSeleccionado === 'existente'
+                    "
+                    >Seleccione curso, paralelo y método de pago</template
+                  >
+                  <template
+                    v-else-if="
+                      currentStep === 2 && modoSeleccionado === 'nuevo'
+                    "
+                    >Agregue los contactos de emergencia</template
+                  >
+                  <template
+                    v-else-if="
+                      currentStep === 3 && modoSeleccionado === 'nuevo'
+                    "
+                    >Seleccione curso, paralelo y método de pago</template
+                  >
+                  <template v-else
+                    >Revise los datos y confirme la matrícula</template
+                  >
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex-1 overflow-y-auto p-6 lg:p-8">
+            <BuscarEstudiante
+              v-if="currentStep === 1 && modoSeleccionado === 'existente'"
+              @student-found="handleStudentFound"
+            />
+            <PasoDatosPersonales
+              v-else-if="currentStep === 1 && modoSeleccionado === 'nuevo'"
+              :form="estudianteForm"
+              :fieldErrors="fieldErrors"
+              :getError="getError"
+              :edadEstudiante="edadEstudiante"
+              :checkingCi="checkingCi"
+              :validateField="validateField"
+              :clearError="clearError"
+              :checkCiUnique="checkCiUnique"
+              @update:field="updateEstudianteField"
+            />
+            <PasoContactos
+              v-else-if="currentStep === 2 && modoSeleccionado === 'nuevo'"
+              :contactos="contactos"
+              :fieldErrors="fieldErrors"
+              :getError="getError"
+              @update:contacto="updateContactoField"
+              @add-contacto="addContacto"
+              @remove-contacto="removeContacto"
+            />
+            <PasoMatricula
+              v-else-if="
+                (currentStep === 2 && modoSeleccionado === 'existente') ||
+                (currentStep === 3 && modoSeleccionado === 'nuevo')
+              "
+              :cursos="availableCursos"
+              :paralelos="availableParalelos"
+              :matriculaForm="matriculaForm"
+              :cursoCosto="cursoCosto"
+              :loadingCursos="loadingCursos"
+              :loadingParalelos="loadingParalelos"
+              :fieldErrors="fieldErrors"
+              :getError="getError"
+              :existingStudent="existingStudent"
+              @update:cursoId="(v: any) => updateMatriculaField('cursoId', v)"
+              @update:paraleloId="
+                (v: any) => updateMatriculaField('paraleloId', v)
+              "
+              @update:tipoPago="(v: any) => updateMatriculaField('tipoPago', v)"
+            />
+            <PasoResumen
+              v-else-if="
+                (currentStep === 4 && modoSeleccionado === 'nuevo') ||
+                (currentStep === 3 && modoSeleccionado === 'existente')
+              "
+              :estudianteForm="estudianteForm"
+              :contactos="contactos"
+              :selectedCurso="selectedCurso"
+              :selectedParalelo="selectedParalelo"
+              :tipoPago="matriculaForm.tipoPago"
+              :horarios="horarios"
+              :cursoCosto="cursoCosto"
+            />
+          </div>
+
+          <div
+            class="border-t border-gray-100 dark:border-white/5 p-6 bg-gray-50/30 dark:bg-white/[0.02]"
+          >
+            <div class="flex items-center justify-between">
+              <Button
+                v-if="currentStep > 1"
+                @click="prevStep"
+                variant="text"
+                class="!px-6 !py-3 !rounded-xl !text-gray-400 !font-black !text-xs !uppercase !tracking-widest hover:!text-gray-900 dark:hover:!text-white transition-colors flex items-center gap-2"
+              >
+                <ArrowLeft class="w-4 h-4" />
+                Anterior
+              </Button>
+              <div v-else class="w-24"></div>
+
+              <template v-if="currentStep < totalSteps - 1">
+                <Button
+                  @click="nextStep"
+                  :disabled="
+                    currentStep === 1 &&
+                    modoSeleccionado === 'existente' &&
+                    !existingStudent
+                  "
+                  class="!bg-primary-600 !text-white !border-none !font-black !text-xs !uppercase !tracking-widest !px-8 !py-4 !rounded-xl shadow-lg hover:!bg-primary-700 hover:shadow-xl hover:!scale-105 transition-all active:scale-95 flex items-center gap-2"
+                >
+                  {{
+                    currentStep === 1 && modoSeleccionado === "existente"
+                      ? "Inscribir en nuevo curso"
+                      : "Siguiente"
+                  }}
+                  <ArrowRight class="w-4 h-4" />
+                </Button>
+              </template>
+
+              <template v-else-if="currentStep === totalSteps - 1">
+                <Button
+                  @click="nextStep"
+                  class="!bg-primary-600 !text-white !border-none !font-black !text-xs !uppercase !tracking-widest !px-8 !py-4 !rounded-xl shadow-lg hover:!bg-primary-700 hover:shadow-xl hover:!scale-105 transition-all active:scale-95 flex items-center gap-2"
+                >
+                  Ver Resumen
+                  <ArrowRight class="w-4 h-4" />
+                </Button>
+              </template>
+
+              <template v-else>
+                <div class="flex items-center gap-4">
+                  <Button
+                    @click="handleNuevaMatricula"
+                    variant="outlined"
+                    class="!px-6 !py-3 !rounded-xl !border !border-gray-200 dark:!border-white/10 !text-gray-500 dark:!text-gray-400 hover:!border-primary-500 hover:!text-primary-600 dark:hover:!text-primary-400 transition-all !font-bold !text-xs !uppercase !tracking-widest flex items-center gap-2"
+                  >
+                    <RotateCcw class="w-4 h-4" />
+                    Nueva Matrícula
+                  </Button>
+                  <Button
+                    v-if="can('matriculas:crear')"
+                    @click="handleConfirmarMatricula"
+                    :loading="loading"
+                    class="!bg-green-600 !text-white !border-none !font-black !text-xs !uppercase !tracking-widest !px-8 !py-4 !rounded-xl shadow-lg hover:!bg-green-700 hover:shadow-xl hover:!scale-105 transition-all active:scale-95 flex items-center gap-2"
+                  >
+                    <Check v-if="!loading" class="w-4 h-4" />
+                    Confirmar Matrícula
+                  </Button>
+                  <PermisoBadge
+                    v-else-if="can('matriculas:listar')"
+                  />
+                </div>
+              </template>
+            </div>
           </div>
         </div>
-      </div>
-    </main>
-  </div>
+      </main>
+    </div>
   </template>
 
   <Dialog

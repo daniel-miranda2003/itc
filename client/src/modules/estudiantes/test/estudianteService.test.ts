@@ -21,8 +21,16 @@ describe("estudianteService", () => {
   it("getAll should call GET /estudiantes", async () => {
     const mockResp = { data: { success: true, data: [] } };
     (apiClient.get as any).mockResolvedValue(mockResp);
-    const result = await estudianteService.getAll("search", "nombre", 1, "true");
-    expect(apiClient.get).toHaveBeenCalledWith("/estudiantes", expect.any(Object));
+    const result = await estudianteService.getAll(
+      "search",
+      "nombre",
+      1,
+      "true",
+    );
+    expect(apiClient.get).toHaveBeenCalledWith(
+      "/estudiantes",
+      expect.any(Object),
+    );
     expect(result).toEqual(mockResp.data);
   });
 
@@ -37,8 +45,12 @@ describe("estudianteService", () => {
   it("update should call PATCH /estudiantes/:id", async () => {
     const mockResp = { data: { success: true, data: { id: "1" } } };
     (apiClient.patch as any).mockResolvedValue(mockResp);
-    const result = await estudianteService.update("1", { nombre: "NUEVO" } as any);
-    expect(apiClient.patch).toHaveBeenCalledWith("/estudiantes/1", { nombre: "NUEVO" });
+    const result = await estudianteService.update("1", {
+      nombre: "NUEVO",
+    } as any);
+    expect(apiClient.patch).toHaveBeenCalledWith("/estudiantes/1", {
+      nombre: "NUEVO",
+    });
     expect(result).toEqual(mockResp.data);
   });
 
@@ -47,7 +59,11 @@ describe("estudianteService", () => {
     const mockResp = { data: { success: true, data: { id: "1" } } };
     (apiClient.patch as any).mockResolvedValue(mockResp);
     const result = await estudianteService.updateWithFile("1", formData);
-    expect(apiClient.patch).toHaveBeenCalledWith("/estudiantes/1", formData, expect.any(Object));
+    expect(apiClient.patch).toHaveBeenCalledWith(
+      "/estudiantes/1",
+      formData,
+      expect.any(Object),
+    );
     expect(result).toEqual(mockResp.data);
   });
 
@@ -63,7 +79,9 @@ describe("estudianteService", () => {
     const mockResp = { data: { success: true, data: { modified: 2 } } };
     (apiClient.patch as any).mockResolvedValue(mockResp);
     const result = await estudianteService.bulkDisable(["1", "2"]);
-    expect(apiClient.patch).toHaveBeenCalledWith("/estudiantes", { ids: ["1", "2"] });
+    expect(apiClient.patch).toHaveBeenCalledWith("/estudiantes", {
+      ids: ["1", "2"],
+    });
     expect(result).toEqual(mockResp.data);
   });
 });

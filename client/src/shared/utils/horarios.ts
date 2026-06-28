@@ -17,7 +17,10 @@ export interface ConflictoHorario {
   mensaje: string;
 }
 
-export function haySolapamientoTiempo(h1: BloqueHorario, h2: BloqueHorario): boolean {
+export function haySolapamientoTiempo(
+  h1: BloqueHorario,
+  h2: BloqueHorario,
+): boolean {
   return h1.horaInicio < h2.horaFin && h1.horaFin > h2.horaInicio;
 }
 

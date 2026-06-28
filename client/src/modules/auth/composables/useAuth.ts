@@ -27,7 +27,11 @@ export function useAuth() {
       const response = await authService.login(email.value, password.value);
 
       if (response.requiereMfa || response.requiereSetup) {
-        authStore.setMfaFlow(response.tokenTemporal!, !!response.requiereMfa, !!response.requiereSetup);
+        authStore.setMfaFlow(
+          response.tokenTemporal!,
+          !!response.requiereMfa,
+          !!response.requiereSetup,
+        );
         if (response.requiereMfa) {
           step.value = "mfa";
           mfaCodigo.value = "";
@@ -48,7 +52,10 @@ export function useAuth() {
       });
       redirectUser(response.data.tipo);
     } catch (error: any) {
-      const msg = error.response?.data?.message || error.message || "Ocurrió un error al iniciar sesión";
+      const msg =
+        error.response?.data?.message ||
+        error.message ||
+        "Ocurrió un error al iniciar sesión";
       errorMessage.value = msg;
       toast.add({
         severity: "error",
@@ -66,7 +73,10 @@ export function useAuth() {
       isLoading.value = true;
       errorMessage.value = "";
       const authStore = useAuthStore();
-      const userData = await authService.verificarMfa(authStore.tokenTemporal!, mfaCodigo.value);
+      const userData = await authService.verificarMfa(
+        authStore.tokenTemporal!,
+        mfaCodigo.value,
+      );
       authStore.clearMfaFlow();
       authStore.setUser(userData);
       toast.add({
@@ -77,7 +87,8 @@ export function useAuth() {
       });
       redirectUser(userData.tipo);
     } catch (error: any) {
-      const msg = error.response?.data?.message || error.message || "Código inválido";
+      const msg =
+        error.response?.data?.message || error.message || "Código inválido";
       errorMessage.value = msg;
       mfaCodigo.value = "";
     } finally {
@@ -114,10 +125,13 @@ export function useAuth() {
       isLoading.value = true;
       errorMessage.value = "";
       const authStore = useAuthStore();
-      const response = await authService.completarSetup(authStore.tokenTemporal!, {
-        contrasena: setupPassword.value || undefined,
-        activarMfa: activarMfaSetup.value,
-      });
+      const response = await authService.completarSetup(
+        authStore.tokenTemporal!,
+        {
+          contrasena: setupPassword.value || undefined,
+          activarMfa: activarMfaSetup.value,
+        },
+      );
 
       if (response.requiereMfa) {
         step.value = "mfa";
@@ -135,7 +149,10 @@ export function useAuth() {
       });
       redirectUser(response.data.tipo);
     } catch (error: any) {
-      const msg = error.response?.data?.message || error.message || "Error al completar configuración";
+      const msg =
+        error.response?.data?.message ||
+        error.message ||
+        "Error al completar configuración";
       errorMessage.value = msg;
     } finally {
       isLoading.value = false;

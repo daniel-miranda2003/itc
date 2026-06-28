@@ -127,7 +127,10 @@ const getDocenteName = (id: string) => {
               <p
                 class="text-[10px] text-gray-400 font-bold uppercase tracking-wider"
               >
-                {{ turnosOptions.find(t => t.value === p.turno)?.label ?? p.turno }}
+                {{
+                  turnosOptions.find((t) => t.value === p.turno)?.label ??
+                  p.turno
+                }}
               </p>
             </div>
           </div>

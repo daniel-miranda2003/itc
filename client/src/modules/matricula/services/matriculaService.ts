@@ -103,7 +103,9 @@ export const matriculaService = {
     return response.data;
   },
 
-  getCursos: async (params?: { periodoId?: string }): Promise<ApiResponse<CursoSelect[]>> => {
+  getCursos: async (params?: {
+    periodoId?: string;
+  }): Promise<ApiResponse<CursoSelect[]>> => {
     const response = await apiClient.get("/cursos", {
       params: { estado: "true", ...params },
     });

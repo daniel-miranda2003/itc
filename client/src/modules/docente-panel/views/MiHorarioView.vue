@@ -75,7 +75,6 @@ const getHorariosForDay = (diaSemana: string): HorarioInfo[] => {
   return dia?.horarios || [];
 };
 
-// --- Day helpers ---
 const dayLabel = computed(() =>
   currentDate.value.toLocaleDateString("es", {
     weekday: "long",
@@ -105,7 +104,6 @@ const getBlockHeight = (inicio: string, fin: string) => {
   return ((h2 - h1) * 60 + (m2 - m1)) * 1.5;
 };
 
-// --- Week helpers ---
 const startOfWeek = (date: Date) => {
   const d = new Date(date);
   const day = d.getDay();
@@ -134,7 +132,6 @@ const weekLabel = computed(() => {
   return `${start.toLocaleDateString("es", { month: "long" })} ${start.getDate()} - ${end.getDate()}`;
 });
 
-// --- Month helpers ---
 const monthDays = computed(() => {
   const year = currentDate.value.getFullYear();
   const month = currentDate.value.getMonth();
@@ -398,8 +395,6 @@ onMounted(() => {
           </div>
           <div class="flex-1 border-t border-gray-100 dark:border-[#222]"></div>
         </div>
-
-        <!-- Schedule blocks -->
         <div
           class="absolute left-[60px] right-4 top-0 pointer-events-none"
           :style="{ height: getBlockTop('22:00') + 'px' }"
@@ -455,8 +450,6 @@ onMounted(() => {
         </div>
       </div>
     </div>
-
-    <!-- ═══════════════ WEEK VIEW ═══════════════ -->
     <div
       v-else-if="viewMode === 'week'"
       class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-7 gap-4"
@@ -534,7 +527,6 @@ onMounted(() => {
       </div>
     </div>
 
-    <!-- ═══════════════ MONTH VIEW ═══════════════ -->
     <div
       v-else
       class="rounded-2xl bg-white dark:bg-[#161616] border border-gray-200 dark:border-[#222] overflow-hidden"
