@@ -7,13 +7,22 @@ const router = Router();
 
 router.use(passport.authenticate("jwt", { session: false }));
 
-router.get("/kpis", requirePermiso("DASHBOARD_LEER"), DashboardController.kpi);
-router.get("/asistencia-semanal", requirePermiso("DASHBOARD_LEER"), DashboardController.asistenciaSemanal);
-router.get("/distribucion-riesgo", requirePermiso("DASHBOARD_LEER"), DashboardController.distribucionRiesgo);
-router.get("/rendimiento-programas", requirePermiso("DASHBOARD_LEER"), DashboardController.rendimientoProgramas);
-router.get("/matriculas-historico", requirePermiso("DASHBOARD_LEER"), DashboardController.matriculasHistorico);
-router.get("/alertas", requirePermiso("DASHBOARD_LEER"), DashboardController.alertas);
-router.get("/actividad-reciente", requirePermiso("DASHBOARD_LEER"), DashboardController.actividadReciente);
-router.get("/mock-data", requirePermiso("DASHBOARD_LEER"), DashboardController.mockData);
+router.get("/kpis", requirePermiso("dashboard:listar"), DashboardController.kpi);
+router.get("/asistencia-semanal", requirePermiso("dashboard:listar"), DashboardController.asistenciaSemanal);
+router.get("/distribucion-riesgo", requirePermiso("dashboard:listar"), DashboardController.distribucionRiesgo);
+router.get("/rendimiento-programas", requirePermiso("dashboard:listar"), DashboardController.rendimientoProgramas);
+router.get("/matriculas-historico", requirePermiso("dashboard:listar"), DashboardController.matriculasHistorico);
+router.get("/alertas", requirePermiso("dashboard:listar"), DashboardController.alertas);
+router.get("/actividad-reciente", requirePermiso("dashboard:listar"), DashboardController.actividadReciente);
+router.get("/mock-data", requirePermiso("dashboard:listar"), DashboardController.mockData);
+router.get("/estadisticas", requirePermiso("dashboard:listar"), DashboardController.estadisticas);
+router.get("/metricas-modelo", requirePermiso("dashboard:listar"), DashboardController.metricasModelo);
+router.get("/programas-prediccion", requirePermiso("dashboard:listar"), DashboardController.programasPrediccion);
+router.get("/cursos-prediccion", requirePermiso("dashboard:listar"), DashboardController.cursosPrediccion);
+router.get("/paralelos-prediccion", requirePermiso("dashboard:listar"), DashboardController.paralelosPrediccion);
+router.post("/predecir", requirePermiso("dashboard:listar"), DashboardController.predecir);
+router.post("/predecir-masivo", requirePermiso("dashboard:listar"), DashboardController.predecirMasivo);
+router.get("/predicciones-paralelo/:paraleloId", requirePermiso("dashboard:listar"), DashboardController.prediccionesParalelo);
+router.post("/predicciones/:prediccionId/notificar", requirePermiso("dashboard:listar"), DashboardController.notificarPrediccion);
 
 export default router;

@@ -7,12 +7,12 @@ const router = Router();
 
 router.use(passport.authenticate("jwt", { session: false }));
 
-router.get("/", requirePermiso("MATRICULA_LEER"), MatriculaController.list);
-router.post("/", requirePermiso("MATRICULA_CREAR"), MatriculaController.handleImageUpload, MatriculaController.create);
-router.patch("/", requirePermiso("MATRICULA_EDITAR"), MatriculaController.bulkDisable);
-router.get("/:id", requirePermiso("MATRICULA_LEER"), MatriculaController.getById);
-router.get("/:id/horario", requirePermiso("MATRICULA_LEER"), MatriculaController.getHorario);
-router.patch("/:id", requirePermiso("MATRICULA_EDITAR"), MatriculaController.update);
-router.delete("/:id", requirePermiso("MATRICULA_LEER"), MatriculaController.delete);
+router.get("/", requirePermiso("matriculas:listar"), MatriculaController.list);
+router.post("/", requirePermiso("matriculas:crear"), MatriculaController.handleImageUpload, MatriculaController.create);
+router.patch("/", requirePermiso("matriculas:editar"), MatriculaController.bulkDisable);
+router.get("/:id", requirePermiso("matriculas:ver", "matriculas:listar"), MatriculaController.getById);
+router.get("/:id/horario", requirePermiso("matriculas:ver", "matriculas:listar"), MatriculaController.getHorario);
+router.patch("/:id", requirePermiso("matriculas:editar"), MatriculaController.update);
+router.delete("/:id", requirePermiso("matriculas:editar"), MatriculaController.delete);
 
 export default router;

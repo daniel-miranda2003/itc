@@ -206,7 +206,7 @@ describe("authService", () => {
       (apiClient.post as any).mockResolvedValue(mockResponse);
 
       const result = await authService.completarSetup("token", {
-        contrasena: "NewPass1",
+        contrasenaNueva: "NewPass1",
         activarMfa: false,
       });
 
@@ -218,9 +218,11 @@ describe("authService", () => {
         data: { success: false, message: "Token inválido" },
       });
 
-      await expect(authService.completarSetup("bad-token", {})).rejects.toThrow(
-        "Token inválido",
-      );
+      await expect(
+        authService.completarSetup("bad-token", {
+          contrasenaNueva: "NewPass1",
+        }),
+      ).rejects.toThrow("Token inválido");
     });
   });
 });

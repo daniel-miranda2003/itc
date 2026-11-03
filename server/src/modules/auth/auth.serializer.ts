@@ -32,11 +32,11 @@ export function isDocente(user: any): boolean {
 }
 
 function extractPermisos(user: any): string[] {
-  if (user?.rol?.permisos && Array.isArray(user.rol.permisos)) {
-    return user.rol.permisos.map((p: any) => p.nombre as string);
-  }
-  if (user?.permisos && Array.isArray(user.permisos)) {
-    return user.permisos.map((p: any) => p.nombre as string);
+  const permisos = user?.rol?.permisos ?? user?.roles?.permisos ?? user?.permisos;
+  if (Array.isArray(permisos)) {
+    return permisos
+      .filter((p: any) => p?.estado !== false)
+      .map((p: any) => (typeof p === "string" ? p : (p?.nombre as string)));
   }
   return [];
 }

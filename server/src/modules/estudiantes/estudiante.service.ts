@@ -248,8 +248,14 @@ export class EstudianteService {
 
   private static mapEstudiante(e: any) {
     if (!e) return null;
+    const {
+      appContrasenaHash: _appContrasenaHash,
+      appTokenFcm: _appTokenFcm,
+      tokenVersion: _tokenVersion,
+      ...estudiante
+    } = e;
     return {
-      ...e,
+      ...estudiante,
       creadoEn: formatDateTime(e.creadoEn),
       actualizadoEn: formatDateTime(e.actualizadoEn),
       fechaNacimientoRaw: e.fechaNacimiento ? new Date(e.fechaNacimiento).toISOString() : null,

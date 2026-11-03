@@ -104,6 +104,7 @@ export interface CursoForm {
 }
 
 export interface HorarioForm {
+  id?: string;
   aulaId: string;
   diaSemana:
     | "LUNES"

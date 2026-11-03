@@ -140,13 +140,12 @@ describe("Auth DTO Validation", () => {
     });
 
     it("should default activarMfa to false", () => {
-      const result = setupInicialDto.parse({});
+      const result = setupInicialDto.parse({ contrasenaNueva: "SetupPass1" });
       expect(result.activarMfa).toBe(false);
     });
 
-    it("should accept setup without password", () => {
-      const result = setupInicialDto.parse({ activarMfa: false });
-      expect(result.contrasenaNueva).toBeUndefined();
+    it("should reject setup without password", () => {
+      expect(() => setupInicialDto.parse({ activarMfa: false })).toThrow();
     });
 
     it("should reject weak password in setup", () => {

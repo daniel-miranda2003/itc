@@ -7,10 +7,10 @@ const router = Router();
 
 router.use(passport.authenticate("jwt", { session: false }));
 
-router.get("/", requirePermiso("MONITOREO_LEER"), SesionController.listar);
-router.get("/activas", requirePermiso("MONITOREO_LEER"), SesionController.listarActivas);
-router.get("/sse", requirePermiso("MONITOREO_LEER"), SesionController.suscribirSSE);
-router.get("/:id", requirePermiso("MONITOREO_LEER"), SesionController.obtenerPorId);
-router.post("/:id/finalizar", requirePermiso("MONITOREO_ADMINISTRAR"), SesionController.finalizarSesion);
+router.get("/", requirePermiso("sesiones:listar"), SesionController.listar);
+router.get("/activas", requirePermiso("sesiones:listar"), SesionController.listarActivas);
+router.get("/sse", requirePermiso("sesiones:listar"), SesionController.suscribirSSE);
+router.get("/:id", requirePermiso("sesiones:ver", "sesiones:listar"), SesionController.obtenerPorId);
+router.post("/:id/finalizar", requirePermiso("sesiones:finalizar"), SesionController.finalizarSesion);
 
 export default router;

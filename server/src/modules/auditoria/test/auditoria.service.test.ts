@@ -51,23 +51,6 @@ describe("AuditoriaService", () => {
       expect(result.eventos[0].usuario.nombreUsuario).toBe("admin");
     });
 
-    it("should filter by date range", async () => {
-      (db.eventos_auditoria.count as jest.Mock).mockResolvedValue(0);
-      (db.eventos_auditoria.findMany as jest.Mock).mockResolvedValue([]);
-
-      await AuditoriaService.listar({ desde: "2026-01-01", hasta: "2026-01-31" });
-      expect(db.eventos_auditoria.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({
-          where: expect.objectContaining({
-            creadoEn: expect.objectContaining({
-              gte: expect.any(Date),
-              lte: expect.any(Date),
-            }),
-          }),
-        }),
-      );
-    });
-
     it("should apply pagination correctly", async () => {
       (db.eventos_auditoria.count as jest.Mock).mockResolvedValue(50);
       (db.eventos_auditoria.findMany as jest.Mock).mockResolvedValue([]);

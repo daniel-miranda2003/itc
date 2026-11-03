@@ -6,24 +6,46 @@ import { Prisma } from "@prisma/client";
 const sseEmitter = new EventEmitter();
 sseEmitter.setMaxListeners(100);
 
+const SINONIMOS_ACCION: Array<{ texto: string; patron: string[] }> = [
+  { texto: "ingreso", patron: ["INICIAR-SESION", "iniciar-sesion"] },
+  { texto: "cierre", patron: ["CERRAR-SESION", "cerrar-sesion"] },
+  { texto: "sesión", patron: ["SESION", "sesion"] },
+  { texto: "alerta", patron: ["NOTIFICAR", "notificar"] },
+  { texto: "re-evaluación", patron: ["PREDECIR", "predecir"] },
+  { texto: "predic", patron: ["PREDECIR", "predecir"] },
+  { texto: "matrícula", patron: ["MATRICULAS", "matriculas"] },
+  { texto: "asignación", patron: ["ASIGNAR", "asignar"] },
+  { texto: "contraseña", patron: ["CONTRASENA", "PASSWORD", "password", "contrasena"] },
+];
+
+function construirFiltroAccion(accion: string): Prisma.eventos_auditoriaWhereInput {
+  const minusculas = accion.toLowerCase();
+  const extra = SINONIMOS_ACCION.filter(({ texto }) => minusculas.includes(texto)).flatMap(
+    ({ patron }) => patron,
+  );
+  const condiciones: Prisma.eventos_auditoriaWhereInput[] = [
+    { accion: { contains: accion, mode: "insensitive" } },
+    { ruta: { contains: accion, mode: "insensitive" } },
+  ];
+  for (const termino of extra) {
+    condiciones.push({ accion: { contains: termino, mode: "insensitive" } });
+    condiciones.push({ ruta: { contains: termino, mode: "insensitive" } });
+  }
+  return { OR: condiciones };
+}
+
 export class AuditoriaService {
   private static prisma = db;
   private static ultimoIdEmitido: string | null = null;
 
   static async listar(filtros: FiltrosAuditoria): Promise<PaginatedAuditoria> {
-    const { metodo, accion, usuarioId, ruta, desde, hasta, page = 1, limit = 50 } = filtros;
+    const { metodo, accion, usuarioId, page = 1, limit = 50 } = filtros;
     const skip = (page - 1) * limit;
     const where: Prisma.eventos_auditoriaWhereInput = {};
 
     if (metodo) where.metodo = { equals: metodo, mode: "insensitive" };
-    if (accion) where.accion = { contains: accion, mode: "insensitive" };
+    if (accion) Object.assign(where, construirFiltroAccion(accion));
     if (usuarioId) where.usuarioId = usuarioId;
-    if (ruta) where.ruta = { contains: ruta, mode: "insensitive" };
-    if (desde || hasta) {
-      where.creadoEn = {};
-      if (desde) where.creadoEn.gte = new Date(desde);
-      if (hasta) where.creadoEn.lte = new Date(hasta);
-    }
 
     const [total, eventos] = await Promise.all([
       this.prisma.eventos_auditoria.count({ where }),

@@ -33,7 +33,7 @@ import FilterChips from "@/shared/components/table/FilterChips.vue";
 import StatusPill from "@/shared/components/table/StatusPill.vue";
 import EntityCell from "@/shared/components/table/EntityCell.vue";
 import RowsPerPage from "@/shared/components/table/RowsPerPage.vue";
-import PermisoBadge from "@/shared/components/PermisoBadge.vue";
+import RowActions from "@/shared/components/table/RowActions.vue";
 import { usePermiso } from "@/shared/composables/usePermiso";
 const router = useRouter();
 const { can } = usePermiso();
@@ -240,7 +240,6 @@ const executeDelete = async () => {
         >
           <template #icon><Plus class="w-5 h-5 mr-2" /></template>
         </Button>
-        <PermisoBadge v-else />
       </div>
     </header>
 
@@ -506,29 +505,15 @@ const executeDelete = async () => {
                 }}</span>
               </template>
             </Column>
-            <Column header="" headerStyle="width: 10rem; text-align: right">
+            <Column header="" headerStyle="width: 7.5rem; text-align: right">
               <template #body="slotProps">
                 <div class="flex items-center gap-1 justify-end">
-                  <PermisoBadge
-                    v-if="!can('cursos:ver') && can('cursos:listar')" />
-                  <button
-                    v-if="can('cursos:ver')"
-                    @click.stop="abrirDetalle(slotProps.data)"
-                    class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-gray-100 dark:bg-[#222] text-gray-700 dark:text-gray-300 text-xs font-black hover:bg-gray-200 dark:hover:bg-[#333] transition-colors border border-gray-200 dark:border-[#2a2a2a]"
-                  >
-                    <Eye class="w-3.5 h-3.5 shrink-0" />
-                    <span>Ver</span>
-                  </button>
-                  <PermisoBadge
-                    v-if="!can('cursos:editar') && can('cursos:listar')" />
-                  <button
-                    v-if="can('cursos:editar')"
-                    @click.stop="editCurso(slotProps.data)"
-                    class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-gray-900 dark:bg-white text-white dark:text-gray-900 text-xs font-black hover:opacity-80 transition-opacity border border-transparent"
-                  >
-                    <Edit2 class="w-3.5 h-3.5 shrink-0" />
-                    <span>Editar</span>
-                  </button>
+                  <RowActions
+                    :showView="can('cursos:ver')"
+                    :showEdit="can('cursos:editar')"
+                    @view="abrirDetalle(slotProps.data)"
+                    @edit="editCurso(slotProps.data)"
+                  />
                 </div>
               </template>
             </Column>
@@ -692,8 +677,6 @@ const executeDelete = async () => {
                   >
                 </button>
                 <div class="flex items-center gap-1.5">
-                  <PermisoBadge
-                    v-if="!can('cursos:ver') && can('cursos:listar')" />
                   <button
                     v-if="can('cursos:ver')"
                     @click.stop="abrirDetalle(curso)"
@@ -702,8 +685,6 @@ const executeDelete = async () => {
                     <Eye class="w-3.5 h-3.5 shrink-0" />
                     <span>Ver</span>
                   </button>
-                  <PermisoBadge
-                    v-if="!can('cursos:editar') && can('cursos:listar')" />
                   <button
                     v-if="can('cursos:editar')"
                     @click.stop="editCurso(curso)"

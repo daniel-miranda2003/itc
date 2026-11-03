@@ -35,7 +35,7 @@ import EntityCell from "@/shared/components/table/EntityCell.vue";
 import DetalleUsuarioDialog from "@/modules/usuarios/components/DetalleUsuarioDialog.vue";
 import RowsPerPage from "@/shared/components/table/RowsPerPage.vue";
 import PaginationBar from "@/shared/components/table/PaginationBar.vue";
-import PermisoBadge from "@/shared/components/PermisoBadge.vue";
+import RowActions from "@/shared/components/table/RowActions.vue";
 import { usePermiso } from "@/shared/composables/usePermiso";
 const toast = useToast();
 const estadoChipItems = estadoChips();
@@ -328,7 +328,6 @@ const canEdit = (user: Usuario) => {
         >
           <template #icon><Plus class="w-5 h-5 mr-2" /></template>
         </Button>
-        <PermisoBadge v-else />
       </div>
     </header>
 
@@ -468,8 +467,7 @@ const canEdit = (user: Usuario) => {
                 :active="slotProps.data.estado"
                 :readonly="!can('usuarios:estado')"
                 @click="
-                  can('usuarios:estado') &&
-                  confirmToggleStatus(slotProps.data)
+                  can('usuarios:estado') && confirmToggleStatus(slotProps.data)
                 "
               />
             </template>
@@ -509,31 +507,15 @@ const canEdit = (user: Usuario) => {
               }}</span>
             </template>
           </Column>
-          <Column header="" headerStyle="width: 10rem; text-align: right">
+          <Column header="" headerStyle="width: 7.5rem; text-align: right">
             <template #body="slotProps">
               <div class="flex items-center gap-1 justify-end">
-                <PermisoBadge
-                  v-if="!can('usuarios:ver') && can('usuarios:listar')"
+                <RowActions
+                  :showView="can('usuarios:ver')"
+                  :showEdit="can('usuarios:editar') && canEdit(slotProps.data)"
+                  @view="viewUser(slotProps.data)"
+                  @edit="editUser(slotProps.data)"
                 />
-                <button
-                  v-if="can('usuarios:ver')"
-                  @click.stop="viewUser(slotProps.data)"
-                  class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-gray-100 dark:bg-[#222] text-gray-700 dark:text-gray-300 text-xs font-black hover:bg-gray-200 dark:hover:bg-[#333] transition-colors border border-gray-200 dark:border-[#2a2a2a]"
-                >
-                  <Eye class="w-3.5 h-3.5 shrink-0" />
-                  <span>Ver</span>
-                </button>
-                <PermisoBadge
-                  v-if="!can('usuarios:editar') && can('usuarios:listar')"
-                />
-                <button
-                  v-if="can('usuarios:editar') && canEdit(slotProps.data)"
-                  @click.stop="editUser(slotProps.data)"
-                  class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-gray-900 dark:bg-white text-white dark:text-gray-900 text-xs font-black hover:opacity-80 transition-opacity border border-transparent"
-                >
-                  <Edit2 class="w-3.5 h-3.5 shrink-0" />
-                  <span>Editar</span>
-                </button>
               </div>
             </template>
           </Column>
@@ -653,9 +635,6 @@ const canEdit = (user: Usuario) => {
                 >
               </button>
               <div class="flex items-center gap-1.5">
-                <PermisoBadge
-                  v-if="!can('usuarios:ver') && can('usuarios:listar')"
-                />
                 <button
                   v-if="can('usuarios:ver')"
                   @click.stop="viewUser(user)"
@@ -664,9 +643,6 @@ const canEdit = (user: Usuario) => {
                   <Eye class="w-3.5 h-3.5 shrink-0" />
                   <span>Ver</span>
                 </button>
-                <PermisoBadge
-                  v-if="!can('usuarios:editar') && can('usuarios:listar')"
-                />
                 <button
                   v-if="can('usuarios:editar') && canEdit(user)"
                   @click.stop="editUser(user)"

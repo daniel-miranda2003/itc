@@ -128,7 +128,6 @@ const handleRetry = () => {
     </template>
 
     <div v-if="backup" class="overflow-auto max-h-[75vh]">
-      <!-- Stats bar -->
       <div
         class="grid grid-cols-2 sm:grid-cols-4 gap-0 border-b border-gray-100 dark:border-white/5"
       >
@@ -199,7 +198,6 @@ const handleRetry = () => {
         </div>
       </div>
 
-      <!-- Meta info grid -->
       <div
         class="grid grid-cols-1 sm:grid-cols-2 gap-4 px-6 py-4 border-b border-gray-100 dark:border-white/5 bg-gray-50/50 dark:bg-white/[0.02]"
       >
@@ -337,7 +335,6 @@ const handleRetry = () => {
         </div>
       </div>
 
-      <!-- Error message for FAILED backups -->
       <div
         v-if="backup.estado === 'FAILED' && backup.errorMensaje"
         class="px-6 py-5"
@@ -361,7 +358,6 @@ const handleRetry = () => {
         </div>
       </div>
 
-      <!-- Empty state for IN_PROGRESS -->
       <div v-else-if="backup.estado === 'IN_PROGRESS'" class="px-6 py-5">
         <div
           class="flex items-center gap-3 p-4 bg-amber-50 dark:bg-amber-900/10 rounded-xl border border-amber-200 dark:border-amber-800/30"
@@ -375,7 +371,6 @@ const handleRetry = () => {
         </div>
       </div>
 
-      <!-- Details section -->
       <div class="px-6 py-5">
         <p
           class="text-[10px] font-black uppercase tracking-widest text-gray-400 mb-3"
@@ -416,7 +411,6 @@ const handleRetry = () => {
         </div>
       </div>
 
-      <!-- Actions -->
       <div
         class="flex items-center justify-end gap-2 px-6 py-4 border-t border-gray-100 dark:border-white/5 bg-gray-50/50 dark:bg-white/[0.02]"
       >

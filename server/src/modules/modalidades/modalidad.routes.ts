@@ -5,9 +5,9 @@ import { requirePermiso } from "@/middlewares/authorize.middleware";
 
 const router = Router();
 router.use(passport.authenticate("jwt", { session: false }));
-router.get("/", requirePermiso("PLAN_ACADEMICO_LEER"), ModalidadController.getAll);
-router.post("/", requirePermiso("PLAN_ACADEMICO_CREAR"), ModalidadController.create);
-router.patch("/", requirePermiso("PLAN_ACADEMICO_EDITAR"), ModalidadController.bulkDisable);
-router.patch("/:id", requirePermiso("PLAN_ACADEMICO_EDITAR"), ModalidadController.update);
+router.get("/", requirePermiso("modalidades:listar"), ModalidadController.getAll);
+router.post("/", requirePermiso("modalidades:crear"), ModalidadController.create);
+router.patch("/", requirePermiso("modalidades:editar"), ModalidadController.bulkDisable);
+router.patch("/:id", requirePermiso("modalidades:editar"), ModalidadController.update);
 
 export default router;

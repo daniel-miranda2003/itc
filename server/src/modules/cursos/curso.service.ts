@@ -1,6 +1,7 @@
 import { Prisma } from "@prisma/client";
 import { CreateCursoDto, UpdateCursoDto } from "@/modules/cursos/curso.dto";
 import { CursoRepository } from "@/modules/cursos/curso.repository";
+import { AppError } from "@/utils/app-error";
 import { formatDate, formatDateTime } from "@/utils/date";
 
 interface CursoListParams {
@@ -220,7 +221,7 @@ export class CursoService {
         politicas_calificacion: true,
       },
     });
-    if (!curso) throw new Error("Curso no encontrado");
+    if (!curso) throw new AppError("Curso no encontrado", 404);
     return this.mapCurso(curso);
   }
 
@@ -232,18 +233,23 @@ export class CursoService {
       },
     });
     if (existing) {
-      throw new Error("Ya existe un curso con este nombre en el periodo");
+      throw new AppError(
+        "Ya existe un curso con este nombre en el periodo",
+        409,
+      );
     }
     return await CursoRepository.transaction(async (tx) => {
       for (const p of data.paralelos) {
+        this.validarHorariosSinDuplicados(p.horarios, p.codigo);
         for (let i = 0; i < p.horarios.length; i++) {
           const h1 = p.horarios[i];
           for (let j = i + 1; j < p.horarios.length; j++) {
             const h2 = p.horarios[j];
             if (h1.diaSemana === h2.diaSemana) {
               if (h1.horaInicio < h2.horaFin && h1.horaFin > h2.horaInicio) {
-                throw new Error(
+                throw new AppError(
                   `Conflicto interno en paralelo ${p.codigo}: Horarios solapados el día ${h1.diaSemana}`,
+                  409,
                 );
               }
             }
@@ -258,8 +264,9 @@ export class CursoService {
             },
           });
           if (conflicting) {
-            throw new Error(
+            throw new AppError(
               `El aula seleccionada ya está ocupada el día ${h1.diaSemana} en ese horario.`,
+              409,
             );
           }
         }
@@ -366,7 +373,10 @@ export class CursoService {
         },
       });
       if (existing)
-        throw new Error("Ya existe un curso con este nombre en el periodo");
+        throw new AppError(
+          "Ya existe un curso con este nombre en el periodo",
+          409,
+        );
     }
     const updateData: any = {
       actualizadoPor: userId,
@@ -450,56 +460,88 @@ export class CursoService {
             );
 
             if (paraleloData.horarios) {
-              const existingHorarios = existingParalelosMap.get(paraleloData.id)
-                ?.horarios_curso as any[];
-              const existingHorariosMap = new Map(
-                (existingHorarios || []).map((h: any) => [h.id, h]),
+              const horariosExistentes: any[] =
+                (existingParalelosMap.get(paraleloData.id)
+                  ?.horarios_curso as any[]) || [];
+              const porId = new Map(
+                horariosExistentes.map((h: any) => [h.id, h]),
               );
-              const incomingHorarioIds = new Set<string>();
+              const porClave = new Map(
+                horariosExistentes.map((h: any) => [this.claveHorario(h), h]),
+              );
 
+              this.validarHorariosSinDuplicados(
+                paraleloData.horarios,
+                paraleloData.codigo || "",
+              );
+
+              const aConservar = new Map<
+                string,
+                (typeof paraleloData.horarios)[number]
+              >();
+              const aCrear: typeof paraleloData.horarios = [];
+
+              // El cliente puede no enviar el id del bloque (formularios antiguos),
+              // así que también se reconoce el horario por su día y franja.
               for (const horarioData of paraleloData.horarios) {
-                if (horarioData.id && existingHorariosMap.has(horarioData.id)) {
-                  incomingHorarioIds.add(horarioData.id);
-                  await CursoRepository.updateHorario(
-                    {
-                      where: { id: horarioData.id },
-                      data: {
-                        aulaId: horarioData.aulaId,
-                        diaSemana: horarioData.diaSemana,
-                        horaInicio: horarioData.horaInicio,
-                        horaFin: horarioData.horaFin,
-                        actualizadoEn: new Date(),
-                      },
-                    },
-                    tx,
-                  );
+                const coincidencia =
+                  (horarioData.id ? porId.get(horarioData.id) : undefined) ??
+                  porClave.get(this.claveHorario(horarioData));
+                if (coincidencia) {
+                  aConservar.set(coincidencia.id, horarioData);
                 } else {
-                  await CursoRepository.createHorario(
-                    {
-                      data: {
-                        paraleloId: paraleloData.id,
-                        aulaId: horarioData.aulaId,
-                        diaSemana: horarioData.diaSemana,
-                        horaInicio: horarioData.horaInicio,
-                        horaFin: horarioData.horaFin,
-                        actualizadoEn: new Date(),
-                      },
-                    },
+                  aCrear.push(horarioData);
+                }
+              }
+
+              // Se borran primero los bloques que ya no están: así un bloque nuevo
+              // no choca con la restricción única del horario que reemplaza.
+              for (const horario of horariosExistentes) {
+                if (!aConservar.has(horario.id)) {
+                  await CursoRepository.deleteHorario(
+                    { where: { id: horario.id } },
                     tx,
                   );
                 }
               }
 
-              for (const existingId of existingHorariosMap.keys()) {
-                if (!incomingHorarioIds.has(existingId)) {
-                  await CursoRepository.deleteHorario(
-                    { where: { id: existingId } },
-                    tx,
-                  );
-                }
+              for (const [horarioId, horarioData] of aConservar) {
+                await CursoRepository.updateHorario(
+                  {
+                    where: { id: horarioId },
+                    data: {
+                      aulaId: horarioData.aulaId,
+                      diaSemana: horarioData.diaSemana,
+                      horaInicio: horarioData.horaInicio,
+                      horaFin: horarioData.horaFin,
+                      actualizadoEn: new Date(),
+                    },
+                  },
+                  tx,
+                );
+              }
+
+              for (const horarioData of aCrear) {
+                await CursoRepository.createHorario(
+                  {
+                    data: {
+                      paraleloId: paraleloData.id,
+                      aulaId: horarioData.aulaId,
+                      diaSemana: horarioData.diaSemana,
+                      horaInicio: horarioData.horaInicio,
+                      horaFin: horarioData.horaFin,
+                      actualizadoEn: new Date(),
+                    },
+                  },
+                  tx,
+                );
               }
             }
           } else {
+            this.validarHorariosSinDuplicados(
+              paraleloData.horarios || [],
+              paraleloData.codigo || paraleloData.nombre || "nuevo",
+            );
             const paraleloCreado = await CursoRepository.createParalelo(
               {
                 data: {
@@ -609,6 +651,32 @@ export class CursoService {
       data: { estado: false, actualizadoEn: new Date() },
     });
     return { modified: result.count };
+  }
+
+  /** Clave del bloque que la base de datos usa como restricción única. */
+  private static claveHorario(horario: {
+    diaSemana: string;
+    horaInicio: string;
+    horaFin: string;
+  }) {
+    return `${horario.diaSemana}|${horario.horaInicio}|${horario.horaFin}`;
+  }
+
+  private static validarHorariosSinDuplicados(
+    horarios: { diaSemana: string; horaInicio: string; horaFin: string }[],
+    codigoParalelo: string,
+  ) {
+    const vistos = new Set<string>();
+    for (const horario of horarios) {
+      const clave = this.claveHorario(horario);
+      if (vistos.has(clave)) {
+        throw new AppError(
+          `El paralelo ${codigoParalelo} tiene dos bloques en el mismo horario (${horario.diaSemana} de ${horario.horaInicio} a ${horario.horaFin}). Elimine el duplicado.`,
+          409,
+        );
+      }
+      vistos.add(clave);
+    }
   }
 
   private static mapCurso(c: any) {

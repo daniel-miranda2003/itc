@@ -45,9 +45,7 @@ onUnmounted(() => {
 
 <template>
   <Toast position="bottom-right" />
-  <Transition name="progress">
-    <div v-if="isNavigating" class="nav-progress-bar"></div>
-  </Transition>
+  <div v-if="isNavigating" class="nav-progress-bar"></div>
   <RouterView />
 </template>
 
@@ -90,16 +88,5 @@ onUnmounted(() => {
   100% {
     background-position: -200% center;
   }
-}
-
-.progress-enter-active {
-  transition: opacity 0.1s ease;
-}
-.progress-leave-active {
-  transition: opacity 0.3s ease 0.1s;
-}
-.progress-enter-from,
-.progress-leave-to {
-  opacity: 0;
 }
 </style>

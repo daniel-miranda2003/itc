@@ -1,0 +1,14 @@
+node_modules/
+playwright-report/
+test-results/
+
+# Videos, trazas y capturas de la defensa: pesados y con datos reales de alumnos.
+demo-videos/
+
+# Respaldo CSV que genera `npm run abrir-nomina` antes del DELETE; restaurable con
+# `npm run restaurar-nomina`. Contiene nombres y CIs: no debe versionarse.
+src/.demo-nomina-*.csv
+
+# Estado de la corrida demo: JWT de gerente, CI, telefonos y clave del usuario
+# simulado. Se regenera en cada preflight.
+src/.demo-state.json

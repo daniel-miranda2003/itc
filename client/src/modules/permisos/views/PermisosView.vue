@@ -13,7 +13,7 @@ import SummaryBar from "@/shared/components/table/SummaryBar.vue";
 import SearchField from "@/shared/components/table/SearchField.vue";
 import FilterChips from "@/shared/components/table/FilterChips.vue";
 import Tag from "primevue/tag";
-import PermisoBadge from "@/shared/components/PermisoBadge.vue";
+import RowActions from "@/shared/components/table/RowActions.vue";
 import { usePermiso } from "@/shared/composables/usePermiso";
 import {
   Key,
@@ -291,7 +291,6 @@ const onFilter = () => {
         >
           <template #icon><Plus class="w-5 h-5 mr-2" /></template>
         </Button>
-        <PermisoBadge v-else />
       </div>
     </header>
 
@@ -518,31 +517,15 @@ const onFilter = () => {
               }}</span>
             </template>
           </Column>
-          <Column header="" headerStyle="width: 10rem; text-align: right">
+          <Column header="" headerStyle="width: 7.5rem; text-align: right">
             <template #body="slotProps">
               <div class="flex items-center gap-1 justify-end">
-                <PermisoBadge
-                  v-if="!can('permisos:ver') && can('permisos:listar')"
+                <RowActions
+                  :showView="can('permisos:ver')"
+                  :showEdit="can('permisos:editar')"
+                  @view="viewPermiso(slotProps.data)"
+                  @edit="editPermiso(slotProps.data)"
                 />
-                <button
-                  v-if="can('permisos:ver')"
-                  @click.stop="viewPermiso(slotProps.data)"
-                  class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-gray-100 dark:bg-[#222] text-gray-700 dark:text-gray-300 text-xs font-black hover:bg-gray-200 dark:hover:bg-[#333] transition-colors border border-gray-200 dark:border-[#2a2a2a]"
-                >
-                  <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /></svg>
-                  <span>Ver</span>
-                </button>
-                <PermisoBadge
-                  v-if="!can('permisos:editar') && can('permisos:listar')"
-                />
-                <button
-                  v-if="can('permisos:editar')"
-                  @click.stop="editPermiso(slotProps.data)"
-                  class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-gray-900 dark:bg-white text-white dark:text-gray-900 text-xs font-black hover:opacity-80 transition-opacity border border-transparent"
-                >
-                  <Edit2 class="w-3.5 h-3.5 shrink-0" />
-                  <span>Editar</span>
-                </button>
               </div>
             </template>
           </Column>
@@ -670,9 +653,6 @@ const onFilter = () => {
                 >
               </button>
               <div class="flex items-center gap-1.5">
-                <PermisoBadge
-                  v-if="!can('permisos:ver') && can('permisos:listar')"
-                />
                 <button
                   v-if="can('permisos:ver')"
                   @click.stop="viewPermiso(permiso)"
@@ -699,9 +679,6 @@ const onFilter = () => {
                   </svg>
                   <span>Ver</span>
                 </button>
-                <PermisoBadge
-                  v-if="!can('permisos:editar') && can('permisos:listar')"
-                />
                 <button
                   v-if="can('permisos:editar')"
                   @click.stop="editPermiso(permiso)"

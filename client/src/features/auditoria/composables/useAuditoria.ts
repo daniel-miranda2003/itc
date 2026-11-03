@@ -17,7 +17,7 @@ export function useAuditoria() {
   const total = ref(0);
   const totalPages = ref(0);
   const page = ref(1);
-  const limit = ref(50);
+  const limit = ref(10);
   const filtros = ref<FiltrosAuditoria>({});
   const eventoSeleccionado = ref<EventoAuditoriaType | null>(null);
   const dialogoDetalle = ref(false);
@@ -59,13 +59,18 @@ export function useAuditoria() {
 
   function buscar() {
     page.value = 1;
-    sse.desconectar();
     cargar(1);
   }
 
   function cambiarPagina(pagina: number) {
     page.value = pagina;
     cargar(pagina);
+  }
+
+  function cambiarLimite(nuevoLimite: number) {
+    limit.value = nuevoLimite;
+    page.value = 1;
+    cargar(1);
   }
 
   function limpiarFiltros() {
@@ -128,6 +133,7 @@ export function useAuditoria() {
     cargar,
     buscar,
     cambiarPagina,
+    cambiarLimite,
     limpiarFiltros,
     verDetalle,
     cerrarDetalle,

@@ -21,7 +21,6 @@ import PasoMatricula from "@/modules/matricula/components/PasoMatricula.vue";
 import PasoResumen from "@/modules/matricula/components/PasoResumen.vue";
 import { useMatricula } from "@/modules/matricula/composables/useMatricula";
 import { usePermiso } from "@/shared/composables/usePermiso";
-import PermisoBadge from "@/shared/components/PermisoBadge.vue";
 
 const router = useRouter();
 const { can } = usePermiso();
@@ -474,9 +473,6 @@ const handleStudentFound = (estudiante: any) => {
                     <Check v-if="!loading" class="w-4 h-4" />
                     Confirmar Matrícula
                   </Button>
-                  <PermisoBadge
-                    v-else-if="can('matriculas:listar')"
-                  />
                 </div>
               </template>
             </div>

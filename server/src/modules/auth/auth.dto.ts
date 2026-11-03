@@ -22,7 +22,7 @@ export const cambiarPasswordDto = z.object({
 });
 
 export const setupInicialDto = z.object({
-  contrasenaNueva: passwordSchema.optional(),
+  contrasenaNueva: passwordSchema,
   activarMfa: z.boolean().default(false),
 });
 
@@ -38,9 +38,31 @@ export const reenviarCodigoDto = z.object({
   tokenTemporal: z.string().min(1, "Token requerido"),
 });
 
+export const forgotPasswordCheckEmailDto = z.object({
+  correo: z.string().email("Correo electrónico inválido"),
+});
+
+export const forgotPasswordSendCodeDto = z.object({
+  tokenTemporal: z.string().min(1, "Token requerido"),
+});
+
+export const forgotPasswordVerifyCodeDto = z.object({
+  tokenTemporal: z.string().min(1, "Token requerido"),
+  codigo: z.string().length(6, "El código debe tener 6 dígitos").regex(/^\d{6}$/, "Formato de código inválido"),
+});
+
+export const forgotPasswordResetDto = z.object({
+  tokenTemporal: z.string().min(1, "Token requerido"),
+  contrasenaNueva: passwordSchema,
+});
+
 export type LoginDto = z.infer<typeof loginDto>;
 export type VerificarMfaDto = z.infer<typeof verificarMfaDto>;
 export type ActivarMfaDto = z.infer<typeof activarMfaDto>;
 export type CambiarPasswordDto = z.infer<typeof cambiarPasswordDto>;
 export type SetupInicialDto = z.infer<typeof setupInicialDto>;
 export type ToggleMfaDto = z.infer<typeof toggleMfaDto>;
+export type ForgotPasswordCheckEmailDto = z.infer<typeof forgotPasswordCheckEmailDto>;
+export type ForgotPasswordSendCodeDto = z.infer<typeof forgotPasswordSendCodeDto>;
+export type ForgotPasswordVerifyCodeDto = z.infer<typeof forgotPasswordVerifyCodeDto>;
+export type ForgotPasswordResetDto = z.infer<typeof forgotPasswordResetDto>;

@@ -4,7 +4,7 @@ import crypto from "crypto";
 import jwt, { type Secret, type SignOptions } from "jsonwebtoken";
 import { env } from "@/config/env";
 import { MailService } from "@/modules/mail/mail.service";
-import type { LoginDto, CambiarPasswordDto, SetupInicialDto } from "@/modules/auth/auth.dto";
+import type { LoginDto, CambiarPasswordDto, SetupInicialDto, ForgotPasswordCheckEmailDto } from "@/modules/auth/auth.dto";
 
 const MFA_CODE_EXPIRY = 10 * 60 * 1000;
 const MFA_MAX_ATTEMPTS = 5;
@@ -21,7 +21,16 @@ function firmarTokenTemporal(payload: Record<string, unknown>): string {
 function obtenerUsuarioOPorCorreo(correo: string) {
   return db.usuarios.findUnique({
     where: { correo },
-    include: { roles: { include: { permisos: { select: { nombre: true, modulo: true } } } } },
+    include: {
+      roles: {
+        include: {
+          permisos: {
+            where: { estado: true },
+            select: { nombre: true, modulo: true },
+          },
+        },
+      },
+    },
   });
 }
 
@@ -38,6 +47,9 @@ export class AuthService {
     const usuario = await obtenerUsuarioOPorCorreo(data.correo);
     if (usuario) {
       if (!usuario.estado) throw new Error("Credenciales incorrectas");
+      if (!usuario.roles || !usuario.roles.estado) {
+        throw new Error("El rol asignado está inactivo");
+      }
       const isMatch = await bcrypt.compare(data.contrasena, usuario.contrasena);
       if (!isMatch) throw new Error("Credenciales incorrectas");
 
@@ -91,12 +103,8 @@ export class AuthService {
       return { requiereSetup: true, tokenTemporal, usuario: { correo: docente.correo, nombreUsuario } };
     }
 
-    const sesion = await db.sesiones_login.create({
-      data: { usuarioId: docente.id, ip, agenteUsuario, iniciadaEn: new Date(), actualizadoEn: new Date() },
-    });
-
     const token = jwt.sign(
-      { id: docente.id, tipo: "docente", rol: "DOCENTE", sid: sesion.id },
+      { id: docente.id, tipo: "docente", rol: "DOCENTE" },
       env.JWT_SECRET as Secret,
       { expiresIn: env.JWT_EXPIRES_IN } as SignOptions,
     );
@@ -154,22 +162,12 @@ export class AuthService {
       data: { usado: true },
     });
 
-    const sesion = await db.sesiones_login.create({
-      data: {
-        usuarioId: payload.id,
-        ip,
-        agenteUsuario,
-        iniciadaEn: new Date(),
-        actualizadoEn: new Date(),
-      },
-    });
-
     if (payload.tipo === "DOCENTE") {
       const docente = await db.docentes.findUnique({ where: { id: payload.id } });
       if (!docente) throw new Error("Docente no encontrado");
 
       const token = jwt.sign(
-        { id: payload.id, tipo: "docente", rol: "DOCENTE", sid: sesion.id },
+        { id: payload.id, tipo: "docente", rol: "DOCENTE" },
         env.JWT_SECRET as Secret,
         { expiresIn: env.JWT_EXPIRES_IN } as SignOptions,
       );
@@ -185,9 +183,28 @@ export class AuthService {
       };
     }
 
+    const sesion = await db.sesiones_login.create({
+      data: {
+        usuarioId: payload.id,
+        ip,
+        agenteUsuario,
+        iniciadaEn: new Date(),
+        actualizadoEn: new Date(),
+      },
+    });
+
     const usuario = await db.usuarios.findUnique({
       where: { id: payload.id },
-      include: { roles: { include: { permisos: { select: { nombre: true, modulo: true } } } } },
+      include: {
+      roles: {
+        include: {
+          permisos: {
+            where: { estado: true },
+            select: { nombre: true, modulo: true },
+          },
+        },
+      },
+    },
     });
     if (!usuario) throw new Error("Usuario no encontrado");
 
@@ -423,14 +440,10 @@ export class AuthService {
       }
     }
 
-    const sesion = await db.sesiones_login.create({
-      data: { usuarioId: payload.id, ip, agenteUsuario, iniciadaEn: new Date(), actualizadoEn: new Date() },
-    });
-
     if (tipo === "docente") {
       const docente = await db.docentes.findUnique({ where: { id: payload.id } });
       const token = jwt.sign(
-        { id: payload.id, tipo: "docente", rol: "DOCENTE", sid: sesion.id },
+        { id: payload.id, tipo: "docente", rol: "DOCENTE" },
         env.JWT_SECRET as Secret,
         { expiresIn: env.JWT_EXPIRES_IN } as SignOptions,
       );
@@ -441,9 +454,22 @@ export class AuthService {
       };
     }
 
+    const sesion = await db.sesiones_login.create({
+      data: { usuarioId: payload.id, ip, agenteUsuario, iniciadaEn: new Date(), actualizadoEn: new Date() },
+    });
+
     const usuario = await db.usuarios.findUnique({
       where: { id: payload.id },
-      include: { roles: { include: { permisos: { select: { nombre: true, modulo: true } } } } },
+      include: {
+      roles: {
+        include: {
+          permisos: {
+            where: { estado: true },
+            select: { nombre: true, modulo: true },
+          },
+        },
+      },
+    },
     });
     const token = jwt.sign(
       { id: payload.id, tipo: "usuario", rol: usuario?.roles?.nombre, sid: sesion.id },
@@ -458,6 +484,124 @@ export class AuthService {
       },
       token,
     };
+  }
+
+  static async forgotPasswordCheckEmail(data: ForgotPasswordCheckEmailDto) {
+    const usuario = await db.usuarios.findUnique({ where: { correo: data.correo }, select: { id: true, correo: true, nombreUsuario: true } });
+    if (usuario) {
+      const tokenTemporal = firmarTokenTemporal({ id: usuario.id, tipo: "USUARIO", paso: "forgot-password", correo: usuario.correo });
+      return { existe: true, tokenTemporal, nombre: usuario.nombreUsuario };
+    }
+
+    const docente = await db.docentes.findUnique({ where: { correo: data.correo }, select: { id: true, correo: true, nombre: true, apellido: true } });
+    if (docente) {
+      const tokenTemporal = firmarTokenTemporal({ id: docente.id, tipo: "DOCENTE", paso: "forgot-password", correo: docente.correo });
+      return { existe: true, tokenTemporal, nombre: `${docente.nombre} ${docente.apellido}` };
+    }
+
+    return { existe: false };
+  }
+
+  static async forgotPasswordSendCode(tokenTemporal: string) {
+    let payload: any;
+    try {
+      payload = jwt.verify(tokenTemporal, env.TEMP_TOKEN_SECRET as Secret);
+    } catch {
+      throw new Error("Token inválido o expirado");
+    }
+
+    if (payload.paso !== "forgot-password") throw new Error("Token inválido para esta operación");
+
+    let correo: string;
+    let nombre: string;
+
+    if (payload.tipo === "DOCENTE") {
+      const docente = await db.docentes.findUnique({ where: { id: payload.id } });
+      if (!docente || !docente.correo) throw new Error("Docente no encontrado");
+      correo = docente.correo;
+      nombre = `${docente.nombre} ${docente.apellido}`;
+    } else {
+      const usuario = await db.usuarios.findUnique({ where: { id: payload.id } });
+      if (!usuario) throw new Error("Usuario no encontrado");
+      correo = usuario.correo;
+      nombre = usuario.nombreUsuario;
+    }
+
+    await this.generarYEnviarCodigoRecuperacion(payload.id, payload.tipo, correo, nombre);
+    return { message: "Código enviado al correo" };
+  }
+
+  static async forgotPasswordVerifyCode(tokenTemporal: string, codigo: string) {
+    let payload: any;
+    try {
+      payload = jwt.verify(tokenTemporal, env.TEMP_TOKEN_SECRET as Secret);
+    } catch {
+      throw new Error("Token inválido o expirado");
+    }
+
+    if (payload.paso !== "forgot-password") throw new Error("Token inválido para esta operación");
+
+    const ahora = new Date();
+    const codigos = await db.mfa_codigos.findMany({
+      where: {
+        usuarioId: payload.id,
+        tipoUsuario: payload.tipo,
+        usado: false,
+        expiraEn: { gt: ahora },
+      },
+      orderBy: { creadoEn: "desc" },
+      take: 1,
+    });
+
+    if (codigos.length === 0) throw new Error("No hay un código válido pendiente. Solicita uno nuevo.");
+
+    const registro = codigos[0];
+    if (registro.intentosFallidos >= MFA_MAX_ATTEMPTS) {
+      await db.mfa_codigos.update({ where: { id: registro.id }, data: { usado: true } });
+      throw new Error("Demasiados intentos fallidos. Solicita un nuevo código.");
+    }
+
+    const codigoValido = await bcrypt.compare(codigo, registro.codigoHash);
+    if (!codigoValido) {
+      await db.mfa_codigos.update({ where: { id: registro.id }, data: { intentosFallidos: { increment: 1 } } });
+      throw new Error("Código incorrecto");
+    }
+
+    await db.mfa_codigos.update({ where: { id: registro.id }, data: { usado: true } });
+    await db.mfa_codigos.updateMany({
+      where: { usuarioId: payload.id, tipoUsuario: payload.tipo, usado: false },
+      data: { usado: true },
+    });
+
+    const resetToken = firmarTokenTemporal({ id: payload.id, tipo: payload.tipo, paso: "forgot-password-reset", correo: payload.correo });
+    return { tokenTemporal: resetToken };
+  }
+
+  static async forgotPasswordReset(tokenTemporal: string, contrasenaNueva: string) {
+    let payload: any;
+    try {
+      payload = jwt.verify(tokenTemporal, env.TEMP_TOKEN_SECRET as Secret);
+    } catch {
+      throw new Error("Token inválido o expirado");
+    }
+
+    if (payload.paso !== "forgot-password-reset") throw new Error("Token inválido para esta operación");
+
+    const hash = await bcrypt.hash(contrasenaNueva, env.BCRYPT_SALT_ROUNDS);
+
+    if (payload.tipo === "DOCENTE") {
+      await db.docentes.update({
+        where: { id: payload.id },
+        data: { contrasena: hash, contrasenaCambiadaEn: new Date(), actualizadoEn: new Date() },
+      });
+    } else {
+      await db.usuarios.update({
+        where: { id: payload.id },
+        data: { contrasena: hash, contrasenaCambiadaEn: new Date(), actualizadoEn: new Date() },
+      });
+    }
+
+    return { message: "Contraseña actualizada exitosamente" };
   }
 
   static async refresh(userId: string, rol: string, tipo?: string, sid?: string) {
@@ -495,5 +639,23 @@ export class AuthService {
     });
 
     await MailService.sendMfaCode(correo, codigo, nombreUsuario);
+  }
+
+  private static async generarYEnviarCodigoRecuperacion(usuarioId: string, tipoUsuario: string, correo: string, nombre: string) {
+    const codigo = generarCodigoMfa();
+    const hash = await bcrypt.hash(codigo, env.BCRYPT_SALT_ROUNDS);
+
+    await db.mfa_codigos.create({
+      data: {
+        usuarioId,
+        tipoUsuario,
+        codigoHash: hash,
+        expiraEn: new Date(Date.now() + MFA_CODE_EXPIRY),
+        usado: false,
+        intentosFallidos: 0,
+      },
+    });
+
+    await MailService.sendPasswordResetCode(correo, codigo, nombre);
   }
 }

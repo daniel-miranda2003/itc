@@ -258,7 +258,20 @@ export class DocenteService {
     const actividades = await db.actividades.findMany({
       where: { docenteId: id, estado: true },
       include: {
-        paralelos: { select: { id: true, nombre: true, codigo: true } },
+        paralelos: {
+          select: {
+            id: true,
+            nombre: true,
+            codigo: true,
+            cursos: {
+              select: {
+                id: true,
+                nombre: true,
+                periodos_academicos: { select: { nombre: true } },
+              },
+            },
+          },
+        },
         _count: { select: { calificaciones: true } },
       },
       orderBy: { creadoEn: "desc" },
@@ -310,6 +323,9 @@ export class DocenteService {
       paraleloId: a.paraleloId,
       paraleloNombre: a.paralelos?.nombre ?? "",
       paraleloCodigo: a.paralelos?.codigo ?? "",
+      cursoId: a.paralelos?.cursos?.id ?? "",
+      cursoNombre: a.paralelos?.cursos?.nombre ?? "",
+      periodo: a.paralelos?.cursos?.periodos_academicos?.nombre ?? "",
       calificacionesCount: a._count?.calificaciones ?? 0,
     }));
 

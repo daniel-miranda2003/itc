@@ -426,6 +426,44 @@ export class ReporteRepository {
     );
   }
 
+  static async findEstudiantesEnRiesgo(periodoId: string) {
+    return this.prisma.alertas_desercion.findMany({
+      where: {
+        alerta: true,
+        paralelos: { cursos: { periodoId } },
+      },
+      orderBy: { riesgo01: "desc" },
+      select: {
+        id: true,
+        riesgo01: true,
+        versionModelo: true,
+        creadoEn: true,
+        estudiantes: {
+          select: {
+            nombre: true,
+            apellido: true,
+            segundoApellido: true,
+            ci: true,
+            correo: true,
+          },
+        },
+        paralelos: {
+          select: {
+            nombre: true,
+            cursos: { select: { nombre: true } },
+          },
+        },
+      },
+    });
+  }
+
+  static async findPeriodoById(periodoId: string) {
+    return this.prisma.periodos_academicos.findUnique({
+      where: { id: periodoId },
+      select: { nombre: true },
+    });
+  }
+
   static async findResumenEjecutivo(periodoId: string) {
     const periodo = await this.prisma.periodos_academicos.findUnique({
       where: { id: periodoId },

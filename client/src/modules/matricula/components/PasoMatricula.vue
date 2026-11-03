@@ -460,7 +460,6 @@ function getParaleloConflict(p: ParaleloSelect): string | null {
             </div>
           </div>
 
-          <!-- Conflict warning -->
           <div
             v-if="getParaleloConflict(p)"
             class="flex items-start gap-1.5 mt-2 pt-2 border-t border-amber-200 dark:border-amber-700/40"

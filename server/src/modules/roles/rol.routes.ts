@@ -6,10 +6,14 @@ import { requirePermiso } from "@/middlewares/authorize.middleware";
 const router = Router();
 
 router.use(passport.authenticate("jwt", { session: false }));
-router.get("/", requirePermiso("ROLES_LEER"), RolController.list);
-router.post("/", requirePermiso("ROLES_CREAR"), RolController.create);
-router.patch("/", requirePermiso("ROLES_EDITAR"), RolController.bulkDisable);
-router.put("/:id", requirePermiso("ROLES_EDITAR"), RolController.update);
-router.delete("/:id", requirePermiso("ROLES_LEER"), RolController.delete);
+router.get(
+  "/",
+  requirePermiso("roles:listar", "usuarios:listar"),
+  RolController.list,
+);
+router.post("/", requirePermiso("roles:crear"), RolController.create);
+router.patch("/", requirePermiso("roles:estado"), RolController.bulkDisable);
+router.put("/:id", requirePermiso("roles:editar"), RolController.update);
+router.delete("/:id", requirePermiso("roles:editar"), RolController.delete);
 
 export default router;

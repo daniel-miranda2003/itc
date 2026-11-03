@@ -4,6 +4,7 @@ import {
   horarioBodyDto,
   disponibilidadQueryDto,
 } from "@/modules/horarios/horario.dto";
+import { respondError } from "@/utils/app-error";
 
 export class HorarioController {
   static async listar(req: Request, res: Response) {
@@ -11,8 +12,8 @@ export class HorarioController {
       const cursoId = req.params["cursoId"] as string;
       const data = await HorarioService.listarPorCurso(cursoId);
       res.json({ success: true, data });
-    } catch (err: any) {
-      res.status(500).json({ success: false, message: err.message });
+    } catch (err) {
+      respondError(res, err, "listar horarios");
     }
   }
 
@@ -24,18 +25,8 @@ export class HorarioController {
       res
         .status(201)
         .json({ success: true, data: horario, message: "Horario creado" });
-    } catch (err: any) {
-      if (err.name === "ZodError") {
-        return res
-          .status(400)
-          .json({ success: false, message: "Validación", errors: err.errors });
-      }
-      if (err.status === 409) {
-        return res
-          .status(409)
-          .json({ success: false, message: err.message, detalle: err.detalle });
-      }
-      res.status(500).json({ success: false, message: err.message });
+    } catch (err) {
+      respondError(res, err, "crear horario");
     }
   }
 
@@ -55,19 +46,8 @@ export class HorarioController {
         data: horario,
         message: "Horario actualizado",
       });
-    } catch (err: any) {
-      if (err.name === "ZodError") {
-        return res
-          .status(400)
-          .json({ success: false, message: "Validación", errors: err.errors });
-      }
-      if (err.status === 409) {
-        return res
-          .status(409)
-          .json({ success: false, message: err.message, detalle: err.detalle });
-      }
-      const status = err.message?.includes("no encontrado") ? 404 : 500;
-      res.status(status).json({ success: false, message: err.message });
+    } catch (err) {
+      respondError(res, err, "actualizar horario");
     }
   }
 
@@ -81,9 +61,8 @@ export class HorarioController {
         req.user?.id,
       );
       res.json({ success: true, data: result, message: "Horario eliminado" });
-    } catch (err: any) {
-      const status = err.message?.includes("no encontrado") ? 404 : 500;
-      res.status(status).json({ success: false, message: err.message });
+    } catch (err) {
+      respondError(res, err, "eliminar horario");
     }
   }
 
@@ -92,18 +71,8 @@ export class HorarioController {
       const query = disponibilidadQueryDto.parse(req.query);
       const data = await HorarioService.disponibilidadAulas(query);
       res.json({ success: true, data });
-    } catch (err: any) {
-      if (err.name === "ZodError") {
-        const detail = err.errors
-          .map((e: any) => `${e.path.join(".")}: ${e.message}`)
-          .join(", ");
-        return res.status(400).json({
-          success: false,
-          message: `Validación: ${detail}`,
-          errors: err.errors,
-        });
-      }
-      res.status(500).json({ success: false, message: err.message });
+    } catch (err) {
+      respondError(res, err, "consultar disponibilidad de aulas");
     }
   }
 }

@@ -1,0 +1,55 @@
+name: mobile_app
+description: "Mobile App"
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.12.2
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+
+  cupertino_icons: ^1.0.8
+  shadcn_ui: ^0.55.0
+
+  get_it: ^8.0.3
+
+  dio: ^5.7.0
+
+  shared_preferences: ^2.3.3
+  flutter_secure_storage: ^9.2.2
+
+  auto_size_text: ^3.0.0
+
+  flutter_animate: ^4.5.2
+  flutter_svg: ^2.0.17
+
+  google_fonts: ^6.3.1
+
+  firebase_core: ^3.12.1
+  firebase_messaging: ^15.2.4
+  flutter_local_notifications: ^18.0.1
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  flutter_launcher_icons: ^0.14.4
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/images/logos/
+    - assets/undraw/
+
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: "assets/images/icon/app_icon.png"
+  min_sdk_android: 21
+  adaptive_icon_background: "#0A3DC2"
+  adaptive_icon_foreground: "assets/images/icon/app_icon.png"
+  remove_alpha_ios: true
+  background_color_ios: "#0A3DC2"

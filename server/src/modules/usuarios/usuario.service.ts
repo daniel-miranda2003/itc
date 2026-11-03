@@ -20,22 +20,35 @@ function generarContrasenaSimple(): string {
   return pass;
 }
 
-export const serializeUsuario = (u: any) => ({
-  ...u,
-  rol: u.roles ?? u.rol,
-  roles: undefined,
-  creadoEn: formatDateTime(u.creadoEn),
-  actualizadoEn: formatDateTime(u.actualizadoEn),
-  creadoPorUser: u.creadoPorUser
-    ? { id: u.creadoPorUser.id, nombreUsuario: u.creadoPorUser.nombreUsuario }
-    : undefined,
-  actualizadoPorUser: u.actualizadoPorUser
-    ? {
-        id: u.actualizadoPorUser.id,
-        nombreUsuario: u.actualizadoPorUser.nombreUsuario,
-      }
-    : undefined,
-});
+export const serializeUsuario = (u: any) => {
+  const {
+    contrasena,
+    dosFactorSecreto,
+    tokenRecuperacion,
+    tokenRecuperacionExpira,
+    ...safe
+  } = u;
+
+  return {
+    ...safe,
+    rol: u.roles ?? u.rol,
+    roles: undefined,
+    creadoEn: formatDateTime(u.creadoEn),
+    actualizadoEn: formatDateTime(u.actualizadoEn),
+    creadoPorUser: u.creadoPorUser
+      ? {
+          id: u.creadoPorUser.id,
+          nombreUsuario: u.creadoPorUser.nombreUsuario,
+        }
+      : undefined,
+    actualizadoPorUser: u.actualizadoPorUser
+      ? {
+          id: u.actualizadoPorUser.id,
+          nombreUsuario: u.actualizadoPorUser.nombreUsuario,
+        }
+      : undefined,
+  };
+};
 
 function buildOrderBy(
   sortField: string,

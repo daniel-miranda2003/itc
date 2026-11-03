@@ -1,4 +1,6 @@
 import { DashboardRepository } from "@/modules/dashboard/dashboard.repository";
+import { notificarPrediccion as despacharNotificacion } from "@/modules/predicciones/prediccion.repository";
+import { env } from "@/config/env";
 
 export class DashboardService {
   static async kpi(periodoId?: string) {
@@ -58,6 +60,128 @@ export class DashboardService {
       return await DashboardRepository.actividadRecienteReal(limit);
     } catch {}
     return this.generarMockActividadReciente();
+  }
+
+  static async metricasModelo() {
+    try {
+      const [repoData, featuresRes] = await Promise.all([
+        DashboardRepository.metricasModelo(),
+        fetch(`${env.IFOREST_URL}/features`).catch(() => null),
+      ]);
+      let features: string[] = [];
+      if (featuresRes?.ok) {
+        const featuresData = await featuresRes.json();
+        features = featuresData?.features ?? [];
+      }
+      return { ...repoData, features };
+    } catch {}
+    return {
+      modeloVersion: null,
+      fechaUltimaPrediccion: null,
+      sincronizadoEn: null,
+      duracionInferencia: null,
+      contaminacion: null,
+      umbral: null,
+      algoritmo: "Isolation Forest",
+      nEstimators: 100,
+      totalVariables: 14,
+      totalPredicciones: 0,
+      totalAlertas: 0,
+      distribucionRiesgo: { sinRiesgo: 0, bajo: 0, medio: 0, alto: 0, critico: 0 },
+      features: [],
+    };
+  }
+
+  static async estadisticas(periodoId?: string) {
+    try {
+      if (periodoId) {
+        return await DashboardRepository.estadisticasReales(periodoId);
+      }
+    } catch {}
+    return this.generarMockEstadisticas();
+  }
+
+  static async programasPrediccion(periodoId: string) {
+    try {
+      return await DashboardRepository.programasPrediccion(periodoId);
+    } catch {
+      return [];
+    }
+  }
+
+  static async cursosPrediccion(periodoId: string, programaId: string) {
+    try {
+      return await DashboardRepository.cursosPrediccion(periodoId, programaId);
+    } catch {
+      return [];
+    }
+  }
+
+  static async paralelosPrediccion(cursoId?: string) {
+    try {
+      return await DashboardRepository.paralelosPrediccion(cursoId);
+    } catch {
+      return [];
+    }
+  }
+
+  static async predecir(paraleloId?: string, contaminacion = 0.1, umbral = 0.5) {
+    const body: any = { contaminacion, umbral };
+    if (paraleloId) body.paraleloId = paraleloId;
+    const response = await fetch(`${env.IFOREST_URL}/predict`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    if (!response.ok) {
+      const err = await response.text();
+      throw new Error(`iForest error: ${response.status} ${err}`);
+    }
+    const data = await response.json();
+    return data;
+  }
+
+  static async prediccionesParalelo(paraleloId: string) {
+    try {
+      return await DashboardRepository.prediccionesParalelo(paraleloId);
+    } catch {
+      return [];
+    }
+  }
+
+  static async notificarPrediccion(prediccionId: string) {
+    return despacharNotificacion(prediccionId);
+  }
+
+  static async predecirMasivo(periodoId: string, contaminacion = 0.1, umbral = 0.5) {
+    // Get all active paralelos for the period
+    const paralelos = await DashboardRepository.paralelosPrediccion();
+    const paralelosDelPeriodo = paralelos.filter(
+      (p: any) => p.periodoId === periodoId
+    );
+
+    if (paralelosDelPeriodo.length === 0) {
+      return { totalParalelos: 0, totalPredicciones: 0, errores: 0 };
+    }
+
+    let totalPredicciones = 0;
+    let errores = 0;
+
+    for (const paralelo of paralelosDelPeriodo) {
+      try {
+        const result = await this.predecir(paralelo.id, contaminacion, umbral);
+        totalPredicciones += result?.totalPredicciones ?? 0;
+      } catch (err) {
+        console.error(`[PredecirMasivo] Error en paralelo ${paralelo.id}:`, err);
+        errores++;
+      }
+    }
+
+    return {
+      totalParalelos: paralelosDelPeriodo.length,
+      totalPredicciones,
+      errores,
+    };
   }
 
   static generarMockData() {
@@ -141,6 +265,22 @@ export class DashboardService {
       { id: "9", estudianteId: "e9", nombreEstudiante: "CARMEN TORREZ", paralelo: "PAR-D", curso: "DER-PEN-1A", riesgo01: 0.82, creadoEn: new Date(Date.now() - 86400000 * 2).toISOString() },
       { id: "10", estudianteId: "e10", nombreEstudiante: "MIGUEL ANGEL", paralelo: "PAR-C", curso: "SIS-INF-2A", riesgo01: 0.55, creadoEn: new Date(Date.now() - 86400000 * 8).toISOString() },
     ];
+  }
+
+  private static generarMockEstadisticas() {
+    return {
+      totalPredicciones: 1842,
+      distribucionRiesgo: { bajo: 1200, medio: 400, alto: 242 },
+      causasPrincipales: [
+        { feature: "asistencia_pct", contribucion: 0.42 },
+        { feature: "promedio_notas", contribucion: 0.35 },
+        { feature: "materias_perdidas", contribucion: 0.23 },
+      ],
+      actividadReciente: [
+        { fecha: new Date(Date.now() - 3600000).toISOString(), tipo: "entrenamiento", descripcion: "Modelo v20260707_143000 ejecutado" },
+        { fecha: new Date(Date.now() - 86400000).toISOString(), tipo: "prediccion", descripcion: "182 predicciones generadas" },
+      ],
+    };
   }
 
   private static generarMockActividadReciente() {

@@ -42,11 +42,12 @@ export const auditoriaMiddleware = (req: Request, res: Response, next: NextFunct
 
     try {
       const user = (req as any).user;
+      const usuarioId = (res.locals as any).auditoriaUsuarioId ?? user?.id ?? null;
       const accion = `${req.method}_${req.originalUrl?.split("/").filter(Boolean).pop()?.toUpperCase() || "REQUEST"}`;
 
       await db.eventos_auditoria.create({
         data: {
-          usuarioId: user?.id ?? null,
+          usuarioId,
           metodo: req.method,
           ruta: req.originalUrl?.split("?")[0] ?? req.url,
           accion,

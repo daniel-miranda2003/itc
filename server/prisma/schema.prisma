@@ -43,6 +43,7 @@ model alertas_desercion {
   versionModelo String      @db.VarChar(50)
   umbral        Float
   contaminacion Float
+  razones       Json?
   canal         String      @default("email") @db.VarChar(20)
   mensaje       String?
   enviadoEn     DateTime?   @db.Timestamptz(6)
@@ -234,11 +235,15 @@ model estudiantes {
   appContrasenaHash                               String?                @db.VarChar(255)
   appUsuario                                      String?                @unique @db.VarChar(60)
   appTokenFcm                                     String?                @db.VarChar(255)
+  tokenVersion                                    Int                    @default(0)
+  dosFactorHabilitado                             Boolean                @default(false)
+  dosFactorMetodo                                 MetodoDosFactor?
   creadoPor                                       String?                @db.Uuid
   actualizadoPor                                  String?                @db.Uuid
   creadoEn                                        DateTime               @default(now()) @db.Timestamptz(6)
   actualizadoEn                                   DateTime               @db.Timestamptz(6)
   alertas_desercion                               alertas_desercion[]
+  app_notificaciones                              app_notificaciones[]
   asistencias                                     asistencias[]
   calificaciones                                  calificaciones[]
   contactos_estudiante                            contactos_estudiante[]
@@ -368,10 +373,12 @@ model modalidades {
 model modelos_iforest {
   id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   version         String   @unique @db.VarChar(50)
-  caracteristicas String?
-  contaminacion   Float
-  umbral          Float
-  creadoEn        DateTime @default(now()) @db.Timestamptz(6)
+  caracteristicas    String?
+  contaminacion      Float
+  umbral             Float
+  duracionInferencia Float?
+  sincronizadoEn     DateTime? @db.Timestamptz(6)
+  creadoEn           DateTime @default(now()) @db.Timestamptz(6)
   actualizadoEn   DateTime @db.Timestamptz(6)
 
   @@index([creadoEn])
@@ -390,6 +397,23 @@ model notificaciones {
 
   @@index([nivel, creadoEn])
   @@index([titulo])
+}
+
+model app_notificaciones {
+  id            String                        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  estudianteId  String                        @db.Uuid
+  titulo        String                        @db.VarChar(200)
+  mensaje       String
+  nivel         String                        @default("info") @db.VarChar(10)
+  datos         Json?
+  leidoEn       DateTime?                     @db.Timestamptz(6)
+  eliminadoEn   DateTime?                     @db.Timestamptz(6)
+  creadoEn      DateTime                      @default(now()) @db.Timestamptz(6)
+
+  estudiantes   estudiantes                   @relation(fields: [estudianteId], references: [id], onDelete: Cascade)
+
+  @@index([estudianteId, creadoEn])
+  @@index([estudianteId, eliminadoEn])
 }
 
 model paralelos {
@@ -479,6 +503,8 @@ model predicciones_riesgo {
   versionModelo String   @db.VarChar(50)
   umbral        Float
   contaminacion Float
+  razones       Json?
+  variables     Json?
   creadoEn      DateTime @default(now()) @db.Timestamptz(6)
   actualizadoEn DateTime @db.Timestamptz(6)
 

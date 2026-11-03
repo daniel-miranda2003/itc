@@ -37,11 +37,12 @@ const routeNames: Record<string, string> = {
   calificaciones: "Calificaciones",
   "feriados-academicos": "Feriados Académicos",
   configuracion: "Configuración",
-  perfil: "Mi Perfil",
+  perfil: "Perfil",
   sesiones: "Sesiones",
   auditoria: "Auditoría",
   reportes: "Reportes",
   backups: "Respaldos",
+  predicciones: "Alertas Inteligentes",
 };
 
 const reporteTitulos: Record<string, string> = Object.fromEntries(
@@ -107,7 +108,7 @@ const routeActions: Record<string, Record<string, string>> = {
   matricula: {},
   asistencias: {},
   calificaciones: {},
-  configuracion: { perfil: "Mi Perfil" },
+  configuracion: { perfil: "Perfil" },
   perfil: {},
 };
 
@@ -132,20 +133,33 @@ const autoCrumbs = computed<BreadcrumbItem[]>(() => {
 
   if (pathSegments.length === 0 || pathSegments[0] === "inicio") {
     crumbs.push({ label: "Inicio", route: "/inicio" });
-  } else if (pathSegments[0] === "docente-panel") {
-    crumbs.push({ label: "Docente Panel", route: "/docente-panel/inicio" });
+  } else if (pathSegments[0] === "docente") {
+    crumbs.push({ label: "Panel", route: "/docente/inicio" });
     if (pathSegments.length > 1) {
       const docenteRouteNames: Record<string, string> = {
         inicio: "Inicio",
-        cursos: "Mis Cursos",
-        horario: "Mi Horario",
+        cursos: "Cursos",
+        horario: "Horario",
         asistencias: "Asistencias",
         calificaciones: "Calificaciones",
-        perfil: "Mi Perfil",
+        perfil: "Perfil",
       };
       const label = docenteRouteNames[pathSegments[1]];
       if (label) {
-        crumbs.push({ label });
+        crumbs.push(
+          pathSegments.length > 2
+            ? { label, route: `/docente/${pathSegments[1]}` }
+            : { label },
+        );
+      }
+      if (pathSegments[1] === "cursos" && pathSegments[2]) {
+        crumbs.push({
+          label: "Detalle de Paralelo",
+          route: `/docente/cursos/${pathSegments[2]}`,
+        });
+      }
+      if (pathSegments[3] === "estudiantes" && pathSegments[4]) {
+        crumbs.push({ label: "Detalle de Estudiante" });
       }
     }
   } else {
@@ -157,7 +171,6 @@ const autoCrumbs = computed<BreadcrumbItem[]>(() => {
 
     if (pathSegments.length > 1) {
       const action = pathSegments[1];
-      // Special case: /reportes/:tipo → resolve report title
       if (firstSegment === "reportes") {
         const titulo = reporteTitulos[action.toUpperCase().replace(/-/g, "_")];
         if (titulo) crumbs.push({ label: titulo });
@@ -200,7 +213,10 @@ const items = computed(() => props.crumbs || autoCrumbs.value);
       >
         {{ crumb.label }}
       </router-link>
-      <span v-else class="breadcrumb-current">
+      <span v-else-if="index === items.length - 1" class="breadcrumb-current">
+        {{ crumb.label }}
+      </span>
+      <span v-else class="breadcrumb-muted">
         {{ crumb.label }}
       </span>
       <ChevronRight
@@ -300,6 +316,17 @@ const items = computed(() => props.crumbs || autoCrumbs.value);
   padding: 3px 10px;
   border-radius: 7px;
   background: #f3f4f6;
+}
+
+.breadcrumb-muted {
+  font-size: 14px;
+  font-weight: 600;
+  color: #6b7280;
+  padding: 3px 8px;
+}
+
+.dark .breadcrumb-muted {
+  color: #9ca3af;
 }
 
 .dark .breadcrumb-current {

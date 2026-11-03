@@ -1,6 +1,6 @@
 import { Request, Response, NextFunction } from "express";
 import { AuthService } from "@/modules/auth/auth.service";
-import { loginDto, verificarMfaDto, activarMfaDto, cambiarPasswordDto, setupInicialDto, toggleMfaDto, reenviarCodigoDto, desactivarMfaDto } from "@/modules/auth/auth.dto";
+import { loginDto, verificarMfaDto, activarMfaDto, cambiarPasswordDto, setupInicialDto, toggleMfaDto, reenviarCodigoDto, desactivarMfaDto, forgotPasswordCheckEmailDto, forgotPasswordSendCodeDto, forgotPasswordVerifyCodeDto, forgotPasswordResetDto } from "@/modules/auth/auth.dto";
 import { ok, badRequest } from "@/utils/response";
 import { env } from "@/config/env";
 import { db } from "@/config/db";
@@ -14,6 +14,8 @@ export class AuthController {
       const ip = req.ip || req.socket.remoteAddress;
       const agenteUsuario = req.headers["user-agent"];
       const result = await AuthService.login(data, ip, agenteUsuario);
+
+      res.locals.auditoriaUsuarioId = result.usuario.id;
 
       if ("requiereMfa" in result && result.requiereMfa) {
         res.json({
@@ -62,6 +64,7 @@ export class AuthController {
       if (token) {
         try {
           const decoded = jwt.verify(token, env.JWT_SECRET) as any;
+          if (decoded?.id) res.locals.auditoriaUsuarioId = decoded.id;
           if (decoded?.sid) {
             await db.sesiones_login.update({
               where: { id: decoded.sid },
@@ -117,6 +120,7 @@ export class AuthController {
       }
 
       const result = await AuthService.refresh(decoded.id, decoded.rol, decoded.tipo, decoded.sid);
+      res.locals.auditoriaUsuarioId = decoded.id;
       res.cookie("jwt", result.token, {
         httpOnly: true,
         secure: env.COOKIE_SECURE,
@@ -136,6 +140,7 @@ export class AuthController {
       const ip = req.ip || req.socket.remoteAddress;
       const agenteUsuario = req.headers["user-agent"];
       const result = await AuthService.verificarMfa(data.tokenTemporal, data.codigo, ip, agenteUsuario);
+      res.locals.auditoriaUsuarioId = result.usuario.id;
 
       res.cookie("jwt", result.token, {
         httpOnly: true,
@@ -276,6 +281,78 @@ export class AuthController {
     }
   }
 
+  static async forgotPasswordCheckEmail(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const data = forgotPasswordCheckEmailDto.parse(req.body);
+      const result = await AuthService.forgotPasswordCheckEmail(data);
+      if (!result.existe) {
+        ok(res, { existe: false }, "Si el correo está registrado, recibirás un código");
+        return;
+      }
+      ok(res, { existe: true, tokenTemporal: result.tokenTemporal, nombre: result.nombre }, "Correo encontrado");
+    } catch (error: any) {
+      if (error.name === "ZodError") {
+        res.status(400).json({ success: false, message: "Datos inválidos", errors: error.errors });
+        return;
+      }
+      next(error);
+    }
+  }
+
+  static async forgotPasswordSendCode(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const { tokenTemporal } = forgotPasswordSendCodeDto.parse(req.body);
+      await AuthService.forgotPasswordSendCode(tokenTemporal);
+      ok(res, null, "Código enviado al correo");
+    } catch (error: any) {
+      if (error.name === "ZodError") {
+        res.status(400).json({ success: false, message: "Datos inválidos", errors: error.errors });
+        return;
+      }
+      if (error.message.includes("Token")) {
+        badRequest(res, error.message);
+      } else {
+        next(error);
+      }
+    }
+  }
+
+  static async forgotPasswordVerifyCode(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const data = forgotPasswordVerifyCodeDto.parse(req.body);
+      const result = await AuthService.forgotPasswordVerifyCode(data.tokenTemporal, data.codigo);
+      ok(res, { tokenTemporal: result.tokenTemporal }, "Código verificado");
+    } catch (error: any) {
+      if (error.name === "ZodError") {
+        res.status(400).json({ success: false, message: "Datos inválidos", errors: error.errors });
+        return;
+      }
+      if (error.message.includes("Token") || error.message.includes("Código") || error.message.includes("intentos") || error.message.includes("código")) {
+        badRequest(res, error.message);
+      } else {
+        next(error);
+      }
+    }
+  }
+
+  static async forgotPasswordReset(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const data = forgotPasswordResetDto.parse(req.body);
+      const result = await AuthService.forgotPasswordReset(data.tokenTemporal, data.contrasenaNueva);
+      ok(res, null, result.message);
+    } catch (error: any) {
+      if (error.name === "ZodError") {
+        res.status(400).json({ success: false, message: "Datos inválidos", errors: error.errors });
+        return;
+      }
+      if (error.message.includes("Token")) {
+        badRequest(res, error.message);
+      } else {
+        next(error);
+      }
+    }
+  }
+
   static async completarSetup(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
       const data = setupInicialDto.parse(req.body);
@@ -287,6 +364,8 @@ export class AuthController {
       const ip = req.ip || req.socket.remoteAddress;
       const agenteUsuario = req.headers["user-agent"];
       const result = await AuthService.completarSetup(tokenTemporal, { ...data, activarMfa: data.activarMfa }, ip, agenteUsuario);
+
+      if (!("requiereMfa" in result)) res.locals.auditoriaUsuarioId = result.usuario.id;
 
       if ("requiereMfa" in result && result.requiereMfa) {
         res.json({

@@ -47,7 +47,6 @@ const {
   retryBackup,
   cleanupOld,
 } = useBackups();
-import PermisoBadge from "@/shared/components/PermisoBadge.vue";
 const { can } = usePermiso();
 
 const createDialog = ref<InstanceType<typeof CreateBackupDialog> | null>(null);
@@ -222,7 +221,6 @@ onMounted(() => {
         >
           <template #icon><Plus class="w-5 h-5 mr-2" /></template>
         </Button>
-        <PermisoBadge v-else />
       </div>
     </header>
 

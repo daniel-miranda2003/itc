@@ -37,7 +37,7 @@ export const authService = {
   completarSetup: async (
     tokenTemporal: string,
     data: {
-      contrasena?: string;
+      contrasenaNueva: string;
       activarMfa?: boolean;
     },
   ): Promise<LoginResponse> => {
@@ -106,5 +106,35 @@ export const authService = {
     } catch {
       return false;
     }
+  },
+  forgotPasswordCheckEmail: async (
+    correo: string,
+  ): Promise<{ existe: boolean; tokenTemporal?: string; nombre?: string }> => {
+    const response = await apiClient.post("/auth/forgot-password/check-email", {
+      correo,
+    });
+    return response.data.data;
+  },
+  forgotPasswordSendCode: async (tokenTemporal: string): Promise<void> => {
+    await apiClient.post("/auth/forgot-password/send-code", { tokenTemporal });
+  },
+  forgotPasswordVerifyCode: async (
+    tokenTemporal: string,
+    codigo: string,
+  ): Promise<{ tokenTemporal: string }> => {
+    const response = await apiClient.post("/auth/forgot-password/verify-code", {
+      tokenTemporal,
+      codigo,
+    });
+    return response.data.data;
+  },
+  forgotPasswordReset: async (
+    tokenTemporal: string,
+    contrasenaNueva: string,
+  ): Promise<void> => {
+    await apiClient.post("/auth/forgot-password/reset", {
+      tokenTemporal,
+      contrasenaNueva,
+    });
   },
 };

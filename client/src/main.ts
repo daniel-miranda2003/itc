@@ -38,7 +38,7 @@ app
   .use(ToastService)
   .use(ConfirmationService)
   .use(PrimeVue, {
-    ripple: true,
+    ripple: false,
     theme: {
       preset: NavyPreset,
       options: {

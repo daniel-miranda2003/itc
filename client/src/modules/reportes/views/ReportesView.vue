@@ -11,19 +11,17 @@ import CatalogoReportes from "@/modules/reportes/components/CatalogoReportes.vue
         <h1
           class="text-3xl font-black text-gray-900 dark:text-white tracking-tight"
         >
-          Reportes de Cierre de Gestión
+          Reportes
         </h1>
-        <p class="text-gray-500 dark:text-gray-400 font-medium mt-1">
-          Genere, visualice y exporte los reportes oficiales correspondientes al
-          cierre de la gestión académica del ITC.
-        </p>
+      <p class="text-gray-500 dark:text-gray-400 font-medium mt-1">
+        Documentos oficiales de la gestión académica. Seleccione un reporte para
+        configurarlo y exportarlo.
+      </p>
       </div>
     </header>
 
-    <div class="table-list-card">
-      <div class="p-5">
-        <CatalogoReportes />
-      </div>
+    <div class="table-list-card overflow-hidden">
+      <CatalogoReportes />
     </div>
   </div>
 </template>

@@ -96,7 +96,7 @@ const formatFecha = (raw?: string) => {
                 : 'bg-gray-100 dark:bg-[#222] border border-gray-200 dark:border-[#333] text-gray-400'
             "
           >
-            {{ (estudiante?.apellido?.charAt(0) ?? "E").toUpperCase() }}
+            {{ ((estudiante?.apellido?.charAt(0) ?? '') + (estudiante?.nombre?.charAt(0) ?? '')).toUpperCase() || 'E' }}
           </div>
           <div>
             <h2

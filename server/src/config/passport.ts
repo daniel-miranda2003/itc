@@ -36,8 +36,12 @@ passport.use(
         const docente = await db.docentes.findUnique({
           where: { id: jwtPayload.id },
         });
-        if (docente) {
-          return done(null, { ...docente, tipo: "docente", rol: { nombre: "DOCENTE" } } as any);
+        if (docente && docente.estado) {
+          return done(null, {
+            ...docente,
+            tipo: "docente",
+            rol: { nombre: "DOCENTE" },
+          } as any);
         }
         return done(null, false);
       }
@@ -48,6 +52,7 @@ passport.use(
           roles: {
             include: {
               permisos: {
+                where: { estado: true },
                 select: {
                   nombre: true,
                   modulo: true,
@@ -57,7 +62,7 @@ passport.use(
           },
         },
       });
-      if (user) {
+      if (user && user.estado && user.roles?.estado) {
         return done(null, { ...user, tipo: "usuario" } as any);
       }
       return done(null, false);

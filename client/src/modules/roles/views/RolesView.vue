@@ -33,7 +33,6 @@ import { estadoChips } from "@/shared/constants/table";
 import { rolService } from "@/modules/roles/services/rolService";
 import type { Rol, RolForm } from "@/modules/roles/types";
 import { usePermisos } from "@/modules/permisos/composables/usePermisos";
-import PermisoBadge from "@/shared/components/PermisoBadge.vue";
 import { usePermiso } from "@/shared/composables/usePermiso";
 const toast = useToast();
 const { roles, loading, lazyParams, isTableView, fetchRoles, onSort } =
@@ -257,11 +256,6 @@ const summaryMetrics = computed(() => {
             Administracion de perfiles y accesos.
           </p>
         </div>
-        <PermisoBadge
-          v-if="
-            !can('roles:crear') && !can('roles:editar') && !can('roles:estado')
-          "
-        />
       </div>
 
       <div class="flex items-center gap-3">
@@ -301,7 +295,6 @@ const summaryMetrics = computed(() => {
         >
           <template #icon><Plus class="w-5 h-5 mr-2" /></template>
         </Button>
-        <PermisoBadge v-else />
       </div>
     </header>
 

@@ -76,38 +76,43 @@ export function useCursos() {
   const loadFilterOptions = async () => {
     loadingFilters.value = true;
     try {
-      const [perRes, progRes, aulRes, docRes] = await Promise.all([
+      const [perRes, progRes, aulRes, docRes] = await Promise.allSettled([
         cursoService.getPeriodos(),
         cursoService.getProgramas(),
         cursoService.getAulas(),
         cursoService.getDocentes(""),
       ]);
 
-      periodos.value = (Array.isArray(perRes.data) ? perRes.data : []).map(
-        (p: FilterOption) => ({ id: p.id, nombre: p.nombre }),
-      );
-      programas.value = (Array.isArray(progRes.data) ? progRes.data : []).map(
-        (p: FilterOption) => ({ id: p.id, nombre: p.nombre }),
-      );
-      aulas.value = (Array.isArray(aulRes.data) ? aulRes.data : []).map(
-        (a: FilterOption) => ({
-          id: a.id,
-          nombre: a.nombre,
-          codigo: a.codigo,
-        }),
-      );
-      const rawDocentes = Array.isArray(docRes.data) ? docRes.data : [];
+      periodos.value =
+        perRes.status === "fulfilled" && Array.isArray(perRes.value.data)
+          ? perRes.value.data.map((p: FilterOption) => ({
+              id: p.id,
+              nombre: p.nombre,
+            }))
+          : [];
+      programas.value =
+        progRes.status === "fulfilled" && Array.isArray(progRes.value.data)
+          ? progRes.value.data.map((p: FilterOption) => ({
+              id: p.id,
+              nombre: p.nombre,
+            }))
+          : [];
+      aulas.value =
+        aulRes.status === "fulfilled" && Array.isArray(aulRes.value.data)
+          ? aulRes.value.data.map((a: FilterOption) => ({
+              id: a.id,
+              nombre: a.nombre,
+              codigo: a.codigo,
+            }))
+          : [];
+      const rawDocentes =
+        docRes.status === "fulfilled" && Array.isArray(docRes.value.data)
+          ? docRes.value.data
+          : [];
       docentes.value = rawDocentes.map((d: any) => ({
         id: d.id,
         nombre: `${d.nombre} ${d.apellido}`,
       }));
-    } catch {
-      toast.add({
-        severity: "error",
-        summary: "Error",
-        detail: "Error al cargar opciones de filtro",
-        life: 3000,
-      });
     } finally {
       loadingFilters.value = false;
     }

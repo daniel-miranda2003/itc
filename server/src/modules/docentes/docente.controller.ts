@@ -5,6 +5,7 @@ import {
   updateDocenteDto,
   bulkDisableDto,
 } from "@/modules/docentes/docente.dto";
+import { respondError } from "@/utils/app-error";
 
 export class DocenteController {
   static async getAll(req: Request, res: Response) {
@@ -19,8 +20,8 @@ export class DocenteController {
       });
 
       res.json({ success: true, data: result });
-    } catch (error: any) {
-      res.status(500).json({ success: false, message: error.message });
+    } catch (error) {
+      respondError(res, error, "obtener docentes");
     }
   }
 
@@ -54,11 +55,8 @@ export class DocenteController {
           totalPages: result.totalPages,
         },
       });
-    } catch (error: any) {
-      res.status(500).json({
-        success: false,
-        message: error.message || "Error al obtener docentes",
-      });
+    } catch (error) {
+      respondError(res, error, "listar docentes");
     }
   }
 
@@ -72,11 +70,8 @@ export class DocenteController {
         success: true,
         data: docente,
       });
-    } catch (error: any) {
-      res.status(404).json({
-        success: false,
-        message: error.message || "Docente no encontrado",
-      });
+    } catch (error) {
+      respondError(res, error, "obtener docente");
     }
   }
 
@@ -90,11 +85,8 @@ export class DocenteController {
         success: true,
         data: detalle,
       });
-    } catch (error: any) {
-      res.status(404).json({
-        success: false,
-        message: error.message || "Docente no encontrado",
-      });
+    } catch (error) {
+      respondError(res, error, "obtener detalle del docente");
     }
   }
 
@@ -102,26 +94,18 @@ export class DocenteController {
     try {
       const createDocenteData = createDocenteDto.parse(req.body);
 
-      const result = await DocenteService.create(createDocenteData, (req as any).user?.id);
+      const result = await DocenteService.create(
+        createDocenteData,
+        (req as any).user?.id,
+      );
 
       res.status(201).json({
         success: true,
         data: result.docente,
         message: "Docente creado exitosamente",
       });
-    } catch (error: any) {
-      console.error("Docente Create Controller Error:", error);
-      if (error.name === "ZodError") {
-        return res.status(400).json({
-          success: false,
-          message: "Error de validación en el formulario",
-          errors: error.errors,
-        });
-      }
-      res.status(500).json({
-        success: false,
-        message: error.message || "Error al crear docente",
-      });
+    } catch (error) {
+      respondError(res, error, "crear docente");
     }
   }
 
@@ -141,19 +125,8 @@ export class DocenteController {
         data: docente,
         message: "Docente actualizado exitosamente",
       });
-    } catch (error: any) {
-      console.error("Docente Update Controller Error:", error);
-      if (error.name === "ZodError") {
-        return res.status(400).json({
-          success: false,
-          message: "Error de validación en los datos",
-          errors: error.errors,
-        });
-      }
-      res.status(error.message.includes("encontrado") ? 404 : 500).json({
-        success: false,
-        message: error.message || "Error al actualizar docente",
-      });
+    } catch (error) {
+      respondError(res, error, "actualizar docente");
     }
   }
 
@@ -168,11 +141,8 @@ export class DocenteController {
         data: result,
         message: "Docente eliminado exitosamente",
       });
-    } catch (error: any) {
-      res.status(500).json({
-        success: false,
-        message: error.message || "Error al eliminar docente",
-      });
+    } catch (error) {
+      respondError(res, error, "eliminar docente");
     }
   }
 
@@ -187,19 +157,8 @@ export class DocenteController {
         data: result,
         message: "Docentes deshabilitados exitosamente",
       });
-    } catch (error: any) {
-      if (error.errors) {
-        res.status(400).json({
-          success: false,
-          message: "Error de validación",
-          errors: error.errors,
-        });
-      } else {
-        res.status(500).json({
-          success: false,
-          message: error.message || "Error al deshabilitar docentes",
-        });
-      }
+    } catch (error) {
+      respondError(res, error, "deshabilitar docentes");
     }
   }
 }

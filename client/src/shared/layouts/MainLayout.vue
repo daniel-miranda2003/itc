@@ -32,7 +32,6 @@ import {
   Radio,
   ShieldAlert,
   FileText,
-  UserCircle,
   HardDrive,
 } from "lucide-vue-next";
 import Menu from "primevue/menu";
@@ -116,29 +115,21 @@ const menuItems = ref([
   {
     icon: Briefcase,
     label: "Docentes",
-    isAccordion: true,
-    isOpen: false,
-    anyPermiso: ["docentes:listar", "panel_docente:listar"],
-    subItems: [
-      {
-        icon: GraduationCap,
-        label: "Docentes",
-        route: "/docentes",
-        permiso: "docentes:listar",
-      },
-      {
-        icon: UserCircle,
-        label: "Panel Docente",
-        route: "/docentes/panel",
-        permiso: "panel_docente:listar",
-      },
-    ],
+    route: "/docentes",
+    permiso: "docentes:listar",
   },
 
   {
     isSection: true,
     label: "Plan Academico",
-    anyPermiso: ["cursos:listar", "periodos_academicos:listar", "modalidades:listar", "programas:listar", "aulas:listar", "feriados_academicos:listar"],
+    anyPermiso: [
+      "cursos:listar",
+      "periodos_academicos:listar",
+      "modalidades:listar",
+      "programas:listar",
+      "aulas:listar",
+      "feriados_academicos:listar",
+    ],
   },
   {
     icon: CalendarDays,
@@ -220,9 +211,21 @@ const menuItems = ref([
   },
   {
     icon: FileText,
-    label: "Reportes Cierre",
+    label: "Reportes",
     route: "/reportes",
     permiso: "reportes:listar",
+  },
+
+  {
+    isSection: true,
+    label: "Alertas Inteligentes",
+    anyPermiso: ["dashboard:listar"],
+  },
+  {
+    icon: ShieldAlert,
+    label: "Alertas",
+    route: "/predicciones",
+    permiso: "dashboard:listar",
   },
 
   {
@@ -310,7 +313,7 @@ const toggleAccordion = (item: any) => {
 const profileMenu = ref();
 const profileItems = ref([
   {
-    label: "Mi Perfil",
+    label: "Perfil",
     icon: "pi pi-user",
     command: () => router.push("/perfil"),
   },
@@ -369,7 +372,6 @@ onUnmounted(() => {
         isSidebarOpen ? 'w-72' : 'w-20',
       ]"
     >
-      <!-- Logo con icono -->
       <div
         class="h-20 flex items-center justify-center px-4 border-b border-gray-100 dark:border-[#222]"
       >
@@ -444,7 +446,6 @@ onUnmounted(() => {
             </div>
           </router-link>
 
-          <!-- Accordion group -->
           <div v-else class="flex flex-col mb-2">
             <button
               @click="toggleAccordion(item)"

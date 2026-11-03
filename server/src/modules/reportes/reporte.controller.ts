@@ -144,4 +144,25 @@ export class ReporteController {
       res.status(400).json({ success: false, message: msg });
     }
   }
+
+  static async getRiesgoPdf(req: Request, res: Response) {
+    try {
+      const { periodoId } = req.query as Record<string, string>;
+      periodoIdSchema.parse(periodoId);
+
+      const pdfBuffer = await ReporteService.generarPdfRiesgo(periodoId);
+
+      res.setHeader("Content-Type", "application/pdf");
+      res.setHeader(
+        "Content-Disposition",
+        `attachment; filename="riesgo-desercion-${periodoId.slice(0, 8)}.pdf"`,
+      );
+      res.setHeader("Content-Length", pdfBuffer.length);
+      res.end(pdfBuffer);
+    } catch (error) {
+      const msg =
+        error instanceof Error ? error.message : "Error al generar PDF";
+      res.status(400).json({ success: false, message: msg });
+    }
+  }
 }

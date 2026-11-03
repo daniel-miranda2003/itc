@@ -807,7 +807,6 @@ const getConflictosItem = (h: Horario) => {
           {{ horaError }}
         </div>
 
-        <!-- Aula -->
         <div class="flex flex-col gap-2">
           <label
             class="text-[10px] font-black text-gray-400 uppercase tracking-[0.2em] ml-1"

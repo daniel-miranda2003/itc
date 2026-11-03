@@ -36,8 +36,10 @@ jest.mock("bcryptjs", () => ({
 
 jest.mock("@/config/env", () => ({
   env: {
-    JWT_SECRET: "test-jwt-secret-key-must-be-at-least-64-characters-long-for-security-reasons-here",
-    TEMP_TOKEN_SECRET: "test-temp-token-secret-must-be-at-least-64-characters-long-for-security-reasons",
+    JWT_SECRET:
+      "test-jwt-secret-key-must-be-at-least-64-characters-long-for-security-reasons-here",
+    TEMP_TOKEN_SECRET:
+      "test-temp-token-secret-must-be-at-least-64-characters-long-for-security-reasons",
     JWT_EXPIRES_IN: "4h",
     BCRYPT_SALT_ROUNDS: 10,
   },
@@ -62,9 +64,9 @@ describe("AuthService", () => {
       (db.usuarios.findUnique as jest.Mock).mockResolvedValue(null);
       (db.docentes.findUnique as jest.Mock).mockResolvedValue(null);
 
-      await expect(
-        AuthService.login(loginData),
-      ).rejects.toThrow("Credenciales incorrectas");
+      await expect(AuthService.login(loginData)).rejects.toThrow(
+        "Credenciales incorrectas",
+      );
     });
 
     it("should throw error for disabled user", async () => {
@@ -76,9 +78,9 @@ describe("AuthService", () => {
         nombreUsuario: "admin",
       });
 
-      await expect(
-        AuthService.login(loginData),
-      ).rejects.toThrow("Credenciales incorrectas");
+      await expect(AuthService.login(loginData)).rejects.toThrow(
+        "Credenciales incorrectas",
+      );
     });
 
     it("should return user with token on successful login", async () => {
@@ -93,6 +95,7 @@ describe("AuthService", () => {
         roles: {
           id: "role-1",
           nombre: "ADMINISTRADOR",
+          estado: true,
           permisos: [{ nombre: "USUARIOS_LEER", modulo: "USUARIOS" }],
         },
         imagen: null,
@@ -121,7 +124,7 @@ describe("AuthService", () => {
         nombreUsuario: "admin",
         dosFactorHabilitado: true,
         contrasenaCambiadaEn: new Date(),
-        roles: { id: "role-1", nombre: "ADMINISTRADOR" },
+        roles: { id: "role-1", nombre: "ADMINISTRADOR", estado: true },
       };
 
       (db.usuarios.findUnique as jest.Mock).mockResolvedValue(mockUser);
@@ -143,7 +146,7 @@ describe("AuthService", () => {
         nombreUsuario: "admin",
         dosFactorHabilitado: false,
         contrasenaCambiadaEn: null,
-        roles: { id: "role-1", nombre: "ADMINISTRADOR" },
+        roles: { id: "role-1", nombre: "ADMINISTRADOR", estado: true },
       };
 
       (db.usuarios.findUnique as jest.Mock).mockResolvedValue(mockUser);
@@ -163,7 +166,12 @@ describe("AuthService", () => {
         finalizadaEn: null,
       });
 
-      const result = await AuthService.refresh("user-1", "ADMINISTRADOR", "usuario", "session-1");
+      const result = await AuthService.refresh(
+        "user-1",
+        "ADMINISTRADOR",
+        "usuario",
+        "session-1",
+      );
 
       expect(result).toHaveProperty("token");
     });
@@ -272,7 +280,11 @@ describe("AuthService", () => {
       (db.usuarios.findUnique as jest.Mock).mockResolvedValue(mockUser);
       (bcrypt.compare as jest.Mock).mockResolvedValue(true);
 
-      const result = await AuthService.desactivarMfa("user-1", "usuario", "MyPass123");
+      const result = await AuthService.desactivarMfa(
+        "user-1",
+        "usuario",
+        "MyPass123",
+      );
 
       expect(result.message).toBe("MFA desactivado exitosamente");
     });

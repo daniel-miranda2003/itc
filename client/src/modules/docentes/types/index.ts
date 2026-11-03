@@ -122,6 +122,9 @@ export interface ActividadDetalle {
   paraleloId: string;
   paraleloNombre: string;
   paraleloCodigo: string;
+  cursoId: string;
+  cursoNombre: string;
+  periodo: string;
   calificacionesCount: number;
 }
 

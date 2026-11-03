@@ -1,0 +1,28 @@
+{
+  "name": "itc-e2e-demo-defensa",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "preflight": "tsx src/preflight.ts",
+    "abrir-nomina": "tsx src/abrir-nomina.ts",
+    "restaurar-nomina": "tsx src/abrir-nomina.ts --restore",
+    "flutter:serve": "tsx src/serve-flutter-web.ts",
+    "demo": "playwright test demo-defensa.spec.ts --project=demo",
+    "demo:fast": "cross-env SLOW_MO=200 playwright test demo-defensa.spec.ts --project=demo",
+    "demo:01": "cross-env DEMO_FASES=admin playwright test 01-admin.spec.ts --project=demo",
+    "demo:02": "cross-env DEMO_FASES=secretaria playwright test 02-secretaria.spec.ts --project=demo",
+    "demo:03": "cross-env DEMO_FASES=docente playwright test 03-docente.spec.ts --project=demo",
+    "demo:04": "cross-env DEMO_FASES=gerente playwright test 04-gerente-ml.spec.ts --project=demo",
+    "demo:4videos": "cross-env DEMO_FASES=admin,secretaria,docente,gerente playwright test 01-admin.spec.ts 02-secretaria.spec.ts 03-docente.spec.ts 04-gerente-ml.spec.ts --project=demo",
+    "report": "playwright show-report"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.55.0",
+    "@types/node": "^22.10.0",
+    "tsx": "^4.20.0",
+    "typescript": "^5.9.0",
+    "cross-env": "^10.1.0"
+  }
+}

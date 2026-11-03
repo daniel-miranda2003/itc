@@ -3,6 +3,8 @@ import { authService } from "@/modules/auth/services/authService";
 import { useRouter } from "vue-router";
 import { useToast } from "primevue/usetoast";
 import { useAuthStore } from "@/modules/auth/stores/authStore";
+import { getStartRoute } from "@/modules/auth/utils/startRoute";
+import { usePasswordValidation } from "@/shared/composables/usePasswordValidation";
 
 export function useAuth() {
   const router = useRouter();
@@ -13,11 +15,19 @@ export function useAuth() {
   const errorMessage = ref("");
   const rememberMe = ref(false);
 
-  const step = ref<"login" | "mfa" | "setup">("login");
+  const step = ref<"login" | "mfa" | "setup" | "forgot-email" | "forgot-code" | "forgot-reset">("login");
   const mfaCodigo = ref("");
   const setupPassword = ref("");
+  const setupPasswordRules = usePasswordValidation(setupPassword);
   const activarMfaSetup = ref(false);
   const reenviando = ref(false);
+
+  const forgotEmail = ref("");
+  const forgotToken = ref("");
+  const forgotNombre = ref("");
+  const forgotCodigo = ref("");
+  const forgotNewPassword = ref("");
+  const forgotConfirmPassword = ref("");
 
   const handleLogin = async () => {
     try {
@@ -121,6 +131,10 @@ export function useAuth() {
   };
 
   const handleCompletarSetup = async () => {
+    if (!setupPasswordRules.isValid.value) {
+      errorMessage.value = "La nueva contraseña no cumple los requisitos";
+      return;
+    }
     try {
       isLoading.value = true;
       errorMessage.value = "";
@@ -128,7 +142,7 @@ export function useAuth() {
       const response = await authService.completarSetup(
         authStore.tokenTemporal!,
         {
-          contrasena: setupPassword.value || undefined,
+          contrasenaNueva: setupPassword.value,
           activarMfa: activarMfaSetup.value,
         },
       );
@@ -159,12 +173,140 @@ export function useAuth() {
     }
   };
 
+  const handleForgotPasswordCheckEmail = async () => {
+    try {
+      isLoading.value = true;
+      errorMessage.value = "";
+      const result = await authService.forgotPasswordCheckEmail(forgotEmail.value);
+      if (result.existe && result.tokenTemporal) {
+        forgotToken.value = result.tokenTemporal;
+        forgotNombre.value = result.nombre || "";
+        step.value = "forgot-code";
+        forgotCodigo.value = "";
+        await authService.forgotPasswordSendCode(forgotToken.value);
+        toast.add({
+          severity: "success",
+          summary: "Código enviado",
+          detail: "Hemos enviado un código de recuperación a tu correo",
+          life: 3000,
+        });
+      } else {
+        errorMessage.value = "Si el correo está registrado, recibirás un código";
+      }
+    } catch (error: any) {
+      const msg =
+        error.response?.data?.message ||
+        error.message ||
+        "Ocurrió un error al verificar el correo";
+      errorMessage.value = msg;
+    } finally {
+      isLoading.value = false;
+    }
+  };
+
+  const handleForgotPasswordVerifyCode = async () => {
+    try {
+      isLoading.value = true;
+      errorMessage.value = "";
+      const result = await authService.forgotPasswordVerifyCode(
+        forgotToken.value,
+        forgotCodigo.value,
+      );
+      forgotToken.value = result.tokenTemporal;
+      step.value = "forgot-reset";
+      forgotNewPassword.value = "";
+      forgotConfirmPassword.value = "";
+    } catch (error: any) {
+      const msg =
+        error.response?.data?.message ||
+        error.message ||
+        "Código inválido";
+      errorMessage.value = msg;
+      forgotCodigo.value = "";
+    } finally {
+      isLoading.value = false;
+    }
+  };
+
+  const handleForgotPasswordReset = async () => {
+    try {
+      isLoading.value = true;
+      errorMessage.value = "";
+      if (forgotNewPassword.value !== forgotConfirmPassword.value) {
+        errorMessage.value = "Las contraseñas no coinciden";
+        return;
+      }
+      await authService.forgotPasswordReset(
+        forgotToken.value,
+        forgotNewPassword.value,
+      );
+      toast.add({
+        severity: "success",
+        summary: "Éxito",
+        detail: "Contraseña actualizada. Inicia sesión con tu nueva contraseña",
+        life: 4000,
+      });
+      goToLogin();
+    } catch (error: any) {
+      const msg =
+        error.response?.data?.message ||
+        error.message ||
+        "Error al restablecer la contraseña";
+      errorMessage.value = msg;
+    } finally {
+      isLoading.value = false;
+    }
+  };
+
+  const handleForgotPasswordResendCode = async () => {
+    try {
+      reenviando.value = true;
+      await authService.forgotPasswordSendCode(forgotToken.value);
+      toast.add({
+        severity: "success",
+        summary: "Enviado",
+        detail: "Se ha enviado un nuevo código a tu correo",
+        life: 3000,
+      });
+    } catch (error: any) {
+      const msg = error.response?.data?.message || "Error al reenviar código";
+      toast.add({
+        severity: "error",
+        summary: "Error",
+        detail: msg,
+        life: 3000,
+      });
+    } finally {
+      reenviando.value = false;
+    }
+  };
+
+  const goToLogin = () => {
+    step.value = "login";
+    errorMessage.value = "";
+    forgotEmail.value = "";
+    forgotToken.value = "";
+    forgotNombre.value = "";
+    forgotCodigo.value = "";
+    forgotNewPassword.value = "";
+    forgotConfirmPassword.value = "";
+  };
+
+  const goToForgotPassword = () => {
+    step.value = "forgot-email";
+    errorMessage.value = "";
+    forgotEmail.value = "";
+  };
+
   const redirectUser = (tipo: string) => {
     if (tipo === "docente") {
-      router.push("/docente-panel/inicio");
-    } else {
-      router.push("/inicio");
+      router.push("/docente/inicio");
+      return;
     }
+
+    const authStore = useAuthStore();
+    const user = authStore.currentUser;
+    router.push(getStartRoute(user?.permisos, user?.rol?.nombre));
   };
 
   return {
@@ -182,5 +324,16 @@ export function useAuth() {
     handleVerificarMfa,
     handleReenviarCodigo,
     handleCompletarSetup,
+    forgotEmail,
+    forgotNombre,
+    forgotCodigo,
+    forgotNewPassword,
+    forgotConfirmPassword,
+    handleForgotPasswordCheckEmail,
+    handleForgotPasswordVerifyCode,
+    handleForgotPasswordReset,
+    handleForgotPasswordResendCode,
+    goToLogin,
+    goToForgotPassword,
   };
 }

@@ -32,7 +32,7 @@ import FilterChips from "@/shared/components/table/FilterChips.vue";
 import StatusPill from "@/shared/components/table/StatusPill.vue";
 import EntityCell from "@/shared/components/table/EntityCell.vue";
 import RowsPerPage from "@/shared/components/table/RowsPerPage.vue";
-import PermisoBadge from "@/shared/components/PermisoBadge.vue";
+import RowActions from "@/shared/components/table/RowActions.vue";
 import { usePermiso } from "@/shared/composables/usePermiso";
 const router = useRouter();
 const { can } = usePermiso();
@@ -196,7 +196,6 @@ const executeToggleStatus = async () => {
         >
           <template #icon><Plus class="w-5 h-5 mr-2" /></template>
         </Button>
-        <PermisoBadge v-else />
       </div>
     </header>
 
@@ -330,7 +329,7 @@ const executeToggleStatus = async () => {
             <Column field="apellido" header="Estudiante" sortable>
               <template #body="slotProps">
                 <EntityCell
-                  :initial="slotProps.data.apellido"
+                  :initial="`${slotProps.data.apellido?.charAt(0) || ''}${slotProps.data.nombre?.charAt(0) || ''}`"
                   :title="`${slotProps.data.apellido} ${slotProps.data.segundoApellido} ${slotProps.data.nombre}`"
                   :subtitles="[
                     slotProps.data.ci
@@ -338,6 +337,7 @@ const executeToggleStatus = async () => {
                       : '',
                   ]"
                   :row-index="slotProps.index"
+                  :active="slotProps.data.estado"
                 />
               </template>
             </Column>
@@ -392,29 +392,15 @@ const executeToggleStatus = async () => {
                 }}</span>
               </template>
             </Column>
-            <Column header="" headerStyle="width: 10rem; text-align: right">
+            <Column header="" headerStyle="width: 7.5rem; text-align: right">
               <template #body="slotProps">
                 <div class="flex items-center gap-1 justify-end">
-                  <PermisoBadge
-                    v-if="!can('estudiantes:ver') && can('estudiantes:listar')" />
-                  <button
-                    v-if="can('estudiantes:ver')"
-                    @click.stop="viewEstudiante(slotProps.data)"
-                    class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-gray-100 dark:bg-[#222] text-gray-700 dark:text-gray-300 text-xs font-black hover:bg-gray-200 dark:hover:bg-[#333] transition-colors border border-gray-200 dark:border-[#2a2a2a]"
-                  >
-                    <Eye class="w-3.5 h-3.5 shrink-0" />
-                    <span>Ver</span>
-                  </button>
-                  <PermisoBadge
-                    v-if="!can('estudiantes:editar') && can('estudiantes:listar')" />
-                  <button
-                    v-if="can('estudiantes:editar')"
-                    @click.stop="editEstudiante(slotProps.data)"
-                    class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-gray-900 dark:bg-white text-white dark:text-gray-900 text-xs font-black hover:opacity-80 transition-opacity border border-transparent"
-                  >
-                    <Edit2 class="w-3.5 h-3.5 shrink-0" />
-                    <span>Editar</span>
-                  </button>
+                  <RowActions
+                    :showView="can('estudiantes:ver')"
+                    :showEdit="can('estudiantes:editar')"
+                    @view="viewEstudiante(slotProps.data)"
+                    @edit="editEstudiante(slotProps.data)"
+                  />
                 </div>
               </template>
             </Column>
@@ -438,11 +424,11 @@ const executeToggleStatus = async () => {
                   :class="[
                     'w-11 h-11 rounded-xl flex items-center justify-center font-black text-base border transition-colors shrink-0',
                     estudiante.estado
-                      ? 'bg-primary-50 dark:bg-primary-900/10 border-primary-100 dark:border-primary-800/20 text-primary-600 dark:text-primary-400'
+                      ? 'bg-gradient-to-br from-emerald-400/20 to-teal-400/20 border-emerald-300/40 dark:border-emerald-700/30 text-emerald-600 dark:text-emerald-400'
                       : 'bg-gray-100 dark:bg-[#222] border-gray-200 dark:border-[#333] text-gray-400',
                   ]"
                 >
-                  {{ (estudiante.apellido?.charAt(0) ?? "").toUpperCase() }}
+                  {{ ((estudiante.apellido?.charAt(0) ?? '') + (estudiante.nombre?.charAt(0) ?? '')).toUpperCase() || 'E' }}
                 </div>
                 <Tag
                   :value="estudiante.estado ? '● Activo' : 'Inactivo'"
@@ -559,8 +545,6 @@ const executeToggleStatus = async () => {
                   >
                 </button>
                 <div class="flex items-center gap-1.5">
-                  <PermisoBadge
-                    v-if="!can('estudiantes:ver') && can('estudiantes:listar')" />
                   <button
                     v-if="can('estudiantes:ver')"
                     @click.stop="viewEstudiante(estudiante)"
@@ -569,8 +553,6 @@ const executeToggleStatus = async () => {
                     <Eye class="w-3.5 h-3.5 shrink-0" />
                     <span>Ver</span>
                   </button>
-                  <PermisoBadge
-                    v-if="!can('estudiantes:editar') && can('estudiantes:listar')" />
                   <button
                     v-if="can('estudiantes:editar')"
                     @click="editEstudiante(estudiante)"

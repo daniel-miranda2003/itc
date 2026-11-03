@@ -139,6 +139,7 @@ onMounted(async () => {
         docenteId: p.docente.id,
         docenteSearch: `${p.docente.nombre} ${p.docente.apellido} (${p.docente.ci || "S/CI"}) ${p.docente.especialidad ? "- " + p.docente.especialidad : ""} ${p.docente.correo ? "- " + p.docente.correo : ""}`,
         horarios: p.horarios.map((h) => ({
+          id: h.id,
           aulaId: h.aulaId,
           diaSemana: h.diaSemana,
           horaInicio: h.horaInicio,
@@ -191,6 +192,22 @@ onMounted(async () => {
   }
 });
 
+const UUID_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+const construirPayload = () => ({
+  ...cursoForm.value,
+  fechaInicio: fechaInicioVal.value,
+  fechaFin: fechaFinVal.value,
+  paralelos: cursoForm.value.paralelos.map((p) => ({
+    ...p,
+    horarios: p.horarios.map(({ id, ...h }) => ({
+      ...h,
+      ...(id && UUID_RE.test(id) ? { id } : {}),
+    })),
+  })),
+});
+
 const saveCurso = async () => {
   submitted.value = true;
   serverErrors.value = {};
@@ -224,11 +241,7 @@ const saveCurso = async () => {
   loading.value = true;
 
   try {
-    const dataToSend = {
-      ...cursoForm.value,
-      fechaInicio: fechaInicioVal.value,
-      fechaFin: fechaFinVal.value,
-    };
+    const dataToSend = construirPayload();
 
     if (isEdit.value) {
       await cursoService.update(cursoId.value, dataToSend);
@@ -324,11 +337,7 @@ const saveAndNew = async () => {
   loading.value = true;
 
   try {
-    const dataToSend = {
-      ...cursoForm.value,
-      fechaInicio: fechaInicioVal.value,
-      fechaFin: fechaFinVal.value,
-    };
+    const dataToSend = construirPayload();
 
     await cursoService.create(dataToSend);
     toast.add({
@@ -467,7 +476,6 @@ watch(fechaFinVal, (newVal) => {
       </div>
 
       <div class="p-8 space-y-12">
-        <!-- Sección 1: Información General -->
         <div class="space-y-8">
           <div class="flex items-center gap-3">
             <div class="h-px flex-1 bg-gray-100 dark:bg-white/5"></div>
@@ -480,7 +488,6 @@ watch(fechaFinVal, (newVal) => {
           </div>
 
           <div class="grid grid-cols-1 md:grid-cols-2 gap-x-10 gap-y-6">
-            <!-- Nombre (Ancho completo) -->
             <div class="md:col-span-2 flex flex-col gap-2.5">
               <label
                 class="text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em] ml-1"
@@ -501,7 +508,6 @@ watch(fechaFinVal, (newVal) => {
               >
             </div>
 
-            <!-- Programa -->
             <div class="flex flex-col gap-2.5">
               <label
                 class="text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em] ml-1"
@@ -523,7 +529,6 @@ watch(fechaFinVal, (newVal) => {
               >
             </div>
 
-            <!-- Periodo -->
             <div class="flex flex-col gap-2.5">
               <label
                 class="text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em] ml-1"
@@ -545,7 +550,6 @@ watch(fechaFinVal, (newVal) => {
               >
             </div>
 
-            <!-- Costo -->
             <div class="flex flex-col gap-2.5">
               <label
                 class="text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em] ml-1"
@@ -568,7 +572,6 @@ watch(fechaFinVal, (newVal) => {
               }}</small>
             </div>
 
-            <!-- Modalidad -->
             <div class="flex flex-col gap-2.5">
               <label
                 class="text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em] ml-1"
@@ -599,7 +602,6 @@ watch(fechaFinVal, (newVal) => {
               >
             </div>
 
-            <!-- Fechas -->
             <div class="flex flex-col gap-2.5">
               <label
                 class="text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em] ml-1"
@@ -639,7 +641,6 @@ watch(fechaFinVal, (newVal) => {
           </div>
         </div>
 
-        <!-- Sección 2: Paralelos y Docentes -->
         <div class="space-y-8">
           <GestorParalelos
             :paralelos="cursoForm.paralelos"
@@ -650,7 +651,6 @@ watch(fechaFinVal, (newVal) => {
           />
         </div>
 
-        <!-- Sección de horarios por paralelo/turno -->
         <div v-if="cursoForm.paralelos.length > 0" class="space-y-8">
           <div class="flex items-center gap-3">
             <div class="h-px flex-1 bg-gray-100 dark:bg-white/5"></div>
@@ -672,7 +672,6 @@ watch(fechaFinVal, (newVal) => {
             </p>
           </div>
 
-          <!-- Tabs o secciones por paralelo -->
           <div class="space-y-6">
             <div
               v-for="(paralelo, pIndex) in cursoForm.paralelos"

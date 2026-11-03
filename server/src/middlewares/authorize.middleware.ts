@@ -24,20 +24,41 @@ export const requirePermiso = (...permisosRequeridos: string[]) => {
 
     const rolUsuario = getRolNombre(user);
 
+    if (user?.roles?.estado === false || user?.rol?.estado === false) {
+      return forbidden(res, "El rol asignado está inactivo");
+    }
+
     if (rolUsuario === "ADMINISTRADOR") {
       return next();
     }
 
     if (rolUsuario === "DOCENTE") {
-      const permisosDocente = ["PLAN_ACADEMICO_LEER"];
-      if (permisosRequeridos.every((p) => permisosDocente.includes(p))) {
+      const permisosDocente = [
+        "cursos:listar",
+        "cursos:ver",
+        "periodos_academicos:listar",
+        "periodos_academicos:ver",
+        "modalidades:listar",
+        "modalidades:ver",
+        "programas:listar",
+        "programas:ver",
+        "aulas:listar",
+        "aulas:ver",
+        "feriados_academicos:listar",
+        "feriados_academicos:ver",
+      ];
+      if (permisosRequeridos.some((p) => permisosDocente.includes(p))) {
         return next();
       }
     }
 
-    const permisosUsuario: string[] = (user.roles?.permisos || []).map(
-      (p: any) => p.nombre
-    );
+    const permisosUsuario: string[] = (
+      user.roles?.permisos ||
+      user.rol?.permisos ||
+      []
+    )
+      .filter((p: any) => p?.estado !== false)
+      .map((p: any) => (typeof p === "string" ? p : p.nombre));
 
     const tienePermiso = permisosRequeridos.some((p) =>
       permisosUsuario.includes(p)
@@ -52,4 +73,4 @@ export const requirePermiso = (...permisosRequeridos: string[]) => {
 
 export const soloAdmin = requireRol("ADMINISTRADOR");
 export const adminOGerente = requireRol("ADMINISTRADOR", "GERENTE");
-export const adminGerenteOSecretaria = requireRol("ADMINISTRADOR", "GERENTE", "SECRETARÍA");
+export const adminGerenteOSecretaria = requireRol("ADMINISTRADOR", "GERENTE", "SECRETARIA");

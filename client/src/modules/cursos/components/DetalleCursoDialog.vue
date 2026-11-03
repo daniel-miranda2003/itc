@@ -126,7 +126,6 @@ const totalEstudiantes = computed(() => {
     </template>
 
     <div v-if="curso" class="overflow-auto max-h-[75vh]">
-      <!-- Stats bar -->
       <div
         class="grid grid-cols-2 sm:grid-cols-4 gap-0 border-b border-gray-100 dark:border-white/5"
       >
@@ -188,7 +187,6 @@ const totalEstudiantes = computed(() => {
         </div>
       </div>
 
-      <!-- Meta info grid -->
       <div
         class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 px-6 py-4 border-b border-gray-100 dark:border-white/5 bg-gray-50/50 dark:bg-white/[0.02]"
       >
@@ -266,7 +264,6 @@ const totalEstudiantes = computed(() => {
         </div>
       </div>
 
-      <!-- Paralelos -->
       <div class="px-6 pt-5 pb-6">
         <p
           class="text-[10px] font-black uppercase tracking-widest text-gray-400 mb-3"
@@ -310,7 +307,6 @@ const totalEstudiantes = computed(() => {
           <TabPanels>
             <TabPanel v-for="p in curso.paralelos" :key="p.id" :value="p.id">
               <div class="space-y-4 pt-2">
-                <!-- Docente / Turno / Capacidad / Estado -->
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div
                     class="flex items-center gap-3 p-3 bg-gray-50 dark:bg-[#1a1a1a] rounded-xl border border-gray-100 dark:border-[#222]"
@@ -394,7 +390,6 @@ const totalEstudiantes = computed(() => {
                   </div>
                 </div>
 
-                <!-- Horarios -->
                 <div>
                   <p
                     class="text-[10px] font-black uppercase tracking-widest text-gray-400 mb-3"

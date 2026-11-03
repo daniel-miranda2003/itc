@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import { IconAlertTriangle, IconUser } from "@tabler/icons-vue";
 import Skeleton from "primevue/skeleton";
 import type { AlertaDesercion } from "@/features/dashboard/types/dashboard.types";
 
@@ -29,18 +28,18 @@ function tiempoRelativo(iso: string): string {
 function nivelRiesgo(pct: number): { clase: string; etiqueta: string } {
   if (pct >= 0.7)
     return {
-      clase: "bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400",
+      clase: "bg-red-50 text-red-700 border border-red-100 dark:bg-red-500/10 dark:text-red-400 dark:border-red-500/20",
       etiqueta: "Crítico",
     };
   if (pct >= 0.4)
     return {
       clase:
-        "bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400",
+        "bg-amber-50 text-amber-700 border border-amber-100 dark:bg-amber-500/10 dark:text-amber-400 dark:border-amber-500/20",
       etiqueta: "Alto",
     };
   return {
     clase:
-      "bg-yellow-100 dark:bg-yellow-900/30 text-yellow-700 dark:text-yellow-400",
+      "bg-emerald-50 text-emerald-700 border border-emerald-100 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-500/20",
     etiqueta: "Moderado",
   };
 }
@@ -50,52 +49,51 @@ const visible = computed(() => props.alertas.slice(0, 5));
 
 <template>
   <div
-    class="rounded-xl border border-[#e2e8f0] dark:border-[#222] bg-white dark:bg-[#161616] p-5 h-full flex flex-col"
+    class="rounded-2xl border border-gray-200 dark:border-[#222] bg-white dark:bg-[#161616] p-6 shadow-sm h-full flex flex-col"
   >
-    <div class="flex items-center gap-2 mb-4">
-      <IconAlertTriangle :size="20" class="text-amber-500" />
-      <h3 class="text-base font-semibold text-[#000000f2] dark:text-white">
-        Alertas de deserción
+    <div class="flex items-center justify-between mb-1">
+      <h3 class="text-sm font-semibold text-gray-900 dark:text-white">
+        Alertas recientes
       </h3>
       <span class="hidden">{{ props.ahora }}</span>
     </div>
+    <p class="text-sm text-gray-500 dark:text-gray-400 mb-4">
+      Casos que superaron el umbral de riesgo.
+    </p>
 
     <Skeleton v-if="cargando" class="h-40 w-full" />
 
     <div
       v-else-if="visible.length === 0"
-      class="text-sm text-[#a39e98] text-center py-8"
+      class="text-sm text-gray-400 text-center py-8"
     >
-      No hay alertas activas
+      No hay alertas activas.
     </div>
 
-    <ul v-else class="space-y-3">
+    <ul v-else class="divide-y divide-gray-100 dark:divide-[#222] border-t border-gray-100 dark:border-[#222]">
       <li
         v-for="alerta in visible"
         :key="alerta.id"
-        class="flex items-center gap-3 p-2 rounded-lg hover:bg-[#f8fafc] dark:hover:bg-[#1c1c1c] transition-colors"
+        class="flex items-center gap-3 py-3"
       >
-        <div class="rounded-full bg-[#f1f5f9] dark:bg-[#222] p-2 flex-shrink-0">
-          <IconUser :size="16" class="text-[#615d59] dark:text-[#a39e98]" />
-        </div>
         <div class="flex-1 min-w-0">
           <p
-            class="text-sm font-medium text-[#000000f2] dark:text-white truncate"
+            class="text-sm font-medium text-gray-900 dark:text-white truncate"
           >
             {{ alerta.nombreEstudiante }}
           </p>
-          <p class="text-xs text-[#a39e98] truncate">
+          <p class="text-xs text-gray-400 truncate">
             {{ alerta.curso }} — {{ alerta.paralelo }}
           </p>
         </div>
         <div class="flex flex-col items-end gap-1 flex-shrink-0">
           <span
-            class="text-xs font-medium px-2 py-0.5 rounded-full"
+            class="text-[11px] font-semibold px-2 py-0.5 rounded-md"
             :class="nivelRiesgo(alerta.riesgo01).clase"
           >
             {{ nivelRiesgo(alerta.riesgo01).etiqueta }}
           </span>
-          <span class="text-xs text-[#a39e98]">{{
+          <span class="text-[11px] text-gray-400">{{
             tiempoRelativo(alerta.creadoEn)
           }}</span>
         </div>

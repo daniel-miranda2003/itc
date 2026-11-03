@@ -7,8 +7,8 @@ const router = Router();
 
 router.use(passport.authenticate("jwt", { session: false }));
 
-router.get("/", requirePermiso("MONITOREO_LEER"), AuditoriaController.listar);
-router.get("/sse", requirePermiso("MONITOREO_LEER"), AuditoriaController.suscribirSSE);
-router.get("/:id", requirePermiso("MONITOREO_LEER"), AuditoriaController.obtenerPorId);
+router.get("/", requirePermiso("auditoria:listar"), AuditoriaController.listar);
+router.get("/sse", requirePermiso("auditoria:listar"), AuditoriaController.suscribirSSE);
+router.get("/:id", requirePermiso("auditoria:ver", "auditoria:listar"), AuditoriaController.obtenerPorId);
 
 export default router;

@@ -7,6 +7,7 @@ import cookieParser from "cookie-parser";
 import path from "path";
 import { errorMiddleware } from "@/middlewares/error.middleware";
 import { securityAuditMiddleware } from "@/middlewares/securityAudit.middleware";
+import { auditoriaMiddleware } from "@/middlewares/auditoria.middleware";
 import { env } from "@/config/env";
 import "@/config/passport";
 import router from "@/routes/index";
@@ -19,11 +20,21 @@ morgan.token("clean-url", (req: Request) => {
   return req.originalUrl?.split("?")[0] ?? req.url;
 });
 
-const cleanLogFormat = ":method :clean-url :status :response-time ms - :res[content-length]";
+const cleanLogFormat =
+  ":method :clean-url :status :response-time ms - :res[content-length]";
 
 app.use(
   cors({
-    origin: env.FRONTEND_URL,
+    origin: (origin, callback) => {
+      if (!origin) return callback(null, true);
+      const allowed =
+        env.NODE_ENV === "development"
+          ? /^https?:\/\/(localhost|127\.0\.0\.1|10\.0\.2\.2)(:\d+)?$/.test(
+              origin,
+            )
+          : origin === env.FRONTEND_URL;
+      callback(null, allowed);
+    },
     credentials: true,
   }),
 );
@@ -47,9 +58,10 @@ app.use(
         }),
       },
     },
-    hsts: env.NODE_ENV === "production"
-      ? { maxAge: 31536000, includeSubDomains: true, preload: true }
-      : false,
+    hsts:
+      env.NODE_ENV === "production"
+        ? { maxAge: 31536000, includeSubDomains: true, preload: true }
+        : false,
     referrerPolicy: { policy: "strict-origin-when-cross-origin" },
     crossOriginResourcePolicy: { policy: "same-origin" },
     crossOriginOpenerPolicy: { policy: "same-origin" },
@@ -65,14 +77,21 @@ app.use(morgan(cleanLogFormat));
 app.use(express.json());
 app.use(cookieParser());
 app.use(passport.initialize());
-app.get("/health", (_, res) => res.status(200).json({ status: "ok", message: "Servidor corriendo!" }));
+app.get("/health", (_, res) =>
+  res.status(200).json({ status: "ok", message: "Servidor corriendo!" }),
+);
 app.use(securityAuditMiddleware);
-app.use("/storage", (req, res, next) => {
-  res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
-  res.setHeader("X-Content-Type-Options", "nosniff");
-  res.setHeader("Content-Disposition", "inline");
-  next();
-}, express.static(path.join(process.cwd(), "storage")));
+app.use(auditoriaMiddleware);
+app.use(
+  "/storage",
+  (req, res, next) => {
+    res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("Content-Disposition", "inline");
+    next();
+  },
+  express.static(path.join(process.cwd(), "storage")),
+);
 app.use("/api", router);
 app.use(errorMiddleware);
 

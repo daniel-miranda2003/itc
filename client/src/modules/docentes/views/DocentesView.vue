@@ -13,7 +13,6 @@ import ToggleSwitch from "primevue/toggleswitch";
 import { docenteService } from "@/modules/docentes/services/docenteService";
 import Tag from "primevue/tag";
 import Dialog from "primevue/dialog";
-import DetalleDocenteDialog from "@/modules/docentes/components/DetalleDocenteDialog.vue";
 import PaginationBar from "@/shared/components/table/PaginationBar.vue";
 import {
   Plus,
@@ -25,7 +24,6 @@ import {
   Edit2,
   Clock,
   Shield,
-  UserCircle,
 } from "lucide-vue-next";
 import SummaryBar from "@/shared/components/table/SummaryBar.vue";
 import SearchField from "@/shared/components/table/SearchField.vue";
@@ -34,7 +32,6 @@ import StatusPill from "@/shared/components/table/StatusPill.vue";
 import RowActions from "@/shared/components/table/RowActions.vue";
 import EntityCell from "@/shared/components/table/EntityCell.vue";
 import RowsPerPage from "@/shared/components/table/RowsPerPage.vue";
-import PermisoBadge from "@/shared/components/PermisoBadge.vue";
 import { usePermiso } from "@/shared/composables/usePermiso";
 const router = useRouter();
 const toast = useToast();
@@ -71,8 +68,6 @@ const summaryMetrics = computed(() => {
   ] as const;
 });
 
-const viewDialog = ref(false);
-const docenteView = ref<Docente | null>(null);
 const deleteDialog = ref(false);
 const docenteToDelete = ref<Docente | null>(null);
 
@@ -90,11 +85,6 @@ const editDocente = (docente: Docente) => {
 
 const goToDetalle = (docente: Docente) => {
   router.push(`/docentes/detalle/${docente.id}`);
-};
-
-const viewDocente = (d: Docente) => {
-  docenteView.value = d;
-  viewDialog.value = true;
 };
 
 const executeDelete = async () => {
@@ -208,9 +198,6 @@ const executeToggleStatus = async () => {
             Administración centralizada de docentes y personal académico.
           </p>
         </div>
-        <PermisoBadge
-          v-if="!can('docentes:crear') && !can('docentes:editar')"
-        />
       </div>
 
       <div class="flex items-center gap-3">
@@ -250,7 +237,6 @@ const executeToggleStatus = async () => {
         >
           <template #icon><Plus class="w-5 h-5 mr-2" /></template>
         </Button>
-        <PermisoBadge v-else />
       </div>
     </header>
 
@@ -449,10 +435,8 @@ const executeToggleStatus = async () => {
             <Column header="" headerStyle="width: 10rem; text-align: right">
               <template #body="slotProps">
                 <RowActions
-                  :showDetail="true"
                   :showEdit="can('docentes:editar')"
-                  @detail="goToDetalle(slotProps.data)"
-                  @view="viewDocente(slotProps.data)"
+                  @view="goToDetalle(slotProps.data)"
                   @edit="editDocente(slotProps.data)"
                 />
               </template>
@@ -589,26 +573,14 @@ const executeToggleStatus = async () => {
                   >
                 </button>
                 <div class="flex items-center gap-1.5">
-                  <PermisoBadge
-                    v-if="!can('docentes:ver') && can('docentes:listar')" />
                   <button
                     v-if="can('docentes:ver')"
                     @click.stop="goToDetalle(docente)"
-                    class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-primary-500/10 text-primary-600 dark:text-primary-400 text-xs font-black hover:bg-primary-500/20 transition-colors border border-primary-200 dark:border-primary-800/30"
-                  >
-                    <UserCircle class="w-3.5 h-3.5 shrink-0" />
-                    <span>Panel</span>
-                  </button>
-                  <button
-                    v-if="can('docentes:ver')"
-                    @click.stop="viewDocente(docente)"
                     class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-gray-100 dark:bg-[#222] text-gray-700 dark:text-gray-300 text-xs font-black hover:bg-gray-200 dark:hover:bg-[#333] transition-colors border border-gray-200 dark:border-[#2a2a2a]"
                   >
                     <Eye class="w-3.5 h-3.5 shrink-0" />
                     <span>Ver</span>
                   </button>
-                  <PermisoBadge
-                    v-if="!can('docentes:editar') && can('docentes:listar')" />
                   <button
                     v-if="can('docentes:editar')"
                     @click="editDocente(docente)"
@@ -630,15 +602,6 @@ const executeToggleStatus = async () => {
         </div>
       </div>
     </div>
-    <DetalleDocenteDialog
-      :visible="viewDialog"
-      :docente="docenteView"
-      @update:visible="viewDialog = $event"
-      @edit="
-        viewDialog = false;
-        editDocente(docenteView!);
-      "
-    />
     <Dialog
       v-model:visible="deleteDialog"
       header="Eliminar docente"

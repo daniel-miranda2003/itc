@@ -2,9 +2,6 @@ export interface FiltrosAuditoria {
   metodo?: string;
   accion?: string;
   usuarioId?: string;
-  ruta?: string;
-  desde?: string;
-  hasta?: string;
   page?: number;
   limit?: number;
 }

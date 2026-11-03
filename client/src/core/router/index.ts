@@ -1,6 +1,7 @@
 import { createRouter, createWebHistory } from "vue-router";
 import LoginView from "@/modules/auth/views/LoginView.vue";
 import { useAuthStore } from "@/modules/auth/stores/authStore";
+import { getStartRoute } from "@/modules/auth/utils/startRoute";
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -79,16 +80,12 @@ const router = createRouter({
           meta: { requiredPermission: "docentes:editar" },
         },
         {
-          path: "/docentes/panel",
-          name: "docentes-panel",
-          meta: { title: "Panel del Docente", requiredPermission: "panel_docente:listar" },
-          component: () =>
-            import("@/modules/docentes/views/SeleccionarDocenteView.vue"),
-        },
-        {
           path: "/docentes/detalle/:id",
           name: "docentes-detalle",
-          meta: { title: "Panel del Docente", requiredPermission: "docentes:listar" },
+          meta: {
+            title: "Detalle del Docente",
+            requiredPermission: "docentes:listar",
+          },
           component: () =>
             import("@/modules/docentes/views/DocenteDetalleView.vue"),
         },
@@ -101,7 +98,7 @@ const router = createRouter({
           path: "/periodos-academicos",
           name: "periodos-academicos",
           component: () =>
-            import("@/modules/periodos-academicos/views/PeriodosAcademicosView.vue"),
+            import("@/modules/periodos/views/PeriodosAcademicosView.vue"),
           meta: { requiredPermission: "periodos_academicos:listar" },
         },
         {
@@ -128,7 +125,7 @@ const router = createRouter({
           path: "/feriados-academicos",
           name: "feriados-academicos",
           component: () =>
-            import("@/modules/feriados-academicos/views/FeriadosAcademicosView.vue"),
+            import("@/modules/feriados/views/FeriadosAcademicosView.vue"),
           meta: { requiredPermission: "feriados_academicos:listar" },
         },
         {
@@ -181,16 +178,15 @@ const router = createRouter({
         },
         {
           path: "/asistencias",
-          name: "admin-asistencias",
-          component: () =>
-            import("@/modules/admin-panel/views/AdminAsistenciasView.vue"),
+          name: "asistencias",
+          component: () => import("@/modules/panel/views/AsistenciasView.vue"),
           meta: { requiredPermission: "asistencias:listar" },
         },
         {
           path: "/calificaciones",
-          name: "admin-calificaciones",
+          name: "calificaciones",
           component: () =>
-            import("@/modules/admin-panel/views/AdminCalificacionesView.vue"),
+            import("@/modules/panel/views/CalificacionesView.vue"),
           meta: { requiredPermission: "calificaciones:listar" },
         },
         {
@@ -205,6 +201,16 @@ const router = createRouter({
           meta: { requiredPermission: "auditoria:listar" },
           component: () =>
             import("@/features/auditoria/views/AuditoriaView.vue"),
+        },
+        {
+          path: "/predicciones",
+          name: "predicciones",
+          meta: {
+            requiredPermission: "dashboard:listar",
+            title: "Alertas Inteligentes",
+          },
+          component: () =>
+            import("@/features/predicciones/views/PrediccionView.vue"),
         },
         {
           path: "/reportes",
@@ -228,65 +234,63 @@ const router = createRouter({
       ],
     },
     {
-      path: "/docente-panel",
+      path: "/docente",
       component: () =>
-        import("@/modules/docente-panel/layouts/DocentePanelLayout.vue"),
+        import("@/modules/docente/layouts/DocentePanelLayout.vue"),
       meta: { requiresAuth: true, docenteOnly: true },
       children: [
         {
           path: "inicio",
           name: "docente-inicio",
           component: () =>
-            import("@/modules/docente-panel/views/DocenteInicioView.vue"),
+            import("@/modules/docente/views/DocenteInicioView.vue"),
         },
         {
           path: "cursos",
           name: "docente-cursos",
-          meta: { title: "Mis Cursos" },
-          component: () =>
-            import("@/modules/docente-panel/views/MisCursosView.vue"),
+          meta: { title: "Cursos" },
+          component: () => import("@/modules/docente/views/MisCursosView.vue"),
         },
         {
           path: "cursos/:id",
           name: "docente-curso-detalle",
           meta: { title: "Detalle del Curso" },
           component: () =>
-            import("@/modules/docente-panel/views/ParaleloDetalleView.vue"),
+            import("@/modules/docente/views/ParaleloDetalleView.vue"),
         },
         {
           path: "cursos/:paraleloId/estudiantes/:estudianteId",
           name: "docente-estudiante-detalle",
           meta: { title: "Detalle del Estudiante" },
           component: () =>
-            import("@/modules/docente-panel/views/DetalleEstudianteView.vue"),
+            import("@/modules/docente/views/DetalleEstudianteView.vue"),
         },
         {
           path: "horario",
           name: "docente-horario",
-          meta: { title: "Mi Horario" },
-          component: () =>
-            import("@/modules/docente-panel/views/MiHorarioView.vue"),
+          meta: { title: "Horario" },
+          component: () => import("@/modules/docente/views/MiHorarioView.vue"),
         },
         {
           path: "asistencias",
           name: "docente-asistencias",
           meta: { title: "Asistencias" },
           component: () =>
-            import("@/modules/docente-panel/views/AsistenciasView.vue"),
+            import("@/modules/docente/views/AsistenciasView.vue"),
         },
         {
           path: "calificaciones",
           name: "docente-calificaciones",
           meta: { title: "Calificaciones" },
           component: () =>
-            import("@/modules/docente-panel/views/CalificacionesView.vue"),
+            import("@/modules/docente/views/CalificacionesView.vue"),
         },
         {
           path: "perfil",
           name: "docente-perfil",
-          meta: { title: "Mi Perfil" },
+          meta: { title: "Perfil" },
           component: () =>
-            import("@/modules/docente-panel/views/PerfilDocenteView.vue"),
+            import("@/modules/docente/views/PerfilDocenteView.vue"),
         },
       ],
     },
@@ -297,9 +301,9 @@ router.beforeEach(async (to) => {
   const requiresAuth = to.matched.some((record) => record.meta.requiresAuth);
   const guestOnly = to.matched.some((record) => record.meta.guestOnly);
   const docenteOnly = to.matched.some((record) => record.meta.docenteOnly);
-  const requiredPermission = to.matched.flatMap(
-    (record) => (record.meta.requiredPermission as string) || [],
-  ).filter(Boolean);
+  const requiredPermission = to.matched
+    .flatMap((record) => (record.meta.requiredPermission as string) || [])
+    .filter(Boolean);
   const authStore = useAuthStore();
 
   if (
@@ -316,12 +320,26 @@ router.beforeEach(async (to) => {
       return { name: "login" };
     }
     if (docenteOnly && authStore.currentUser?.tipo !== "docente") {
-      return { name: "inicio" };
+      const user = authStore.currentUser;
+      return getStartRoute(user?.permisos, user?.rol?.nombre);
     }
-    if (requiredPermission.length > 0 && authStore.currentUser?.tipo !== "docente") {
+    if (
+      !docenteOnly &&
+      authStore.currentUser?.tipo === "docente" &&
+      to.name !== "403" &&
+      to.name !== "404"
+    ) {
+      return { name: "docente-inicio" };
+    }
+    if (
+      requiredPermission.length > 0 &&
+      authStore.currentUser?.tipo !== "docente"
+    ) {
       const userRol = authStore.currentUser?.rol?.nombre;
       const userPermisos: string[] = authStore.currentUser?.permisos || [];
-      const hasPermission = requiredPermission.some((p) => userPermisos.includes(p));
+      const hasPermission = requiredPermission.some((p) =>
+        userPermisos.includes(p),
+      );
       if (userRol === "ADMINISTRADOR") {
       } else if (!hasPermission) {
         return { name: "403" };
@@ -332,7 +350,8 @@ router.beforeEach(async (to) => {
       if (authStore.currentUser?.tipo === "docente") {
         return { name: "docente-inicio" };
       }
-      return { name: "inicio" };
+      const user = authStore.currentUser;
+      return getStartRoute(user?.permisos, user?.rol?.nombre);
     }
   }
 });

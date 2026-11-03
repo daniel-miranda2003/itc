@@ -2,7 +2,6 @@ import path from "path";
 import fs from "fs";
 import { Request, Response, NextFunction } from "express";
 import { ok, badRequest, unauthorized } from "@/utils/response";
-import { serializeUsuario } from "@/modules/usuarios/usuario.service";
 import { serializeAuthUser, isDocente } from "@/modules/auth/auth.serializer";
 import { PerfilService } from "./perfil.service";
 import { updateProfileDto, updateDocenteProfileDto, cambiarPasswordDto } from "./perfil.dto";
@@ -25,7 +24,7 @@ export class PerfilController {
         return;
       }
       const fullProfile = await PerfilService.getProfile(user.id);
-      ok(res, serializeUsuario(fullProfile), "Perfil obtenido");
+      ok(res, serializeAuthUser(fullProfile), "Perfil obtenido");
     } catch (error) {
       next(error);
     }
@@ -64,7 +63,7 @@ export class PerfilController {
       );
       ok(
         res,
-        serializeUsuario(updatedUser),
+        serializeAuthUser(updatedUser),
         "Perfil actualizado correctamente",
       );
     } catch (error: any) {
@@ -184,7 +183,7 @@ export class PerfilController {
         }
       }
 
-      ok(res, serializeUsuario(updatedUser), "Imagen actualizada correctamente");
+      ok(res, serializeAuthUser(updatedUser), "Imagen actualizada correctamente");
     } catch (error) {
       next(error);
     }

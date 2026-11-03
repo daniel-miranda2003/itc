@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "914326350789",
+    "project_id": "sistema-alerta-itc",
+    "storage_bucket": "sistema-alerta-itc.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:914326350789:android:ecd380453ad007d0ddb9ac",
+        "android_client_info": {
+          "package_name": "com.example.itcmobile"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAh2q9pr_FRaapQ-RxhdGxB6cZc9t0viXE"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

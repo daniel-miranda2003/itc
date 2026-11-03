@@ -423,7 +423,6 @@ function cerrarModal() {
 
 <template>
   <div class="space-y-8 animate-in fade-in duration-700">
-    <!-- Breadcrumb -->
 
     <header
       class="flex flex-col md:flex-row md:items-center justify-between gap-6"
@@ -454,7 +453,6 @@ function cerrarModal() {
       </div>
 
       <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <!-- Periodo dropdown -->
         <div class="flex flex-col gap-2">
           <label
             class="text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-widest ml-1"

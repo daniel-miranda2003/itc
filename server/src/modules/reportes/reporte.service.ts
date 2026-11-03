@@ -1,3 +1,4 @@
+import PDFDocument from "pdfkit";
 import { ReporteRepository } from "@/modules/reportes/reporte.repository";
 import { formatDateTime } from "@/utils/date";
 
@@ -87,7 +88,10 @@ export class ReporteService {
   }) {
     const raw = await ReporteRepository.findAsistenciaConsolidada(params);
 
-    const periodoNombre = params.periodoId ?? "";
+    const periodo = params.periodoId
+      ? await ReporteRepository.findPeriodoById(params.periodoId)
+      : null;
+    const periodoNombre = periodo?.nombre ?? "";
 
     const data = raw.map((r, idx) => ({
       numero: idx + 1,
@@ -185,6 +189,122 @@ export class ReporteService {
         generadoPor: params.usuarioNombre ?? "Sistema",
       },
     };
+  }
+
+  static async generarPdfRiesgo(periodoId: string): Promise<Buffer> {
+    const estudiantes =
+      await ReporteRepository.findEstudiantesEnRiesgo(periodoId);
+
+    return new Promise((resolve, reject) => {
+      const doc = new PDFDocument({ margin: 50, size: "A4" });
+      const chunks: Buffer[] = [];
+
+      doc.on("data", (chunk: Buffer) => chunks.push(chunk));
+      doc.on("end", () => resolve(Buffer.concat(chunks)));
+      doc.on("error", reject);
+
+      const fechaActual = new Date().toLocaleDateString("es-BO", {
+        year: "numeric",
+        month: "long",
+        day: "numeric",
+      });
+
+      doc
+        .fontSize(18)
+        .font("Helvetica-Bold")
+        .text("INSTITUTO TÉCNICO COLUMBIA", { align: "center" })
+        .fontSize(10)
+        .font("Helvetica")
+        .text("Reporte de Estudiantes en Riesgo de Deserción", {
+          align: "center",
+        })
+        .text(`Generado: ${fechaActual}`, { align: "center" })
+        .moveDown(1);
+
+      doc.moveTo(50, doc.y).lineTo(545, doc.y).stroke("#cccccc").moveDown(1);
+
+      if (estudiantes.length === 0) {
+        doc
+          .fontSize(12)
+          .text(
+            "No se encontraron estudiantes en riesgo para el período seleccionado.",
+            { align: "center" },
+          );
+      } else {
+        const pageWidth = 495;
+        const colCi = 80;
+        const colNombre = 150;
+        const colCurso = 120;
+        const colParalelo = 70;
+        const colRiesgo = 75;
+
+        doc.fontSize(9).font("Helvetica-Bold");
+        const yHeader = doc.y;
+        doc.text("CI", 50, yHeader, { width: colCi });
+        doc.text("Nombre Completo", 50 + colCi, yHeader, { width: colNombre });
+        doc.text("Curso", 50 + colCi + colNombre, yHeader, { width: colCurso });
+        doc.text("Paralelo", 50 + colCi + colNombre + colCurso, yHeader, {
+          width: colParalelo,
+        });
+        doc.text(
+          "Riesgo",
+          50 + colCi + colNombre + colCurso + colParalelo,
+          yHeader,
+          { width: colRiesgo },
+        );
+        doc.moveDown(0.5);
+
+        doc
+          .moveTo(50, doc.y)
+          .lineTo(545, doc.y)
+          .stroke("#cccccc")
+          .moveDown(0.5);
+
+        doc.font("Helvetica").fontSize(8);
+
+        for (const est of estudiantes) {
+          const nombreCompleto =
+            `${est.estudiantes.apellido} ${est.estudiantes.segundoApellido ?? ""} ${est.estudiantes.nombre}`.trim();
+          const riesgoPct = `${(est.riesgo01 * 100).toFixed(1)}%`;
+
+          const yRow = doc.y;
+          if (yRow > 720) {
+            doc.addPage();
+            doc.moveDown(0.5);
+          }
+
+          doc.text(est.estudiantes.ci ?? "", 50, doc.y, { width: colCi });
+          doc.text(nombreCompleto, 50 + colCi, doc.y, { width: colNombre });
+          doc.text(est.paralelos.cursos.nombre, 50 + colCi + colNombre, doc.y, {
+            width: colCurso,
+          });
+          doc.text(
+            est.paralelos.nombre,
+            50 + colCi + colNombre + colCurso,
+            doc.y,
+            { width: colParalelo },
+          );
+          doc.text(
+            riesgoPct,
+            50 + colCi + colNombre + colCurso + colParalelo,
+            doc.y,
+            { width: colRiesgo },
+          );
+          doc.moveDown(0.4);
+        }
+      }
+
+      doc.moveDown(2);
+      doc.moveTo(50, doc.y).lineTo(545, doc.y).stroke("#cccccc").moveDown(1);
+      doc
+        .fontSize(8)
+        .font("Helvetica")
+        .text("Documento generado automáticamente por el Sistema ITC", {
+          align: "center",
+        });
+
+      doc.end();
+    });
   }
 
   static async obtenerResumenEjecutivo(params: {

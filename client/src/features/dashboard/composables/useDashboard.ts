@@ -15,7 +15,6 @@ import type {
 
 export function useDashboard() {
   const toast = useToast();
-
   const cargando = ref(true);
   const error = ref<string | null>(null);
   const ahora = ref(Date.now());
@@ -32,7 +31,6 @@ export function useDashboard() {
   const datosMatriculas = ref<DatosMatriculaPorPeriodo[]>([]);
   const alertasDesercion = ref<AlertaDesercion[]>([]);
   const actividadReciente = ref<EventoAuditoria[]>([]);
-
   const periodoActual = computed(() =>
     periodos.value.find((p) => p.id === periodoSeleccionado.value),
   );
@@ -46,7 +44,7 @@ export function useDashboard() {
         if (activo) {
           periodoSeleccionado.value = activo.id;
         } else if (res.data.length > 0) {
-          periodoSeleccionado.value = res.data[0].id;
+          periodoSeleccionado.value = res.data[res.data.length - 1].id;
         }
       }
     } catch (err: any) {

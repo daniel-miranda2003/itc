@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onMounted, computed, ref } from "vue";
 import DataTable from "primevue/datatable";
+import type { DataTableSortEvent } from "primevue/datatable";
 import Column from "primevue/column";
 import Button from "primevue/button";
 import Skeleton from "primevue/skeleton";
@@ -8,8 +9,14 @@ import Tag from "primevue/tag";
 import { LayoutGrid, List } from "lucide-vue-next";
 import { useAuditoria } from "@/features/auditoria/composables/useAuditoria";
 import { tiempoRelativo } from "@/shared/utils/fecha";
-import FiltrosAuditoria from "@/features/auditoria/components/FiltrosAuditoria.vue";
+import { describeAccion } from "@/shared/utils/describeAccion";
+import type { EventoAuditoria } from "@/features/auditoria/types/auditoria.types";
 import DetalleEvento from "@/features/auditoria/components/DetalleEvento.vue";
+import TarjetaEvento from "@/features/auditoria/components/TarjetaEvento.vue";
+import SummaryBar from "@/shared/components/table/SummaryBar.vue";
+import SearchField from "@/shared/components/table/SearchField.vue";
+import FilterChips from "@/shared/components/table/FilterChips.vue";
+import EntityCell from "@/shared/components/table/EntityCell.vue";
 import RowsPerPage from "@/shared/components/table/RowsPerPage.vue";
 import PaginationBar from "@/shared/components/table/PaginationBar.vue";
 
@@ -18,7 +25,6 @@ const {
   total,
   totalPages,
   page,
-  limit,
   filtros,
   eventoSeleccionado,
   dialogoDetalle,
@@ -28,31 +34,102 @@ const {
   cargar,
   buscar,
   cambiarPagina,
+  cambiarLimite,
+  limpiarFiltros,
   verDetalle,
   iniciarSSE,
 } = useAuditoria();
 
 const isTableView = ref(true);
 const rowsPerPage = ref(10);
-const cardPage = ref(0);
+const searchQuery = ref<string | null>(null);
+const metodoFilter = ref<string | undefined>(undefined);
 const sortField = ref<string | undefined>(undefined);
 const sortOrder = ref<-1 | 1>(-1);
 
-const paginatedCardData = computed(() =>
-  eventos.value.slice(
-    cardPage.value * rowsPerPage.value,
-    (cardPage.value + 1) * rowsPerPage.value,
-  ),
-);
+const metodoChipItems = [
+  { value: undefined, label: "Todos" },
+  { value: "GET", label: "GET" },
+  { value: "POST", label: "POST" },
+  { value: "PUT", label: "PUT" },
+  { value: "DELETE", label: "DELETE" },
+];
 
 const currentPage = computed(() => page.value - 1);
+
+const eventosOrdenados = computed(() => {
+  const campo = sortField.value;
+  if (!campo) return eventos.value;
+  const orden = sortOrder.value === 1 ? 1 : -1;
+  const valor = (e: (typeof eventos.value)[number]) => {
+    if (campo === "accion") return textoAccion(e);
+    if (campo === "usuario") return e.usuario?.nombreUsuario || "";
+    return String((e as unknown as Record<string, unknown>)[campo] ?? "");
+  };
+  return [...eventos.value].sort((a, b) => valor(a).localeCompare(valor(b), "es") * orden);
+});
+
+const summaryMetrics = computed(() => {
+  const list = eventos.value;
+  const escrituras = list.filter((e) =>
+    ["POST", "PUT", "PATCH", "DELETE"].includes(
+      (e.metodo || "").toUpperCase(),
+    ),
+  ).length;
+
+  return [
+    { label: "Total de eventos", value: total.value },
+    { label: "En esta página", value: list.length },
+    { label: "Escrituras", value: escrituras },
+  ] as const;
+});
+
+const hayFiltros = computed(() =>
+  Boolean(searchQuery.value || metodoFilter.value),
+);
+
+function textoAccion(evento: EventoAuditoria): string {
+  return describeAccion(evento.accion, evento.metodo);
+}
 
 function onPageChange(newPage: number) {
   cambiarPagina(newPage + 1);
 }
 
+function onTablaPage(event: { page: number }) {
+  cambiarPagina(event.page + 1);
+}
+
+function onRowsPerPageChange(nuevasFilas: number) {
+  rowsPerPage.value = nuevasFilas;
+  cambiarLimite(nuevasFilas);
+}
+
+function onSort(event: DataTableSortEvent) {
+  sortField.value =
+    typeof event.sortField === "string" ? event.sortField : undefined;
+  sortOrder.value =
+    event.sortOrder === 1 || event.sortOrder === -1 ? event.sortOrder : -1;
+}
+
+function onSearchInput() {
+  filtros.value = { ...filtros.value, accion: searchQuery.value || undefined };
+  buscar();
+}
+
+function onMetodoChange() {
+  filtros.value = { ...filtros.value, metodo: metodoFilter.value };
+  buscar();
+}
+
+function onLimpiar() {
+  searchQuery.value = null;
+  metodoFilter.value = undefined;
+  limpiarFiltros();
+}
+
 function severidadTag(metodo: string) {
-  const m = metodo.toUpperCase();
+  const m = (metodo || "").toUpperCase();
   if (m === "POST") return "success" as const;
   if (m === "PUT") return "info" as const;
   if (m === "DELETE") return "danger" as const;
@@ -119,8 +196,6 @@ onMounted(() => {
       </div>
     </header>
 
-    <FiltrosAuditoria v-model="filtros" @buscar="buscar" />
-
     <div v-if="error" class="flex flex-col items-center gap-3 py-8">
       <p class="text-sm text-red-500">{{ error }}</p>
       <Button
@@ -133,12 +208,36 @@ onMounted(() => {
 
     <template v-else>
       <div class="table-list-card">
+        <SummaryBar :metrics="summaryMetrics" />
+
         <div class="table-list-toolbar">
           <div class="table-toolbar-row">
+            <SearchField
+              v-model="searchQuery"
+              placeholder="Buscar por acción…"
+              @input="onSearchInput"
+            />
             <RowsPerPage
               v-model="rowsPerPage"
               label="Filas"
-              @update:model-value="cardPage = 0"
+              @update:model-value="cambiarLimite(rowsPerPage)"
+            />
+          </div>
+          <div class="table-toolbar-row">
+            <FilterChips
+              v-model="metodoFilter"
+              :chips="metodoChipItems"
+              @update:model-value="onMetodoChange"
+            />
+            <Button
+              v-if="hayFiltros"
+              label="Limpiar"
+              icon="pi pi-filter-slash"
+              severity="secondary"
+              variant="text"
+              size="small"
+              class="!ml-auto !text-[11px] !font-bold"
+              @click="onLimpiar"
             />
           </div>
         </div>
@@ -161,7 +260,7 @@ onMounted(() => {
               ><template #body><Skeleton width="180px" /></template
             ></Column>
             <Column header="Usuario"
-              ><template #body><Skeleton width="120px" /></template
+              ><template #body><Skeleton width="180px" /></template
             ></Column>
             <Column header="IP" class="hidden lg:table-cell"
               ><template #body><Skeleton width="100px" /></template
@@ -210,12 +309,20 @@ onMounted(() => {
             class="table-datatable-wrapper animate-in fade-in duration-500"
           >
             <DataTable
-              :value="eventos"
-              :sortField="sortField"
-              :sortOrder="sortOrder"
+              :value="eventosOrdenados"
+              :sort-field="sortField"
+              :sort-order="sortOrder"
+              @sort="onSort"
+              paginator
+              lazy
+              :rows="rowsPerPage"
+              :total-records="total"
+              :first="currentPage * rowsPerPage"
+              page-report-template="{totalPages}"
               class="table-datatable"
-              dataKey="id"
-              responsiveLayout="scroll"
+              data-key="id"
+              responsive-layout="scroll"
+              @page="onTablaPage"
             >
               <Column header="#" headerStyle="width: 3.5rem">
                 <template #body="slotProps">
@@ -242,8 +349,9 @@ onMounted(() => {
                 <template #body="slotProps">
                   <span
                     class="text-xs font-medium text-gray-800 dark:text-gray-200"
+                    :title="slotProps.data.accion || ''"
                   >
-                    {{ slotProps.data.accion || "—" }}
+                    {{ textoAccion(slotProps.data) }}
                   </span>
                 </template>
               </Column>
@@ -255,7 +363,7 @@ onMounted(() => {
               >
                 <template #body="slotProps">
                   <span
-                    class="text-[11px] font-mono text-gray-500 dark:text-gray-400 truncate block max-w-[220px]"
+                    class="text-[11px] font-mono text-gray-600 dark:text-gray-300 truncate block max-w-[220px]"
                     :title="slotProps.data.ruta"
                   >
                     {{ slotProps.data.ruta }}
@@ -264,11 +372,12 @@ onMounted(() => {
               </Column>
               <Column field="usuario.nombreUsuario" header="Usuario" sortable>
                 <template #body="slotProps">
-                  <span
-                    class="text-xs font-medium text-gray-800 dark:text-gray-200"
-                  >
-                    {{ slotProps.data.usuario?.nombreUsuario || "Sistema" }}
-                  </span>
+                  <EntityCell
+                    :initial="slotProps.data.usuario?.nombreUsuario || 'Sistema'"
+                    :title="slotProps.data.usuario?.nombreUsuario || 'Sistema'"
+                    :subtitles="[slotProps.data.usuario?.correo || '']"
+                    :row-index="slotProps.index"
+                  />
                 </template>
               </Column>
               <Column
@@ -278,7 +387,9 @@ onMounted(() => {
                 class="hidden lg:table-cell"
               >
                 <template #body="slotProps">
-                  <span class="text-[11px] font-mono text-gray-500">
+                  <span
+                    class="text-xs font-mono text-gray-600 dark:text-gray-300"
+                  >
                     {{ slotProps.data.ip || "—" }}
                   </span>
                 </template>
@@ -312,86 +423,28 @@ onMounted(() => {
               v-if="totalPages > 1"
               :total="total"
               :page="currentPage"
-              :rows-per-page="limit"
+              :rows-per-page="rowsPerPage"
               @update:page="onPageChange"
+              @update:rows-per-page="onRowsPerPageChange"
             />
           </div>
 
           <div v-else class="animate-in zoom-in-95 duration-500">
-            <div
-              class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 p-6"
-            >
-              <div
-                v-for="evento in paginatedCardData"
+            <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 p-6">
+              <TarjetaEvento
+                v-for="evento in eventos"
                 :key="evento.id"
-                class="flex flex-col p-5 bg-white dark:bg-[#1a1a1a] rounded-2xl border border-gray-100 dark:border-[#262626] hover:shadow-xl transition-all"
-              >
-                <div class="flex items-center gap-3 mb-3">
-                  <Tag
-                    :value="evento.metodo"
-                    :severity="severidadTag(evento.metodo)"
-                    class="!text-[10px] !font-bold shrink-0"
-                  />
-                  <span
-                    class="text-xs font-bold text-gray-900 dark:text-white truncate"
-                  >
-                    {{ evento.accion || "—" }}
-                  </span>
-                </div>
-                <p
-                  class="text-[10px] font-mono text-gray-500 dark:text-gray-400 truncate mb-3"
-                  :title="evento.ruta"
-                >
-                  {{ evento.ruta }}
-                </p>
-                <div
-                  class="flex flex-col gap-1.5 mb-3 p-3 bg-gray-50/50 dark:bg-white/5 rounded-xl border border-gray-100 dark:border-white/5 text-xs"
-                >
-                  <div class="flex items-center justify-between">
-                    <span class="text-[10px] font-bold text-gray-400 uppercase"
-                      >Usuario</span
-                    >
-                    <span
-                      class="text-[11px] font-medium text-gray-700 dark:text-gray-300"
-                    >
-                      {{ evento.usuario?.nombreUsuario || "Sistema" }}
-                    </span>
-                  </div>
-                  <div class="flex items-center justify-between">
-                    <span class="text-[10px] font-bold text-gray-400 uppercase"
-                      >IP</span
-                    >
-                    <span class="text-[11px] font-mono text-gray-500">
-                      {{ evento.ip || "—" }}
-                    </span>
-                  </div>
-                  <div class="flex items-center justify-between">
-                    <span class="text-[10px] font-bold text-gray-400 uppercase"
-                      >Fecha</span
-                    >
-                    <span class="text-[11px] font-bold text-gray-500">
-                      {{ tiempoRelativo(evento.creadoEn) }}
-                    </span>
-                  </div>
-                </div>
-                <div class="mt-auto flex justify-end">
-                  <Button
-                    icon="pi pi-eye"
-                    severity="secondary"
-                    variant="text"
-                    size="small"
-                    label="Detalle"
-                    @click="verDetalle(evento.id)"
-                  />
-                </div>
-              </div>
+                :evento="evento"
+                @ver-detalle="verDetalle"
+              />
             </div>
             <PaginationBar
-              v-if="eventos.length > rowsPerPage"
-              :total="eventos.length"
-              :page="cardPage"
+              v-if="totalPages > 1"
+              :total="total"
+              :page="currentPage"
               :rows-per-page="rowsPerPage"
-              @update:page="cardPage = $event"
+              @update:page="onPageChange"
+              @update:rows-per-page="onRowsPerPageChange"
             />
           </div>
         </div>

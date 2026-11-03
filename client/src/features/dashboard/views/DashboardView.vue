@@ -79,7 +79,6 @@ onUnmounted(() => {
 
 <template>
   <div class="space-y-6 animate-in fade-in duration-700">
-    <!-- Header -->
     <div
       class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4"
     >
@@ -149,7 +148,6 @@ onUnmounted(() => {
     </div>
 
     <template v-else>
-      <!-- KPI Cards Grid -->
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <KpiCard
           titulo="Total Estudiantes"
@@ -198,7 +196,6 @@ onUnmounted(() => {
         </KpiCard>
       </div>
 
-      <!-- Second row: secondary KPIs -->
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <KpiCard
           titulo="Nuevas Matrículas"
@@ -241,7 +238,6 @@ onUnmounted(() => {
         </KpiCard>
       </div>
 
-      <!-- Charts Grid -->
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
         <div class="lg:col-span-2 h-full">
           <Skeleton v-if="cargando" class="h-full w-full rounded-xl" />
@@ -270,7 +266,6 @@ onUnmounted(() => {
         </div>
       </div>
 
-      <!-- Widgets Grid -->
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <div class="h-full">
           <Skeleton v-if="cargando" class="h-64 w-full rounded-xl" />

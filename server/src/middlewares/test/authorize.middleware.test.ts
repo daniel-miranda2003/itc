@@ -124,6 +124,18 @@ describe("Authorization Middleware", () => {
       expect(next).toHaveBeenCalled();
     });
 
+    it("should allow DOCENTE with any of multiple allowed permisos", () => {
+      req.user = { roles: { nombre: "DOCENTE", permisos: [] } } as any;
+
+      requirePermiso(
+        "periodos_academicos:listar",
+        "matriculas:listar",
+        "cursos:listar",
+      )(req as Request, res as Response, next);
+
+      expect(next).toHaveBeenCalled();
+    });
+
     it("should support the rol.nombre path for user objects with docente type", () => {
       req.user = { rol: { nombre: "DOCENTE" }, tipo: "docente" } as any;
 

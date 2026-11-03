@@ -31,7 +31,10 @@ export const validarSolapamientos = async (
       success: false,
       message:
         "Se detectaron conflictos de horarios en la configuración actual.",
-      conflictos: conflictosInternos,
+      conflictos: conflictosInternos.map((c) => ({
+        tipo: c.tipo,
+        mensaje: c.mensaje,
+      })),
     });
   }
 
@@ -86,7 +89,6 @@ export const validarSolapamientos = async (
             {
               tipo: "AULA",
               mensaje: `El aula ${conflictoAula.aulas.nombre} ya está ocupada por el curso "${conflictoAula.paralelos.cursos.nombre}" (${conflictoAula.paralelos.nombre}) el ${b.diaSemana} de ${conflictoAula.horaInicio} a ${conflictoAula.horaFin}.`,
-              bloque1: b,
             },
           ],
         });
@@ -129,7 +131,6 @@ export const validarSolapamientos = async (
               {
                 tipo: "DOCENTE",
                 mensaje: `El docente ya tiene una clase asignada en el curso "${conflictoDocente.paralelos.cursos.nombre}" (${conflictoDocente.paralelos.nombre}) el día ${b.diaSemana} de ${conflictoDocente.horaInicio} a ${conflictoDocente.horaFin}.`,
-                bloque1: b,
               },
             ],
           });

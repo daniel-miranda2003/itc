@@ -537,6 +537,17 @@ export class MatriculaService {
     return { modified: result.count };
   }
 
+  private static sanitizeEstudiante(e: any) {
+    if (!e) return e;
+    const {
+      appContrasenaHash: _appContrasenaHash,
+      appTokenFcm: _appTokenFcm,
+      tokenVersion: _tokenVersion,
+      ...estudiante
+    } = e;
+    return estudiante;
+  }
+
   private static mapMatricula(m: any) {
     if (!m) return null;
     return {
@@ -546,7 +557,7 @@ export class MatriculaService {
       fechaMatriculaRaw: m.fechaMatricula
         ? new Date(m.fechaMatricula).toISOString()
         : null,
-      estudiante: m.estudiantes,
+      estudiante: this.sanitizeEstudiante(m.estudiantes),
       paralelo: {
         ...m.paralelos,
         capacidadMaxima: m.paralelos?.capacidadMaxima,

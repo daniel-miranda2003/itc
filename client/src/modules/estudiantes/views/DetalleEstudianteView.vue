@@ -30,7 +30,7 @@ import {
 } from "lucide-vue-next";
 import { GENERO_LABEL } from "@/shared/constants/enums";
 import QRCode from "qrcode";
-import EditarMatriculaDialog from "@/modules/estudiantes/views/DetalleEstudianteView.vue";
+import EditarMatriculaDialog from "@/modules/estudiantes/components/EditarMatriculaDialog.vue";
 
 const route = useRoute();
 const router = useRouter();

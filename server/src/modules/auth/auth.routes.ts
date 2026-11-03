@@ -21,4 +21,9 @@ router.post("/mfa/toggle", passport.authenticate("jwt", { session: false }), Aut
 router.post("/cambiar-password", passport.authenticate("jwt", { session: false }), AuthController.cambiarPassword);
 router.post("/completar-setup", AuthController.completarSetup);
 
+router.post("/forgot-password/check-email", AuthController.forgotPasswordCheckEmail);
+router.post("/forgot-password/send-code", AuthController.forgotPasswordSendCode);
+router.post("/forgot-password/verify-code", AuthController.forgotPasswordVerifyCode);
+router.post("/forgot-password/reset", AuthController.forgotPasswordReset);
+
 export default router;

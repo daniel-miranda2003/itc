@@ -1,6 +1,7 @@
 import { Request, Response } from "express";
 import { CursoService } from "@/modules/cursos/curso.service";
 import { createCursoDto, updateCursoDto } from "@/modules/cursos/curso.dto";
+import { respondError } from "@/utils/app-error";
 
 export class CursoController {
   static async getAll(req: Request, res: Response) {
@@ -35,9 +36,7 @@ export class CursoController {
 
       res.json({ success: true, data: result });
     } catch (error: unknown) {
-      const msg =
-        error instanceof Error ? error.message : "Error al listar cursos";
-      res.status(500).json({ success: false, message: msg });
+      respondError(res, error, "obtener cursos");
     }
   }
 
@@ -77,9 +76,7 @@ export class CursoController {
 
       res.json({ success: true, data: result });
     } catch (error: unknown) {
-      const msg =
-        error instanceof Error ? error.message : "Error al obtener cursos";
-      res.status(500).json({ success: false, message: msg });
+      respondError(res, error, "listar cursos");
     }
   }
 
@@ -89,9 +86,7 @@ export class CursoController {
       const curso = await CursoService.getById(id);
       res.json({ success: true, data: curso });
     } catch (error: unknown) {
-      const msg =
-        error instanceof Error ? error.message : "Curso no encontrado";
-      res.status(404).json({ success: false, message: msg });
+      respondError(res, error, "obtener curso por id");
     }
   }
 
@@ -105,16 +100,7 @@ export class CursoController {
         message: "Curso creado exitosamente",
       });
     } catch (error: unknown) {
-      if (error instanceof Error && error.name === "ZodError") {
-        return res.status(400).json({
-          success: false,
-          message: "Error de validación",
-          errors: (error as any).errors,
-        });
-      }
-      const msg =
-        error instanceof Error ? error.message : "Error al crear curso";
-      res.status(500).json({ success: false, message: msg });
+      respondError(res, error, "crear curso");
     }
   }
 
@@ -129,18 +115,7 @@ export class CursoController {
         message: "Curso actualizado exitosamente",
       });
     } catch (error: unknown) {
-      if (error instanceof Error && error.name === "ZodError") {
-        return res.status(400).json({
-          success: false,
-          message: "Error de validación",
-          errors: (error as any).errors,
-        });
-      }
-      const msg =
-        error instanceof Error ? error.message : "Error al actualizar curso";
-      res
-        .status(msg.includes("encontrado") ? 404 : 500)
-        .json({ success: false, message: msg });
+      respondError(res, error, "actualizar curso");
     }
   }
 
@@ -150,9 +125,7 @@ export class CursoController {
       await CursoService.delete(id);
       res.json({ success: true, message: "Curso eliminado exitosamente" });
     } catch (error: unknown) {
-      const msg =
-        error instanceof Error ? error.message : "Error al eliminar curso";
-      res.status(500).json({ success: false, message: msg });
+      respondError(res, error, "eliminar curso");
     }
   }
 
@@ -172,9 +145,7 @@ export class CursoController {
         message: "Cursos deshabilitados exitosamente",
       });
     } catch (error: unknown) {
-      const msg =
-        error instanceof Error ? error.message : "Error al deshabilitar cursos";
-      res.status(500).json({ success: false, message: msg });
+      respondError(res, error, "deshabilitar cursos");
     }
   }
 }

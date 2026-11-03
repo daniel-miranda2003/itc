@@ -30,7 +30,7 @@ import FilterChips from "@/shared/components/table/FilterChips.vue";
 import StatusPill from "@/shared/components/table/StatusPill.vue";
 import EntityCell from "@/shared/components/table/EntityCell.vue";
 import RowsPerPage from "@/shared/components/table/RowsPerPage.vue";
-import PermisoBadge from "@/shared/components/PermisoBadge.vue";
+import RowActions from "@/shared/components/table/RowActions.vue";
 import { usePermiso } from "@/shared/composables/usePermiso";
 import DetalleAulaDialog from "@/modules/aulas/components/DetalleAulaDialog.vue";
 import PaginationBar from "@/shared/components/table/PaginationBar.vue";
@@ -265,7 +265,6 @@ const executeToggleStatus = async () => {
           class="!bg-[var(--p-primary-900)] dark:!bg-white !text-white dark:!text-[var(--p-primary-900)] !border-none !rounded-xl !px-6 !py-3 !font-black !shadow-lg hover:!scale-105 transition-transform shrink-0 whitespace-nowrap"
           ><template #icon><Plus class="w-5 h-5 mr-2" /></template
         ></Button>
-        <PermisoBadge v-else />
       </div>
     </header>
 
@@ -460,29 +459,15 @@ const executeToggleStatus = async () => {
                 }}</span>
               </template>
             </Column>
-            <Column header="" headerStyle="width: 10rem; text-align: right">
+            <Column header="" headerStyle="width: 7.5rem; text-align: right">
               <template #body="slotProps">
                 <div class="flex items-center gap-1 justify-end">
-                  <PermisoBadge
-                    v-if="!can('aulas:ver') && can('aulas:listar')" />
-                  <button
-                    v-if="can('aulas:ver')"
-                    @click.stop="viewItem(slotProps.data)"
-                    class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-gray-100 dark:bg-[#222] text-gray-700 dark:text-gray-300 text-xs font-black hover:bg-gray-200 dark:hover:bg-[#333] transition-colors border border-gray-200 dark:border-[#2a2a2a]"
-                  >
-                    <Eye class="w-3.5 h-3.5 shrink-0" />
-                    <span>Ver</span>
-                  </button>
-                  <PermisoBadge
-                    v-if="!can('aulas:editar') && can('aulas:listar')" />
-                  <button
-                    v-if="can('aulas:editar')"
-                    @click.stop="editItem(slotProps.data)"
-                    class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-gray-900 dark:bg-white text-white dark:text-gray-900 text-xs font-black hover:opacity-80 transition-opacity border border-transparent"
-                  >
-                    <Edit2 class="w-3.5 h-3.5 shrink-0" />
-                    <span>Editar</span>
-                  </button>
+                  <RowActions
+                    :showView="can('aulas:ver')"
+                    :showEdit="can('aulas:editar')"
+                    @view="viewItem(slotProps.data)"
+                    @edit="editItem(slotProps.data)"
+                  />
                 </div>
               </template>
             </Column>
@@ -502,7 +487,6 @@ const executeToggleStatus = async () => {
                   : 'border-l-gray-300 dark:border-l-gray-600',
               ]"
             >
-              <!-- Header: avatar + badge -->
               <div class="flex justify-between items-start mb-4">
                 <div
                   :class="[
@@ -521,7 +505,6 @@ const executeToggleStatus = async () => {
                 />
               </div>
 
-              <!-- Name: wraps instead of truncates -->
               <h3
                 class="font-black text-gray-900 dark:text-white text-sm leading-snug mb-1"
               >
@@ -533,7 +516,6 @@ const executeToggleStatus = async () => {
                 class="!text-[9px] !font-black !w-fit mb-3"
               />
 
-              <!-- Meta info -->
               <div
                 class="flex flex-col gap-2 mb-4 p-3 bg-gray-50/50 dark:bg-white/5 rounded-xl border border-gray-100 dark:border-white/5"
               >
@@ -603,7 +585,6 @@ const executeToggleStatus = async () => {
                 </div>
               </div>
 
-              <!-- Footer: toggle + edit -->
               <div
                 class="mt-auto flex items-center justify-between pt-3 border-t border-gray-50 dark:border-white/5"
               >
@@ -627,8 +608,6 @@ const executeToggleStatus = async () => {
                   >
                 </button>
                 <div class="flex items-center gap-1.5">
-                  <PermisoBadge
-                    v-if="!can('aulas:ver') && can('aulas:listar')" />
                   <button
                     v-if="can('aulas:ver')"
                     @click.stop="viewItem(item)"
@@ -637,8 +616,6 @@ const executeToggleStatus = async () => {
                     <Eye class="w-3.5 h-3.5 shrink-0" />
                     <span>Ver</span>
                   </button>
-                  <PermisoBadge
-                    v-if="!can('aulas:editar') && can('aulas:listar')" />
                   <button
                     v-if="can('aulas:editar')"
                     @click="editItem(item)"

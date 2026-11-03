@@ -3,6 +3,7 @@ import { computed } from "vue";
 import Dialog from "primevue/dialog";
 import Tag from "primevue/tag";
 import { formatDateTime } from "@/shared/utils/date";
+import { describeAccion } from "@/shared/utils/describeAccion";
 import type { EventoAuditoria } from "@/features/auditoria/types/auditoria.types";
 
 const props = defineProps<{
@@ -46,9 +47,11 @@ function formatearCarga(carga: Record<string, unknown> | null): string {
           :value="evento.metodo"
           :severity="severidadMetodo(evento.metodo)"
         />
-        <span class="text-sm font-medium text-[#000000f2] dark:text-white">{{
-          evento.accion
-        }}</span>
+        <span
+          class="text-sm font-medium text-[#000000f2] dark:text-white"
+          :title="evento.accion || ''"
+          >{{ describeAccion(evento.accion, evento.metodo) }}</span
+        >
       </div>
 
       <div class="grid grid-cols-2 gap-4">

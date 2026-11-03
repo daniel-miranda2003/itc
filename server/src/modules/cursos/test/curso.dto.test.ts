@@ -46,13 +46,13 @@ describe("Curso DTO Validation", () => {
 
     it("should reject short nombre", () => {
       expect(() =>
-        createCursoDto.parse({ ...validCursoData, nombre: "A" })
+        createCursoDto.parse({ ...validCursoData, nombre: "A" }),
       ).toThrow();
     });
 
     it("should reject negative costo", () => {
       expect(() =>
-        createCursoDto.parse({ ...validCursoData, costo: -100 })
+        createCursoDto.parse({ ...validCursoData, costo: -100 }),
       ).toThrow();
     });
 
@@ -62,7 +62,7 @@ describe("Curso DTO Validation", () => {
           ...validCursoData,
           fechaInicio: new Date("2026-06-30"),
           fechaFin: new Date("2026-01-01"),
-        })
+        }),
       ).toThrow();
     });
 
@@ -72,13 +72,13 @@ describe("Curso DTO Validation", () => {
           ...validCursoData,
           fechaInicio: new Date("2026-01-01"),
           fechaFin: new Date("2026-01-15"),
-        })
+        }),
       ).toThrow();
     });
 
     it("should reject empty paralelos", () => {
       expect(() =>
-        createCursoDto.parse({ ...validCursoData, paralelos: [] })
+        createCursoDto.parse({ ...validCursoData, paralelos: [] }),
       ).toThrow();
     });
 
@@ -89,7 +89,7 @@ describe("Curso DTO Validation", () => {
         createCursoDto.parse({
           ...validCursoData,
           paralelos: [paraleloA, paraleloB],
-        })
+        }),
       ).toThrow();
     });
 
@@ -109,9 +109,7 @@ describe("Curso DTO Validation", () => {
     });
 
     it("should reject negative costo", () => {
-      expect(() =>
-        updateCursoDto.parse({ costo: -50 })
-      ).toThrow();
+      expect(() => updateCursoDto.parse({ costo: -50 })).toThrow();
     });
 
     it("should validate dates when both provided", () => {
@@ -119,7 +117,7 @@ describe("Curso DTO Validation", () => {
         updateCursoDto.parse({
           fechaInicio: new Date("2026-12-31"),
           fechaFin: new Date("2026-01-01"),
-        })
+        }),
       ).toThrow();
     });
 
@@ -132,7 +130,7 @@ describe("Curso DTO Validation", () => {
   describe("createHorarioDto", () => {
     it("should reject horaFin before horaInicio", () => {
       expect(() =>
-        createHorarioDto.parse({ ...validHorario, horaFin: "07:00" })
+        createHorarioDto.parse({ ...validHorario, horaFin: "07:00" }),
       ).toThrow();
     });
   });
@@ -140,13 +138,19 @@ describe("Curso DTO Validation", () => {
   describe("createPoliticaDto", () => {
     it("should reject puntajeMin over 100", () => {
       expect(() =>
-        createPoliticaDto.parse({ puntajeMinAprobacion: 150, asistenciaMinPct: 80 })
+        createPoliticaDto.parse({
+          puntajeMinAprobacion: 150,
+          asistenciaMinPct: 80,
+        }),
       ).toThrow();
     });
 
     it("should reject negative asistenciaMinPct", () => {
       expect(() =>
-        createPoliticaDto.parse({ puntajeMinAprobacion: 51, asistenciaMinPct: -10 })
+        createPoliticaDto.parse({
+          puntajeMinAprobacion: 51,
+          asistenciaMinPct: -10,
+        }),
       ).toThrow();
     });
   });

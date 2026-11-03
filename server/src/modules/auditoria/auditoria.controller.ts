@@ -8,9 +8,6 @@ export class AuditoriaController {
         metodo: req.query.metodo as string | undefined,
         accion: req.query.accion as string | undefined,
         usuarioId: req.query.usuarioId as string | undefined,
-        ruta: req.query.ruta as string | undefined,
-        desde: req.query.desde as string | undefined,
-        hasta: req.query.hasta as string | undefined,
         page: parseInt(req.query.page as string) || 1,
         limit: parseInt(req.query.limit as string) || 50,
       });
